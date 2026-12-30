@@ -6,10 +6,9 @@ size: 27
 buttons:
   confirm:
     slot: 11
-    material: LIME_STAINED_GLASS_PANE
+    material: LIME_CONCRETE
     name: "<green>Sell"
     lore:
-      - ""
       - "<gray>Price: <green>{price}"
       - "<gray>For sale for: <yellow>{duration}"
       - "<gray>Tax: <red>{tax}%"
@@ -18,10 +17,9 @@ buttons:
 
   cancel:
     slot: 15
-    material: RED_STAINED_GLASS_PANE
+    material: RED_CONCRETE
     name: "<red>Cancel"
     lore:
-      - ""
       - "<gray>The item stays in your inventory."
 
   # The item being listed will be displayed here

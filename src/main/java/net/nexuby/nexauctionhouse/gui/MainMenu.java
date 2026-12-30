@@ -233,8 +233,6 @@ public class MainMenu extends PaginatedGui {
             appendLore(sortSlot, options);
         }
 
-        // Not in the bundled menu any more (My Auctions leads there), but whoever has the
-        // button in their file wants it to work.
         expiredSlot = placeButton(buttons, "expired-items");
     }
 

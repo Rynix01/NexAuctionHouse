@@ -10,7 +10,7 @@ item-slot: 4
 
 buttons:
   edit-price:
-    slot: 11
+    slot: 10
     material: NAME_TAG
     name: "<yellow>Fiyatı Değiştir"
     lore:
@@ -20,7 +20,7 @@ buttons:
 
   # Açık artırmalarda edit-price yerine görünür
   edit-price-locked:
-    slot: 11
+    slot: 10
     material: NAME_TAG
     name: "<red>Fiyatı Değiştir"
     lore:
@@ -32,7 +32,7 @@ buttons:
     # Simge oyuncunun temasından gelir (themes/ içinde buttons.cancel). Bu satırı silersen
     # her zaman alttaki material kullanılır.
     theme-button: cancel
-    material: RED_STAINED_GLASS_PANE
+    material: RED_CONCRETE
     name: "<red>İlanı Kaldır"
     lore:
       - "<gray>Satıştan vazgeç ve"
@@ -58,9 +58,9 @@ buttons:
 # İstediğin kadar ekleyebilir, değiştirebilir veya silebilirsin.
 extend:
   slots:
-    1: 13
-    6: 14
-    12: 15
+    1: 12
+    6: 13
+    12: 14
   available:
     material: CLOCK
     name: "<green>Süreyi Uzat: {hours} Saat"
@@ -77,23 +77,19 @@ extend:
 
 auction-item-lore:
   - ""
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
   - "<gray>Fiyat: <green>{price}"
   - "<gray>Eline geçecek: <green>{receive}"
   - "<gray>Vergi: <red>{tax}"
   - "<gray>Kalan süre: <yellow>{time}"
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 bid-item-lore:
   - ""
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
   - "<gold>Açık artırma"
   - "<gray>Başlangıç fiyatı: <green>{price}"
   - "<gray>En yüksek teklif: <yellow>{current_bid}"
   - "<gray>Teklif veren: <white>{bidder}"
   - "<gray>Vergi: <red>{tax}"
   - "<gray>Kalan süre: <yellow>{time}"
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 filler:
   enabled: true

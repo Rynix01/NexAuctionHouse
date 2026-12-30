@@ -1,7 +1,7 @@
 # NexAuctionHouse - Categories GUI Configuration
 
 title: "Categories"
-size: 36
+size: 45
 
 categories:
   swords:
@@ -12,9 +12,10 @@ categories:
       - "<gray>All swords."
     filter:
       - "_SWORD"
+    flags: [HIDE_ATTRIBUTES, HIDE_ADDITIONAL_TOOLTIP]
 
   armor:
-    slot: 11
+    slot: 14
     material: DIAMOND_CHESTPLATE
     name: "<blue>Armor"
     lore:
@@ -24,9 +25,10 @@ categories:
       - "_CHESTPLATE"
       - "_LEGGINGS"
       - "_BOOTS"
+    flags: [HIDE_ATTRIBUTES, HIDE_ADDITIONAL_TOOLTIP]
 
   tools:
-    slot: 12
+    slot: 16
     material: DIAMOND_PICKAXE
     name: "<aqua>Tools"
     lore:
@@ -39,9 +41,10 @@ categories:
       - "SHEARS"
       - "FLINT_AND_STEEL"
       - "FISHING_ROD"
+    flags: [HIDE_ATTRIBUTES, HIDE_ADDITIONAL_TOOLTIP]
 
   bows:
-    slot: 13
+    slot: 12
     material: BOW
     name: "<yellow>Ranged Weapons"
     lore:
@@ -50,18 +53,20 @@ categories:
       - "BOW"
       - "CROSSBOW"
       - "TRIDENT"
+    flags: [HIDE_ATTRIBUTES, HIDE_ADDITIONAL_TOOLTIP]
 
   blocks:
-    slot: 14
+    slot: 28
     material: GRASS_BLOCK
     name: "<green>Blocks"
     lore:
       - "<gray>All blocks."
     # Blocks will use a special filter that checks Material.isBlock()
     filter-type: "block"
+    flags: [HIDE_ATTRIBUTES, HIDE_ADDITIONAL_TOOLTIP]
 
   potions:
-    slot: 15
+    slot: 32
     material: POTION
     name: "<light_purple>Potions"
     lore:
@@ -71,27 +76,30 @@ categories:
       - "SPLASH_POTION"
       - "LINGERING_POTION"
       - "TIPPED_ARROW"
+    flags: [HIDE_ATTRIBUTES, HIDE_ADDITIONAL_TOOLTIP]
 
   food:
-    slot: 16
+    slot: 30
     material: GOLDEN_APPLE
     name: "<gold>Food"
     lore:
       - "<gray>Everything you can eat."
     # Food will use a special filter that checks Material.isEdible()
     filter-type: "food"
+    flags: [HIDE_ATTRIBUTES, HIDE_ADDITIONAL_TOOLTIP]
 
   misc:
-    slot: 22
+    slot: 34
     material: ENDER_PEARL
     name: "<white>Other"
     lore:
       - "<gray>Everything else."
     filter-type: "misc"
+    flags: [HIDE_ATTRIBUTES, HIDE_ADDITIONAL_TOOLTIP]
 
 buttons:
   back:
-    slot: 31
+    slot: 40
     material: DARK_OAK_DOOR
     name: "<yellow>Back"
     lore:

@@ -3,6 +3,8 @@
 title: "Bildirimler"
 size: 54
 
+# status-slot isteğe bağlıdır: ayarın açık mı kapalı mı olduğunu yeşil ya da gri boyayla
+# gösteren ikinci yer.
 buttons:
   header:
     slot: 4
@@ -12,9 +14,9 @@ buttons:
       - "<gray>Hangi haberlerin geleceğini seç."
       - "<gray>Hepsi birden: <yellow>/ah notifications on|off"
   sale:
-    slot: 20
-    enabled-material: GOLD_INGOT
-    disabled-material: GRAY_DYE
+    slot: 11
+    status-slot: 20
+    material: GOLD_INGOT
     name: "<yellow>Satışlar"
     lore:
       - "<gray>Eşyan satılınca veya süresi dolunca."
@@ -22,9 +24,9 @@ buttons:
       - "<gray>Şu an: {status}"
       - "<yellow>Tıkla: Değiştir"
   bid:
-    slot: 22
-    enabled-material: DIAMOND
-    disabled-material: GRAY_DYE
+    slot: 12
+    status-slot: 21
+    material: DIAMOND
     name: "<aqua>Teklifler"
     lore:
       - "<gray>İlanına teklif gelince veya teklifin geçilince."
@@ -32,9 +34,9 @@ buttons:
       - "<gray>Şu an: {status}"
       - "<yellow>Tıkla: Değiştir"
   sound:
-    slot: 24
-    enabled-material: NOTE_BLOCK
-    disabled-material: GRAY_DYE
+    slot: 15
+    status-slot: 24
+    material: NOTE_BLOCK
     name: "<green>Sesler"
     lore:
       - "<gray>Haberle birlikte ses de çalar."
@@ -42,9 +44,9 @@ buttons:
       - "<gray>Şu an: {status}"
       - "<yellow>Tıkla: Değiştir"
   login:
-    slot: 29
-    enabled-material: OAK_DOOR
-    disabled-material: GRAY_DYE
+    slot: 14
+    status-slot: 23
+    material: OAK_DOOR
     name: "<white>Girişteki Özet"
     lore:
       - "<gray>Sen yokken kazandıkların ve bekleyen eşyaların."
@@ -52,9 +54,9 @@ buttons:
       - "<gray>Şu an: {status}"
       - "<yellow>Tıkla: Değiştir"
   favorite:
-    slot: 31
-    enabled-material: NETHER_STAR
-    disabled-material: GRAY_DYE
+    slot: 13
+    status-slot: 22
+    material: NETHER_STAR
     name: "<light_purple>Favoriler"
     lore:
       - "<gray>Favorin satılınca veya kaldırılınca."
@@ -62,7 +64,7 @@ buttons:
       - "<gray>Şu an: {status}"
       - "<yellow>Tıkla: Değiştir"
   all:
-    slot: 33
+    slot: 39
     enabled-material: LIME_DYE
     disabled-material: RED_DYE
     name: "<gold>Bütün Bildirimler"
@@ -72,7 +74,7 @@ buttons:
       - "<gray>Şu an: {status}"
       - "<yellow>Tıkla: Hepsini değiştir"
   theme:
-    slot: 40
+    slot: 41
     material: PAINTING
     name: "<gold>Menü Teması"
     lore:
@@ -82,7 +84,7 @@ buttons:
       - "<yellow>Tıkla: Temaları gör"
   back:
     slot: 49
-    material: ARROW
+    material: DARK_OAK_DOOR
     name: "<yellow>Geri"
     lore:
       - "<gray>Önceki menüye dön."

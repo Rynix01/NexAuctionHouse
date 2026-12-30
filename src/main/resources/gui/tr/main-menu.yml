@@ -4,28 +4,12 @@ title: "Müzayede"
 size: 54
 
 # İlanların görüneceği yerler
-item-slots:
-  - 10
-  - 11
-  - 12
-  - 13
-  - 14
-  - 15
-  - 16
-  - 19
-  - 20
-  - 21
-  - 22
-  - 23
-  - 24
-  - 25
-  - 28
-  - 29
-  - 30
-  - 31
-  - 32
-  - 33
-  - 34
+item-slots: [
+   9, 10, 11, 12, 13, 14, 15, 16, 17,
+  18, 19, 20, 21, 22, 23, 24, 25, 26,
+  27, 28, 29, 30, 31, 32, 33, 34, 35,
+  36, 37, 38, 39, 40, 41, 42, 43, 44
+]
 
 # Düğmeler
 #
@@ -53,14 +37,14 @@ buttons:
       - "<gray>Sayfa {page}/{pages}"
 
   categories:
-    slot: 45
+    slot: 1
     material: COMPASS
     name: "<gold>Kategoriler"
     lore:
       - "<gray>Yalnızca bir tür eşyayı göster."
 
   my-auctions:
-    slot: 46
+    slot: 45
     material: BOOK
     name: "<aqua>İlanlarım"
     lore:
@@ -74,7 +58,7 @@ buttons:
       - "<gray>En yeni ilanları getir."
 
   search:
-    slot: 51
+    slot: 3
     material: OAK_SIGN
     name: "<yellow>Ara"
     lore:
@@ -84,7 +68,7 @@ buttons:
       - "<yellow>Tıkla: <gray>Aradığını yaz"
 
   sort:
-    slot: 52
+    slot: 5
     material: HOPPER
     name: "<gold>Sırala"
     lore:
@@ -93,8 +77,16 @@ buttons:
       - "<yellow>Sol tık: <gray>Sonraki sıra"
       - "<yellow>Sağ tık: <gray>Önceki sıra"
 
+  expired-items:
+    slot: 46
+    material: ENDER_CHEST
+    name: "<red>Bekleyen Eşyalar"
+    lore:
+      - "<gray>Satılmayan ve sana verilmeyi"
+      - "<gray>bekleyen eşyalar."
+
   favorites:
-    slot: 38
+    slot: 47
     material: NETHER_STAR
     name: "<light_purple>Favoriler"
     lore:
@@ -103,22 +95,22 @@ buttons:
       - "<yellow>Shift + tık: <gray>İlanı favorilerine ekle"
 
   history:
-    slot: 39
+    slot: 51
     material: WRITABLE_BOOK
     name: "<yellow>Alış ve Satışların"
     lore:
       - "<gray>Neyi kaça aldığını ve sattığını gör."
 
   settings:
-    slot: 40
-    material: COMPARATOR
+    slot: 7
+    material: BELL
     name: "<gold>Bildirimler"
     lore:
       - "<gray>Hangi haberlerin geleceğini ve"
       - "<gray>menülerin görünümünü seç."
 
   bulk-sell:
-    slot: 41
+    slot: 52
     material: CHEST
     name: "<green>Toplu Satış"
     lore:
@@ -140,29 +132,10 @@ filler:
   use-theme: true
   material: BLACK_STAINED_GLASS_PANE
   name: " "
-  slots:
-    - 0
-    - 1
-    - 2
-    - 3
-    - 4
-    - 5
-    - 6
-    - 7
-    - 8
-    - 9
-    - 17
-    - 18
-    - 26
-    - 27
-    - 35
-    - 36
-    - 37
-    - 41
-    - 42
-    - 43
-    - 44
-    - 47
+  slots: [
+     0,  1,  2,  3,  4,  5,  6,  7,  8,
+    45, 46, 47, 48, 49, 50, 51, 52, 53
+  ]
 
 # Kullanılabilen alanlar: {id} {item} {amount} {seller} {price} {current_bid} {bidder} {type} {time}
 # {tax} {receive} {avg_price} {avg_window} {relist} {count}
@@ -170,30 +143,24 @@ filler:
 # İlanların altına eklenir
 auction-item-lore:
   - ""
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
   - "<gray>Satıcı: <white>{seller}"
   - "<gray>Fiyat: <green>{price}"
-  - "<gray>Ortalama fiyat: <aqua>{avg_price}"
-  - "<dark_gray>Son {avg_window} günün satışları"
+  - "<gray>Ortalama fiyat: <aqua>{avg_price} <dark_gray>({avg_window} gün)"
   - "<gray>Kalan süre: <yellow>{time}"
   - ""
   - "<yellow>Tıkla: Satın al"
   - "<gray>Sağ tık: İncele"
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 # Açık artırmaların altına eklenir
 bid-item-lore:
   - ""
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
   - "<gold>Açık artırma"
   - "<gray>Satıcı: <white>{seller}"
   - "<gray>Başlangıç fiyatı: <green>{price}"
-  - "<gray>Ortalama fiyat: <aqua>{avg_price}"
-  - "<dark_gray>Son {avg_window} günün satışları"
+  - "<gray>Ortalama fiyat: <aqua>{avg_price} <dark_gray>({avg_window} gün)"
   - "<gray>En yüksek teklif: <yellow>{current_bid}"
   - "<gray>Teklif veren: <white>{bidder}"
   - "<gray>Kalan süre: <yellow>{time}"
   - ""
   - "<yellow>Tıkla: Teklif ver"
   - "<gray>Sağ tık: İncele"
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"

@@ -4,28 +4,12 @@ title: "Items to Collect"
 size: 54
 
 # Slots where expired items will be displayed
-item-slots:
-  - 10
-  - 11
-  - 12
-  - 13
-  - 14
-  - 15
-  - 16
-  - 19
-  - 20
-  - 21
-  - 22
-  - 23
-  - 24
-  - 25
-  - 28
-  - 29
-  - 30
-  - 31
-  - 32
-  - 33
-  - 34
+item-slots: [
+   9, 10, 11, 12, 13, 14, 15, 16, 17,
+  18, 19, 20, 21, 22, 23, 24, 25, 26,
+  27, 28, 29, 30, 31, 32, 33, 34, 35,
+  36, 37, 38, 39, 40, 41, 42, 43, 44
+]
 
 buttons:
   previous-page:
@@ -62,48 +46,30 @@ buttons:
     name: "<red>Close"
     lore:
       - "<gray>Close the menu."
+  info:
+    slot: 4
+    material: ENDER_CHEST
+    name: "<red>Items to Collect"
+    lore:
+      - "<gray>Waiting for you: <white>{total}"
+      - ""
+      - "<gray>Items you did not sell or that"
+      - "<gray>did not fit in your inventory."
 
 filler:
   enabled: true
   use-theme: true
   material: BLACK_STAINED_GLASS_PANE
   name: " "
-  slots:
-    - 0
-    - 1
-    - 2
-    - 3
-    - 4
-    - 5
-    - 6
-    - 7
-    - 8
-    - 9
-    - 17
-    - 18
-    - 26
-    - 27
-    - 35
-    - 36
-    - 37
-    - 38
-    - 39
-    - 40
-    - 41
-    - 42
-    - 43
-    - 44
-    - 46
-    - 47
-    - 51
-    - 52
+  slots: [
+     0,  1,  2,  3,  4,  5,  6,  7,  8,
+    45, 46, 47, 48, 49, 50, 51, 52, 53
+  ]
 
 # Lore template for expired items
 expired-item-lore:
   - ""
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
   - "<gray>Reason: <yellow>{reason}"
   - "<gray>Since: <white>{date}"
   - ""
   - "<yellow>Click to collect."
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"

@@ -69,6 +69,11 @@ public class MyAuctionsGui extends PaginatedGui {
     }
 
     @Override
+    protected String[] infoPlaceholders() {
+        return new String[]{"{limit}", String.valueOf(plugin.getAuctionManager().getPlayerListingLimit(viewer))};
+    }
+
+    @Override
     protected void addExtraButtons(ConfigurationSection buttons) {
         backSlot = placeButton(buttons, "back");
         expiredSlot = placeButton(buttons, "expired-items");

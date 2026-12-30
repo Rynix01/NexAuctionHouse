@@ -260,7 +260,11 @@ messages use the bundled texts until you add them to your file. Things that beha
   items nobody collected, starting that many days after the update. Set it to `0` to keep them.
 - The database gets two new columns (`currency` and `amount` in `transaction_logs`) by itself.
 - The admin, bulk sell, theme, listing management and blacklist menus have files in `gui/` now.
-
+- All menus have a new layout: four full rows of listings, and page, back and close buttons that
+  stay in the same place everywhere. Your existing menu files keep the old one. To get the new
+  layout, delete the files in `gui/` and run `/ah reload`.
+- The bundled preview shows all 27 places of a shulker box; the old one hid the last six. If you
+  keep your `gui/preview.yml`, add the missing `shulker-item-slots`.
 - An empty whitelist in whitelist mode allows nothing. Before, it allowed everything.
 - Relisted items run for as long as their first listing instead of the default duration.
 - The seller is told when a listing was not sold, and everybody is told when an item could not

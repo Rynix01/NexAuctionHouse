@@ -12,6 +12,8 @@ import net.nexuby.nexauctionhouse.gui.BulkSellGui;
 import net.nexuby.nexauctionhouse.gui.ConfirmGui;
 import net.nexuby.nexauctionhouse.gui.ExpiredGui;
 import net.nexuby.nexauctionhouse.gui.MainMenu;
+import net.nexuby.nexauctionhouse.gui.NotificationSettingsGui;
+import net.nexuby.nexauctionhouse.gui.PreviewGui;
 import net.nexuby.nexauctionhouse.gui.ThemeSelectGui;
 import net.nexuby.nexauctionhouse.manager.AuctionManager;
 import org.bukkit.Material;
@@ -35,6 +37,7 @@ import java.nio.file.Files;
 import java.io.IOException;
 import java.nio.file.Path;
 import net.nexuby.nexauctionhouse.util.MiniText;
+import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.regex.Pattern;
@@ -70,17 +73,14 @@ class CustomizationIntegrationTest extends MockPluginTestSupport {
     void bundledMainMenuShowsTheBulkSellButton() {
         PlayerMock player = server.addPlayer("Viewer");
         new MainMenu(plugin, player).open();
-        assertEquals(Material.CHEST, top(player).getItem(41).getType());
+        assertEquals(Material.CHEST, top(player).getItem(52).getType());
     }
 
     @Test
-    void anExpiredItemsButtonInTheMainMenuStillWorks() {
+    void theMainMenuLeadsToTheItemsToCollect() {
         PlayerMock player = server.addPlayer("Viewer");
-        var config = plugin.getGuiConfig().getGui("main-menu");
-        config.set("buttons.expired-items.slot", 47);
-        config.set("buttons.expired-items.material", "HOPPER");
         new MainMenu(plugin, player).open();
-        click(player, 47);
+        click(player, 46);
         assertInstanceOf(ExpiredGui.class, top(player).getHolder());
     }
 
@@ -121,6 +121,7 @@ class CustomizationIntegrationTest extends MockPluginTestSupport {
     void menusThatUsedToBeFixedFollowTheirFiles() {
         PlayerMock player = server.addPlayer("Admin");
         player.getInventory().setItem(3, new ItemStack(Material.EMERALD));
+        player.getInventory().setItem(9, new ItemStack(Material.GOLD_INGOT));
         int id = plugin.getAuctionManager().listItem(player, new ItemStack(Material.DIAMOND), 100, "money");
 
         plugin.getGuiConfig().getGui("auction-edit").set("extend.slots", null);
@@ -132,14 +133,16 @@ class CustomizationIntegrationTest extends MockPluginTestSupport {
         plugin.getGuiConfig().getGui("bulk-sell").set("title", "Sell {selected}");
         player.getInventory().setItem(4, new ItemStack(Material.BEDROCK));
         new BulkSellGui(plugin, player, 50, "money").open();
-        click(player, 4);
-        assertEquals("Selected: 0", plain(top(player).getItem(48).getItemMeta().lore().getFirst()));
+        click(player, 31);
+        assertEquals("Selected: 0", plain(top(player).getItem(47).getItemMeta().lore().getFirst()));
         assertEquals("Sell 0", plain(player.getOpenInventory().title()));
-        assertEquals(Material.EMERALD, top(player).getItem(3).getType());
+        // Like the inventory itself: the hotbar below, the other rows above it
+        assertEquals(Material.EMERALD, top(player).getItem(30).getType());
+        assertEquals(Material.GOLD_INGOT, top(player).getItem(0).getType());
 
-        plugin.getGuiConfig().getGui("theme-select").set("buttons.back.slot", 45);
+        plugin.getGuiConfig().getGui("theme-select").set("buttons.back.slot", 36);
         new ThemeSelectGui(plugin, player, null).open();
-        assertEquals(Material.ARROW, top(player).getItem(45).getType());
+        assertEquals(Material.DARK_OAK_DOOR, top(player).getItem(36).getType());
 
         plugin.getGuiConfig().getGui("admin").set("item-slots", List.of(20));
         new AdminGui(plugin, player).open();
@@ -147,11 +150,74 @@ class CustomizationIntegrationTest extends MockPluginTestSupport {
 
         plugin.getGuiConfig().getGui("admin-stats").set("buttons.overview.material", "EMERALD_BLOCK");
         new AdminStatsGui(plugin, player).open();
-        assertEquals(Material.EMERALD_BLOCK, top(player).getItem(13).getType());
+        assertEquals(Material.EMERALD_BLOCK, top(player).getItem(11).getType());
 
         plugin.getGuiConfig().getGui("blacklist").set("lists.materials.slot", 10);
         new BlacklistGui(plugin, player).open();
         assertEquals(Material.IRON_PICKAXE, top(player).getItem(10).getType());
+    }
+
+    /** Every row of every bundled menu mirrors around its middle, and no button hides another. */
+    @Test
+    void bundledMenusAreLaidOutSymmetrically() throws Exception {
+        // Two versions of one button; only one of them is shown
+        Set<String> alternatives = Set.of("edit-price-locked", "cancel-locked", "mode-whitelist", "close@admin-stats");
+        for (String folder : List.of("gui/", "gui/tr/")) {
+            for (String name : List.of("admin", "admin-stats", "auction-edit", "bid", "blacklist", "bulk-sell",
+                    "bundle-create", "bundle-preview", "categories", "confirm", "expired", "favorites", "history",
+                    "main-menu", "my-auctions", "notifications", "preview", "sell-confirm", "theme-select")) {
+                var config = new YamlConfiguration();
+                config.load(new InputStreamReader(plugin.getResource(folder + name + ".yml"), StandardCharsets.UTF_8));
+                int size = config.getInt("size");
+                Set<Integer> used = new HashSet<>();
+                for (String key : config.getKeys(true)) {
+                    if (key.startsWith("filler")) continue;
+                    String last = key.substring(key.lastIndexOf('.') + 1);
+                    String parent = key.contains(".") ? key.substring(0, key.lastIndexOf('.')) : "";
+                    String button = parent.substring(parent.lastIndexOf('.') + 1);
+                    List<Integer> slots = last.endsWith("slots") && config.isList(key) ? config.getIntegerList(key)
+                            : config.isInt(key) && (last.endsWith("slot") || button.equals("slots"))
+                            ? List.of(config.getInt(key)) : List.of();
+                    if (alternatives.contains(button) || alternatives.contains(button + "@" + name)) continue;
+                    for (int slot : slots) {
+                        assertTrue(slot >= 0 && slot < size, folder + name + " " + key + " is outside the menu");
+                        // The preview shows different things for a book, a piece of armour and a shulker box
+                        assertTrue(used.add(slot) || name.equals("preview"), folder + name + " " + key + " covers another slot");
+                    }
+                }
+                for (int slot : used) {
+                    int mirrored = slot / 9 * 9 + 8 - slot % 9;
+                    assertTrue(used.contains(mirrored), folder + name + ": slot " + slot + " has no counterpart at " + mirrored);
+                }
+            }
+        }
+    }
+
+    @Test
+    void aShulkerPreviewShowsAllOfItsItemsInTheirPlaces() {
+        PlayerMock player = server.addPlayer("Viewer");
+        ItemStack box = new ItemStack(Material.SHULKER_BOX);
+        box.editMeta(BlockStateMeta.class, meta -> {
+            ShulkerBox state = (ShulkerBox) meta.getBlockState();
+            state.getInventory().setItem(0, new ItemStack(Material.DIAMOND));
+            state.getInventory().setItem(26, new ItemStack(Material.DIRT));
+            meta.setBlockState(state);
+        });
+        new PreviewGui(plugin, player, box, null).open();
+        assertEquals(Material.DIAMOND, top(player).getItem(18).getType());
+        assertNull(top(player).getItem(19), "An empty place stays empty");
+        assertEquals(Material.DIRT, top(player).getItem(44).getType());
+        assertEquals(Material.CHEST, top(player).getItem(49).getType());
+    }
+
+    @Test
+    void clickingTheDyeBelowASettingChangesIt() {
+        PlayerMock player = server.addPlayer("Viewer");
+        new NotificationSettingsGui(plugin, player, null).open();
+        assertEquals(Material.LIME_DYE, top(player).getItem(21).getType());
+        click(player, 21);
+        assertEquals(Material.GRAY_DYE, top(player).getItem(21).getType());
+        assertFalse(plugin.getNotificationManager().getSettings(player.getUniqueId()).isBidNotifications());
     }
 
     @Test

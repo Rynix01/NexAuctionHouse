@@ -37,6 +37,7 @@ public class PreviewGui extends AbstractGui {
     private int backSlot;
     private int closeSlot;
     private List<Integer> shulkerSlots;
+    private boolean showsShulker;
 
     // Book page navigation
     private int bookSlot;
@@ -80,7 +81,12 @@ public class PreviewGui extends AbstractGui {
         ConfigurationSection buttons = gui.getConfigurationSection("buttons");
         backSlot = placeButton(buttons, "back");
         closeSlot = placeButton(buttons, "close");
+
+        // An empty place in a shulker box stays empty instead of being covered with glass
+        List<Integer> open = !showsShulker ? List.of() : shulkerSlots.stream()
+                .filter(slot -> slot >= 0 && slot < inventory.getSize() && inventory.getItem(slot) == null).toList();
         applyFiller(gui);
+        open.forEach(slot -> inventory.setItem(slot, null));
     }
 
     private void loadLayout() {
@@ -88,13 +94,13 @@ public class PreviewGui extends AbstractGui {
         enchantSlot = gui.getInt("slots.enchantments", 29);
         attributeSlot = gui.getInt("slots.attributes", 31);
         customSlot = gui.getInt("slots.details", 33);
-        bookSlot = gui.getInt("slots.book-page", 22);
-        bookPrevSlot = gui.getInt("slots.book-previous", 29);
-        bookNextSlot = gui.getInt("slots.book-next", 33);
-        armorHelmetSlot = gui.getInt("slots.armor-helmet", 20);
-        armorChestSlot = gui.getInt("slots.armor-chestplate", 29);
-        armorLegsSlot = gui.getInt("slots.armor-leggings", 38);
-        armorBootsSlot = gui.getInt("slots.armor-boots", 47);
+        bookSlot = gui.getInt("slots.book-page", 30);
+        bookPrevSlot = gui.getInt("slots.book-previous", 48);
+        bookNextSlot = gui.getInt("slots.book-next", 50);
+        armorHelmetSlot = gui.getInt("slots.armor-helmet", 47);
+        armorChestSlot = gui.getInt("slots.armor-chestplate", 48);
+        armorLegsSlot = gui.getInt("slots.armor-leggings", 50);
+        armorBootsSlot = gui.getInt("slots.armor-boots", 51);
         shulkerSlots = gui.getIntegerList("shulker-item-slots");
     }
 
@@ -118,7 +124,7 @@ public class PreviewGui extends AbstractGui {
         meta.displayName(text(value(section, "name", "<aqua>Enchantments")));
 
         List<Component> lore = new ArrayList<>();
-        lore.add(text(value(section, "separator", "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━")));
+        addSeparator(lore, section);
 
         Map<Enchantment, Integer> enchants = previewItem.getEnchantments();
         if (enchants.isEmpty()) {
@@ -143,7 +149,7 @@ public class PreviewGui extends AbstractGui {
             }
         }
 
-        lore.add(text(value(section, "separator", "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━")));
+        addSeparator(lore, section);
         meta.lore(lore);
         panel.setItemMeta(meta);
         return panel;
@@ -156,7 +162,7 @@ public class PreviewGui extends AbstractGui {
         meta.displayName(text(value(section, "name", "<yellow>Attributes")));
 
         List<Component> lore = new ArrayList<>();
-        lore.add(text(value(section, "separator", "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━")));
+        addSeparator(lore, section);
 
         ItemMeta itemMeta = previewItem.getItemMeta();
         boolean hasAttributes = false;
@@ -189,7 +195,7 @@ public class PreviewGui extends AbstractGui {
             lore.add(text(value(section, "empty", "<gray>No custom attributes.")));
         }
 
-        lore.add(text(value(section, "separator", "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━")));
+        addSeparator(lore, section);
         meta.lore(lore);
         panel.setItemMeta(meta);
         return panel;
@@ -202,7 +208,7 @@ public class PreviewGui extends AbstractGui {
         meta.displayName(text(value(section, "name", "<light_purple>Item Details")));
 
         List<Component> lore = new ArrayList<>();
-        lore.add(text(value(section, "separator", "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━")));
+        addSeparator(lore, section);
 
         // Material type
         lore.add(text(fill(value(section, "type", "<gray>Type: <white>{type}"),
@@ -253,7 +259,7 @@ public class PreviewGui extends AbstractGui {
                     "{days}", String.valueOf(plugin.getConfigManager().getAveragePriceWindowDays()))));
         }
 
-        lore.add(text(value(section, "separator", "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━")));
+        addSeparator(lore, section);
         meta.lore(lore);
         panel.setItemMeta(meta);
         return panel;
@@ -280,10 +286,15 @@ public class PreviewGui extends AbstractGui {
         labelMeta.displayName(text(value(shulkerPanel, "name", "<gold>Shulker Box Contents")));
         labelMeta.lore(configuredLore(shulkerPanel, "lore"));
         label.setItemMeta(labelMeta);
-        place(gui.getInt("slots.shulker-info", 22), label);
+        place(gui.getInt("slots.shulker-info", 49), label);
 
-        // Display shulker contents
+        // Display shulker contents, in the same places as inside the box
         ItemStack[] contents = shulker.getInventory().getContents();
+        if (shulkerSlots.size() < contents.length) {
+            report("gui/preview.yml has " + shulkerSlots.size() + " shulker-item-slots, but a shulker box holds "
+                    + contents.length + " items; players do not see the last ones.");
+        }
+        showsShulker = true;
         int slotIdx = 0;
         for (ItemStack content : contents) {
             if (slotIdx >= shulkerSlots.size()) break;
@@ -325,7 +336,7 @@ public class PreviewGui extends AbstractGui {
                 "{page}", String.valueOf(safeIndex + 1), "{pages}", String.valueOf(bookPages.size()))));
 
         List<Component> lore = new ArrayList<>();
-        lore.add(text(value(bookPanel, "separator", "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━")));
+        addSeparator(lore, bookPanel);
 
         // Convert page content to plain text and wrap lines
         String plainText = PlainTextComponentSerializer.plainText().serialize(pageContent);
@@ -333,7 +344,7 @@ public class PreviewGui extends AbstractGui {
             lore.add(text(value(bookPanel, "text-color", "<white>") + escapeMiniMessage(line)));
         }
 
-        lore.add(text(value(bookPanel, "separator", "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━")));
+        addSeparator(lore, bookPanel);
         bookDisplayMeta.lore(lore);
         bookDisplay.setItemMeta(bookDisplayMeta);
         place(bookSlot, bookDisplay);
@@ -357,7 +368,7 @@ public class PreviewGui extends AbstractGui {
         ItemMeta infoMeta = info.getItemMeta();
         infoMeta.displayName(text(value(detailsPanel, "name", "<light_purple>Book Details")));
         List<Component> infoLore = new ArrayList<>();
-        infoLore.add(text(value(detailsPanel, "separator", "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━")));
+        addSeparator(infoLore, detailsPanel);
         if (bookMeta.hasTitle()) {
             infoLore.add(text(fill(value(detailsPanel, "title", "<gray>Title: <white>{title}"),
                     "{title}", escapeMiniMessage(bookMeta.getTitle()))));
@@ -368,10 +379,10 @@ public class PreviewGui extends AbstractGui {
         }
         infoLore.add(text(fill(value(detailsPanel, "pages", "<gray>Pages: <white>{pages}"),
                 "{pages}", String.valueOf(bookPages.size()))));
-        infoLore.add(text(value(detailsPanel, "separator", "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━")));
+        addSeparator(infoLore, detailsPanel);
         infoMeta.lore(infoLore);
         info.setItemMeta(infoMeta);
-        place(gui.getInt("slots.book-details", 40), info);
+        place(gui.getInt("slots.book-details", 32), info);
     }
 
     // -- Armor Preview --
@@ -388,7 +399,7 @@ public class PreviewGui extends AbstractGui {
         }
         labelMeta.lore(armorLore);
         label.setItemMeta(labelMeta);
-        place(gui.getInt("slots.armor-info", 22), label);
+        place(gui.getInt("slots.armor-info", 49), label);
 
         // Place the armor in its visual slot position
         int armorVisSlot = getArmorDisplaySlot(previewItem.getType());
@@ -477,6 +488,12 @@ public class PreviewGui extends AbstractGui {
 
     private static String value(ConfigurationSection section, String key, String fallback) {
         return section == null ? fallback : section.getString(key, fallback);
+    }
+
+    /** An optional line between the parts of a panel's text; the bundled menu has none. */
+    private void addSeparator(List<Component> lore, ConfigurationSection section) {
+        String separator = value(section, "separator", "");
+        if (!separator.isEmpty()) lore.add(text(separator));
     }
 
     private List<Component> configuredLore(ConfigurationSection section, String key) {

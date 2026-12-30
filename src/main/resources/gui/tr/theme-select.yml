@@ -3,19 +3,14 @@
 # Temalar themes/ klasöründeki dosyalardır. Simge, ad ve açıklama oradan gelir.
 
 title: "Menü Temaları"
-size: 54
+size: 45
 
 # Sırayla her temaya bir yer. Çok tema eklersen buraya da yer ekle.
-theme-slots:
-  - 20
-  - 22
-  - 24
-  - 29
-  - 31
-  - 33
-  - 38
-  - 40
-  - 42
+theme-slots: [
+  20, 22, 24,
+  29, 31, 33,
+  11, 13, 15
+]
 
 buttons:
   header:
@@ -27,8 +22,8 @@ buttons:
       - ""
       - "<gray>Seçili: <yellow>{theme}"
   back:
-    slot: 49
-    material: ARROW
+    slot: 40
+    material: DARK_OAK_DOOR
     name: "<yellow>Geri"
     lore:
       - "<gray>Önceki menüye dön."

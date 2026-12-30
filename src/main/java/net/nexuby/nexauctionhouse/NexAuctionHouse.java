@@ -92,6 +92,8 @@ public class NexAuctionHouse extends JavaPlugin {
         // Initialize auction manager
         this.auctionManager = new AuctionManager(this);
         auctionManager.loadActiveAuctions();
+        // Average prices load in the background; without this the first player would not see them
+        auctionManager.refreshStatsCache();
 
         // Initialize theme manager
         this.themeManager = new ThemeManager(this);

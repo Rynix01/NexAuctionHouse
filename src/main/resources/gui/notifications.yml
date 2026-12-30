@@ -3,6 +3,8 @@
 title: "Notifications"
 size: 54
 
+# status-slot is an optional second place for a setting: a green or gray dye that shows
+# at a glance whether it is on.
 buttons:
   header:
     slot: 4
@@ -12,9 +14,9 @@ buttons:
       - "<gray>Choose what you are told about."
       - "<gray>Everything at once: <yellow>/ah notifications on|off"
   sale:
-    slot: 20
-    enabled-material: GOLD_INGOT
-    disabled-material: GRAY_DYE
+    slot: 11
+    status-slot: 20
+    material: GOLD_INGOT
     name: "<yellow>Sales"
     lore:
       - "<gray>When one of your items is sold or runs out."
@@ -22,9 +24,9 @@ buttons:
       - "<gray>Now: {status}"
       - "<yellow>Click to change."
   bid:
-    slot: 22
-    enabled-material: DIAMOND
-    disabled-material: GRAY_DYE
+    slot: 12
+    status-slot: 21
+    material: DIAMOND
     name: "<aqua>Bids"
     lore:
       - "<gray>When somebody bids on your item or outbids you."
@@ -32,9 +34,9 @@ buttons:
       - "<gray>Now: {status}"
       - "<yellow>Click to change."
   sound:
-    slot: 24
-    enabled-material: NOTE_BLOCK
-    disabled-material: GRAY_DYE
+    slot: 15
+    status-slot: 24
+    material: NOTE_BLOCK
     name: "<green>Sounds"
     lore:
       - "<gray>Plays a sound along with the message."
@@ -42,9 +44,9 @@ buttons:
       - "<gray>Now: {status}"
       - "<yellow>Click to change."
   login:
-    slot: 29
-    enabled-material: OAK_DOOR
-    disabled-material: GRAY_DYE
+    slot: 14
+    status-slot: 23
+    material: OAK_DOOR
     name: "<white>Summary on Join"
     lore:
       - "<gray>What you earned and what waits for you."
@@ -52,9 +54,9 @@ buttons:
       - "<gray>Now: {status}"
       - "<yellow>Click to change."
   favorite:
-    slot: 31
-    enabled-material: NETHER_STAR
-    disabled-material: GRAY_DYE
+    slot: 13
+    status-slot: 22
+    material: NETHER_STAR
     name: "<light_purple>Favorites"
     lore:
       - "<gray>When one of your favorites is sold or removed."
@@ -62,7 +64,7 @@ buttons:
       - "<gray>Now: {status}"
       - "<yellow>Click to change."
   all:
-    slot: 33
+    slot: 39
     enabled-material: LIME_DYE
     disabled-material: RED_DYE
     name: "<gold>All Notifications"
@@ -72,7 +74,7 @@ buttons:
       - "<gray>Now: {status}"
       - "<yellow>Click to change all."
   theme:
-    slot: 40
+    slot: 41
     material: PAINTING
     name: "<gold>Menu Theme"
     lore:
@@ -82,7 +84,7 @@ buttons:
       - "<yellow>Click to see the themes."
   back:
     slot: 49
-    material: ARROW
+    material: DARK_OAK_DOOR
     name: "<yellow>Back"
     lore:
       - "<gray>Return to the previous menu."

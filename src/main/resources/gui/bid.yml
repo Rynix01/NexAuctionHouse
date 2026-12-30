@@ -9,7 +9,6 @@ buttons:
     material: GOLD_INGOT
     name: "<gold>Place Bid"
     lore:
-      - ""
       - "<gray>Item: <white>{item}"
       - "<gray>Seller: <white>{seller}"
       - "<gray>Highest bid: <yellow>{current_bid}"
@@ -21,10 +20,9 @@ buttons:
 
   cancel:
     slot: 15
-    material: RED_STAINED_GLASS_PANE
+    material: RED_CONCRETE
     name: "<red>Cancel"
     lore:
-      - ""
       - "<gray>Return to the previous menu."
 
   # The item being bid on will be displayed here

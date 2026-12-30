@@ -63,7 +63,12 @@ public class AdminStatsGui extends AbstractGui {
     }
 
     private void placeMostExpensiveSale(ConfigurationSection section, TransactionLog sale) {
-        if (section == null || sale == null) return;
+        if (section == null) return;
+        if (sale == null) {
+            ConfigurationSection empty = section.getConfigurationSection("empty");
+            if (empty != null) place(section.getInt("slot", -1), createButton(empty));
+            return;
+        }
         place(section.getInt("slot", -1), withLore(sale.getItemStack(), section.getStringList("lore"),
                 "{item}", itemLabel(sale.getItemStack()),
                 "{price}", plugin.getEconomyManager().format(sale.getPrice(), sale.getCurrency()),

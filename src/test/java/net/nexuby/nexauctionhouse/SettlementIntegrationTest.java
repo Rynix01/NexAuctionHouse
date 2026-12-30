@@ -175,7 +175,7 @@ class SettlementIntegrationTest extends MockPluginTestSupport {
         PlayerMock seller = server.addPlayer("Seller");
         plugin.getAuctionManager().listItem(seller, new ItemStack(Material.DIAMOND), 100, "money");
         new MainMenu(plugin, seller).open();
-        seller.simulateInventoryClick(seller.getOpenInventory(), ClickType.LEFT, 10);
+        seller.simulateInventoryClick(seller.getOpenInventory(), ClickType.LEFT, 9);
         assertInstanceOf(AuctionEditGui.class, seller.getOpenInventory().getTopInventory().getHolder());
     }
 

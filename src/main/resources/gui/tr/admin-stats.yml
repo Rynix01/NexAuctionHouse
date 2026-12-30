@@ -7,7 +7,7 @@ size: 54
 
 buttons:
   overview:
-    slot: 13
+    slot: 11
     material: GOLD_BLOCK
     name: "<gold>Genel Durum"
     lore:
@@ -21,7 +21,7 @@ buttons:
       - "<gray>Satış: <green>{sales_week}"
       - "<gray>Ciro: <green>{volume_week}"
   top-sellers:
-    slot: 31
+    slot: 13
     material: DIAMOND
     name: "<aqua>En Çok Satanlar"
     lore:
@@ -29,7 +29,7 @@ buttons:
   # Menü yönetim menüsünden açıldıysa görünür
   back:
     slot: 49
-    material: ARROW
+    material: DARK_OAK_DOOR
     name: "<yellow>Geri"
     lore:
       - "<gray>Yönetim menüsüne dön."
@@ -42,7 +42,13 @@ buttons:
       - "<gray>Menüyü kapat."
 
 most-expensive-sale:
-  slot: 22
+  # Henüz bir şey satılmadıysa görünür
+  empty:
+    material: EMERALD
+    name: "<light_purple>En Pahalı Satış"
+    lore:
+      - "<gray>Henüz satış yok."
+  slot: 15
   lore:
     - ""
     - "<light_purple>En pahalı satış"
@@ -51,12 +57,10 @@ most-expensive-sale:
     - "<gray>Alıcı: <white>{buyer}"
 
 # Her satıcıya bir yer. Kaç yer yazarsan o kadar satıcı görünür.
-seller-slots:
-  - 38
-  - 39
-  - 40
-  - 41
-  - 42
+# En çok satan ilk sırada; o yüzden ilk yer ortadaki.
+seller-slots: [
+  31, 30, 32, 29, 33
+]
 
 seller:
   name: "<gold>#{rank} <white>{player}"

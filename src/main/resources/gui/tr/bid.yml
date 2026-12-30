@@ -9,7 +9,6 @@ buttons:
     material: GOLD_INGOT
     name: "<gold>Teklif Ver"
     lore:
-      - ""
       - "<gray>Eşya: <white>{item}"
       - "<gray>Satıcı: <white>{seller}"
       - "<gray>En yüksek teklif: <yellow>{current_bid}"
@@ -21,10 +20,9 @@ buttons:
 
   cancel:
     slot: 15
-    material: RED_STAINED_GLASS_PANE
+    material: RED_CONCRETE
     name: "<red>Vazgeç"
     lore:
-      - ""
       - "<gray>Önceki menüye dön."
 
   # Teklif verilecek eşya burada görünür

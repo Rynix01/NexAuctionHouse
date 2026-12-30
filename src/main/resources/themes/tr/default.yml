@@ -13,5 +13,5 @@ title-color: "<dark_gray>"
 
 # gui/ içinde theme-button satırı olan düğmelerin simgeleri. Kendi adlarını da ekleyebilirsin.
 buttons:
-  confirm: LIME_STAINED_GLASS_PANE
-  cancel: RED_STAINED_GLASS_PANE
+  confirm: LIME_CONCRETE
+  cancel: RED_CONCRETE

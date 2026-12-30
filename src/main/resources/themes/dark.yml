@@ -13,5 +13,5 @@ title-color: "<black>"
 
 # Icons for buttons with a theme-button line in gui/. You can add your own names here.
 buttons:
-  confirm: LIME_STAINED_GLASS_PANE
-  cancel: RED_STAINED_GLASS_PANE
+  confirm: LIME_CONCRETE
+  cancel: RED_CONCRETE

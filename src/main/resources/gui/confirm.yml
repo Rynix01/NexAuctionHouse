@@ -6,10 +6,9 @@ size: 27
 buttons:
   confirm:
     slot: 11
-    material: LIME_STAINED_GLASS_PANE
+    material: LIME_CONCRETE
     name: "<green>Buy"
     lore:
-      - ""
       - "<gray>Item: <white>{item}"
       - "<gray>Price: <green>{price}"
       - ""
@@ -17,10 +16,9 @@ buttons:
 
   cancel:
     slot: 15
-    material: RED_STAINED_GLASS_PANE
+    material: RED_CONCRETE
     name: "<red>Cancel"
     lore:
-      - ""
       - "<gray>Return to the previous menu."
 
   # The item being purchased will be displayed here

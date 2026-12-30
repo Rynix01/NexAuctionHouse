@@ -6,10 +6,9 @@ size: 27
 buttons:
   confirm:
     slot: 11
-    material: LIME_STAINED_GLASS_PANE
+    material: LIME_CONCRETE
     name: "<green>Satışa Çıkar"
     lore:
-      - ""
       - "<gray>Fiyat: <green>{price}"
       - "<gray>Satışta kalacağı süre: <yellow>{duration}"
       - "<gray>Vergi: <red>%{tax}"
@@ -18,10 +17,9 @@ buttons:
 
   cancel:
     slot: 15
-    material: RED_STAINED_GLASS_PANE
+    material: RED_CONCRETE
     name: "<red>Vazgeç"
     lore:
-      - ""
       - "<gray>Eşya envanterinde kalır."
 
   # Satılacak eşya burada görünür

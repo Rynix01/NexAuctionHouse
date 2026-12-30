@@ -153,7 +153,7 @@ class AuctionFeatureIntegrationTest extends MockPluginTestSupport {
         plugin.getGuiConfig().getGui("bundle-preview").set("buttons.info.material", "BARREL");
         new BundlePreviewGui(plugin, buyer, plugin.getAuctionManager().getAuction(id), null).open();
         assertEquals(Material.BARREL, buyer.getOpenInventory().getTopInventory().getItem(4).getType());
-        assertEquals(Material.DIAMOND, buyer.getOpenInventory().getTopInventory().getItem(10).getType());
+        assertEquals(Material.DIAMOND, buyer.getOpenInventory().getTopInventory().getItem(9).getType());
         buyer.closeInventory();
 
         assertTrue(plugin.getAuctionManager().purchaseItem(buyer, id));

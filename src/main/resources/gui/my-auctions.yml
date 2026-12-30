@@ -3,28 +3,12 @@
 title: "My Listings"
 size: 54
 
-item-slots:
-  - 10
-  - 11
-  - 12
-  - 13
-  - 14
-  - 15
-  - 16
-  - 19
-  - 20
-  - 21
-  - 22
-  - 23
-  - 24
-  - 25
-  - 28
-  - 29
-  - 30
-  - 31
-  - 32
-  - 33
-  - 34
+item-slots: [
+   9, 10, 11, 12, 13, 14, 15, 16, 17,
+  18, 19, 20, 21, 22, 23, 24, 25, 26,
+  27, 28, 29, 30, 31, 32, 33, 34, 35,
+  36, 37, 38, 39, 40, 41, 42, 43, 44
+]
 
 buttons:
   previous-page:
@@ -41,10 +25,11 @@ buttons:
       - "<gray>Page {page}/{pages}"
   expired-items:
     slot: 49
-    material: HOPPER
+    material: ENDER_CHEST
     name: "<red>Items to Collect"
     lore:
-      - "<gray>Items you did not sell, and others waiting for you."
+      - "<gray>Items you did not sell, and"
+      - "<gray>others waiting for you."
   back:
     slot: 45
     material: DARK_OAK_DOOR
@@ -57,6 +42,15 @@ buttons:
     name: "<red>Close"
     lore:
       - "<gray>Close the menu."
+  info:
+    slot: 4
+    material: BOOK
+    name: "<aqua>My Listings"
+    lore:
+      - "<gray>For sale: <white>{total}/{limit}"
+      - ""
+      - "<gray>Hold an item and type"
+      - "<yellow>/ah sell <price> <gray>to sell it."
 
 filler:
   enabled: true
@@ -64,20 +58,21 @@ filler:
   use-theme: true
   material: BLACK_STAINED_GLASS_PANE
   name: " "
+  slots: [
+     0,  1,  2,  3,  4,  5,  6,  7,  8,
+    45, 46, 47, 48, 49, 50, 51, 52, 53
+  ]
 
 auction-item-lore:
   - ""
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
   - "<gray>Price: <green>{price}"
   - "<gray>Time left: <yellow>{time}"
   - "<gray>Tax: <red>{tax}"
   - ""
   - "<yellow>Click to change or remove it."
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 bid-item-lore:
   - ""
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
   - "<gold>Auction"
   - "<gray>Starting price: <green>{price}"
   - "<gray>Highest bid: <yellow>{current_bid}"
@@ -86,4 +81,3 @@ bid-item-lore:
   - "<gray>Tax: <red>{tax}"
   - ""
   - "<yellow>Click to change or remove it."
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"

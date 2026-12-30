@@ -3,7 +3,7 @@
 # Changes made here are written to the blacklist section of config.yml.
 
 title: "<dark_red>Listing Rules"
-size: 54
+size: 45
 
 buttons:
   # One of these two is shown, depending on the current mode
@@ -26,8 +26,8 @@ buttons:
       - ""
       - "<yellow>Click to switch to the blacklist."
   back:
-    slot: 49
-    material: ARROW
+    slot: 40
+    material: DARK_OAK_DOOR
     name: "<yellow>Back"
     lore:
       - "<gray>Return to the previous menu."
@@ -35,7 +35,7 @@ buttons:
 # The line with {entries} is repeated for every entry of the list.
 lists:
   materials:
-    slot: 19
+    slot: 10
     material: IRON_PICKAXE
     name: "<red>Blocked Materials"
     lore:
@@ -46,8 +46,9 @@ lists:
       - "<gray>Total: <yellow>{count}"
       - "<yellow>Click to add."
       - "<red>Right-click to remove the last one."
+    flags: [HIDE_ATTRIBUTES]
   enchantments:
-    slot: 20
+    slot: 12
     material: ENCHANTED_BOOK
     name: "<light_purple>Blocked Enchantments"
     lore:
@@ -60,7 +61,7 @@ lists:
       - "<yellow>Click to add."
       - "<red>Right-click to remove the last one."
   lore-keywords:
-    slot: 21
+    slot: 14
     material: WRITABLE_BOOK
     name: "<yellow>Blocked Lore Words"
     lore:
@@ -73,7 +74,7 @@ lists:
       - "<yellow>Click to add."
       - "<red>Right-click to remove the last one."
   nbt-tags:
-    slot: 22
+    slot: 16
     material: NAME_TAG
     name: "<aqua>Blocked Item Tags"
     lore:
@@ -86,7 +87,7 @@ lists:
       - "<yellow>Click to add."
       - "<red>Right-click to remove the last one."
   custom-items:
-    slot: 23
+    slot: 28
     material: DIAMOND_SWORD
     name: "<blue>Blocked Custom Items"
     lore:
@@ -98,8 +99,9 @@ lists:
       - "<gray>Total: <yellow>{count}"
       - "<yellow>Click to add."
       - "<red>Right-click to remove the last one."
+    flags: [HIDE_ATTRIBUTES]
   disabled-worlds:
-    slot: 24
+    slot: 30
     material: GRASS_BLOCK
     name: "<green>Disabled Worlds"
     lore:
@@ -112,7 +114,7 @@ lists:
       - "<yellow>Click to add."
       - "<red>Right-click to remove the last one."
   whitelist-materials:
-    slot: 25
+    slot: 32
     material: WHITE_STAINED_GLASS
     name: "<white>Whitelisted Materials"
     lore:
@@ -124,7 +126,7 @@ lists:
       - "<yellow>Click to add."
       - "<red>Right-click to remove the last one."
   price-limits:
-    slot: 31
+    slot: 34
     material: GOLD_INGOT
     name: "<gold>Price Limits"
     lore:

@@ -3,7 +3,7 @@
 # Burada yapılan değişiklikler config.yml dosyasının blacklist bölümüne yazılır.
 
 title: "<dark_red>Satış Kuralları"
-size: 54
+size: 45
 
 buttons:
   # Seçili moda göre bu ikisinden biri görünür
@@ -26,8 +26,8 @@ buttons:
       - ""
       - "<yellow>Tıkla: Kara listeye geç"
   back:
-    slot: 49
-    material: ARROW
+    slot: 40
+    material: DARK_OAK_DOOR
     name: "<yellow>Geri"
     lore:
       - "<gray>Önceki menüye dön."
@@ -35,7 +35,7 @@ buttons:
 # {entries} geçen satır, listedeki her kayıt için tekrarlanır.
 lists:
   materials:
-    slot: 19
+    slot: 10
     material: IRON_PICKAXE
     name: "<red>Yasak Eşyalar"
     lore:
@@ -46,8 +46,9 @@ lists:
       - "<gray>Toplam: <yellow>{count}"
       - "<yellow>Tıkla: Ekle"
       - "<red>Sağ tık: Sonuncuyu çıkar"
+    flags: [HIDE_ATTRIBUTES]
   enchantments:
-    slot: 20
+    slot: 12
     material: ENCHANTED_BOOK
     name: "<light_purple>Yasak Büyüler"
     lore:
@@ -60,7 +61,7 @@ lists:
       - "<yellow>Tıkla: Ekle"
       - "<red>Sağ tık: Sonuncuyu çıkar"
   lore-keywords:
-    slot: 21
+    slot: 14
     material: WRITABLE_BOOK
     name: "<yellow>Yasak Açıklama Kelimeleri"
     lore:
@@ -73,7 +74,7 @@ lists:
       - "<yellow>Tıkla: Ekle"
       - "<red>Sağ tık: Sonuncuyu çıkar"
   nbt-tags:
-    slot: 22
+    slot: 16
     material: NAME_TAG
     name: "<aqua>Yasak Eşya Etiketleri"
     lore:
@@ -86,7 +87,7 @@ lists:
       - "<yellow>Tıkla: Ekle"
       - "<red>Sağ tık: Sonuncuyu çıkar"
   custom-items:
-    slot: 23
+    slot: 28
     material: DIAMOND_SWORD
     name: "<blue>Yasak Özel Eşyalar"
     lore:
@@ -98,8 +99,9 @@ lists:
       - "<gray>Toplam: <yellow>{count}"
       - "<yellow>Tıkla: Ekle"
       - "<red>Sağ tık: Sonuncuyu çıkar"
+    flags: [HIDE_ATTRIBUTES]
   disabled-worlds:
-    slot: 24
+    slot: 30
     material: GRASS_BLOCK
     name: "<green>Kapalı Dünyalar"
     lore:
@@ -112,7 +114,7 @@ lists:
       - "<yellow>Tıkla: Ekle"
       - "<red>Sağ tık: Sonuncuyu çıkar"
   whitelist-materials:
-    slot: 25
+    slot: 32
     material: WHITE_STAINED_GLASS
     name: "<white>Beyaz Listedeki Eşyalar"
     lore:
@@ -124,7 +126,7 @@ lists:
       - "<yellow>Tıkla: Ekle"
       - "<red>Sağ tık: Sonuncuyu çıkar"
   price-limits:
-    slot: 31
+    slot: 34
     material: GOLD_INGOT
     name: "<gold>Fiyat Sınırları"
     lore:

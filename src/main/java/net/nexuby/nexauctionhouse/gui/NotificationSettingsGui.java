@@ -14,7 +14,9 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Player notification preferences, fully laid out through gui/notifications.yml. */
 public class NotificationSettingsGui extends AbstractGui {
@@ -27,6 +29,9 @@ public class NotificationSettingsGui extends AbstractGui {
     private int allSlot = -1;
     private int themeSlot = -1;
     private int backSlot = -1;
+
+    // A second place to click for each setting: the dye that shows whether it is on
+    private final Map<Integer, Integer> statusSlots = new HashMap<>();
 
     private final Runnable backAction;
 
@@ -52,6 +57,7 @@ public class NotificationSettingsGui extends AbstractGui {
             return;
         }
 
+        statusSlots.clear();
         placeButton(buttons, "header");
         saleSlot = placeToggle(buttons, "sale", settings.isSaleNotifications());
         bidSlot = placeToggle(buttons, "bid", settings.isBidNotifications());
@@ -75,6 +81,12 @@ public class NotificationSettingsGui extends AbstractGui {
         String material = section.getString(enabled ? "enabled-material" : "disabled-material");
         if (material != null) item = item.withType(material(material, item.getType()));
         place(slot, item);
+
+        int statusSlot = section.getInt("status-slot", -1);
+        if (statusSlot >= 0) {
+            place(statusSlot, item.withType(enabled ? Material.LIME_DYE : Material.GRAY_DYE));
+            statusSlots.put(statusSlot, slot);
+        }
         return slot;
     }
 
@@ -83,6 +95,8 @@ public class NotificationSettingsGui extends AbstractGui {
         event.setCancelled(true);
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= inventory.getSize() || !checkCooldown(viewer)) return;
+
+        slot = statusSlots.getOrDefault(slot, slot);
 
         String toggleKey = null;
         if (slot == saleSlot) toggleKey = "sale";

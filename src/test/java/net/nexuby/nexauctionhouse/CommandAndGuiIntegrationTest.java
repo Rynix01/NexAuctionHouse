@@ -34,7 +34,7 @@ class CommandAndGuiIntegrationTest extends MockPluginTestSupport {
         new MyAuctionsGui(plugin, player).open();
 
         var top = player.getOpenInventory().getTopInventory();
-        assertEquals(Material.HOPPER, top.getItem(49).getType(),
+        assertEquals(Material.ENDER_CHEST, top.getItem(49).getType(),
                 "Expired listings should be reachable from My Listings");
         assertEquals(Material.BLACK_STAINED_GLASS_PANE, top.getItem(48).getType(),
                 "Unavailable previous page should use the active theme glass");
@@ -146,6 +146,8 @@ class CommandAndGuiIntegrationTest extends MockPluginTestSupport {
 
         assertTrue(server.dispatchCommand(player, "ah notifications"));
         assertEquals(Material.EMERALD,
+                player.getOpenInventory().getTopInventory().getItem(11).getType());
+        assertEquals(Material.LIME_DYE,
                 player.getOpenInventory().getTopInventory().getItem(20).getType());
 
         assertTrue(server.dispatchCommand(player, "ah notifications off"));

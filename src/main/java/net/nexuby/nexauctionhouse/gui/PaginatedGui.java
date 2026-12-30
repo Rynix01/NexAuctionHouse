@@ -8,6 +8,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -49,6 +50,11 @@ public abstract class PaginatedGui extends AbstractGui {
      */
     protected void addExtraButtons(ConfigurationSection buttons) {
         // Default: no extra buttons
+    }
+
+    /** Extra placeholders of the "info" button, besides {total}, {page} and {pages}. */
+    protected String[] infoPlaceholders() {
+        return new String[0];
     }
 
     /** Placeholders for the menu title. */
@@ -94,8 +100,18 @@ public abstract class PaginatedGui extends AbstractGui {
         ConfigurationSection buttons = cfg.getConfigurationSection("buttons");
         prevPageSlot = placeNavigation(buttons, "previous-page", currentPage > 0);
         nextPageSlot = placeNavigation(buttons, "next-page", currentPage < getMaxPage());
+        placeInfo(buttons);
         addExtraButtons(buttons);
         applyFiller(cfg);
+    }
+
+    /** A sign above the list: what is shown here and how much of it there is. */
+    private void placeInfo(ConfigurationSection buttons) {
+        List<String> placeholders = new ArrayList<>(List.of(
+                "{total}", String.valueOf(pageItems.size()),
+                "{page}", String.valueOf(currentPage + 1), "{pages}", String.valueOf(getMaxPage() + 1)));
+        placeholders.addAll(List.of(infoPlaceholders()));
+        placeButton(buttons, "info", placeholders.toArray(String[]::new));
     }
 
     /** A page button, or its placeholder when there is no page in that direction. */
@@ -172,7 +188,7 @@ public abstract class PaginatedGui extends AbstractGui {
         ItemStack placeholder = new ItemStack(material(configured, Material.BLACK_STAINED_GLASS_PANE));
         var meta = placeholder.getItemMeta();
         if (meta != null) {
-            meta.displayName(text(section.getString("empty-name", " ")));
+            nameFiller(meta, section.getString("empty-name", " "));
             placeholder.setItemMeta(meta);
         }
         return placeholder;

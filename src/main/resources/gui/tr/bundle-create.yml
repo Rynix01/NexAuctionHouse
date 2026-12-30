@@ -3,44 +3,14 @@
 title: "Paket Hazırla"
 size: 54
 
-# Sırayla oyuncunun envanterindeki 0-35 arası yerlere denk gelir.
-player-slots:
-  - 0
-  - 1
-  - 2
-  - 3
-  - 4
-  - 5
-  - 6
-  - 7
-  - 8
-  - 9
-  - 10
-  - 11
-  - 12
-  - 13
-  - 14
-  - 15
-  - 16
-  - 17
-  - 18
-  - 19
-  - 20
-  - 21
-  - 22
-  - 23
-  - 24
-  - 25
-  - 26
-  - 27
-  - 28
-  - 29
-  - 30
-  - 31
-  - 32
-  - 33
-  - 34
-  - 35
+# Oyuncunun kendi eşyalarının yerleri: önce alttaki kısayol satırı, sonra üstündeki üç satır.
+# Böylece menü envanterin aynısı gibi görünür.
+player-slots: [
+  27, 28, 29, 30, 31, 32, 33, 34, 35,
+   0,  1,  2,  3,  4,  5,  6,  7,  8,
+   9, 10, 11, 12, 13, 14, 15, 16, 17,
+  18, 19, 20, 21, 22, 23, 24, 25, 26
+]
 
 item-lore:
   selected:
@@ -56,8 +26,8 @@ item-lore:
 
 buttons:
   confirm:
-    slot: 48
-    material: LIME_STAINED_GLASS_PANE
+    slot: 47
+    material: LIME_CONCRETE
     name: "<green>Paketi Sat"
     lore:
       - "<gray>Eşya: <yellow>{selected}/{max}"
@@ -75,8 +45,8 @@ buttons:
       - "<gray>Seçilen: <yellow>{selected}/{max}"
       - "<gray>En az: <yellow>{min} eşya"
   cancel:
-    slot: 50
-    material: RED_STAINED_GLASS_PANE
+    slot: 51
+    material: RED_CONCRETE
     name: "<red>Vazgeç"
     lore:
       - "<gray>Hiçbir şey satmadan kapat."
@@ -86,20 +56,7 @@ filler:
   use-theme: true
   material: BLACK_STAINED_GLASS_PANE
   name: " "
-  slots:
-    - 36
-    - 37
-    - 38
-    - 39
-    - 40
-    - 41
-    - 42
-    - 43
-    - 44
-    - 45
-    - 46
-    - 47
-    - 51
-    - 52
-    - 53
-
+  slots: [
+    36, 37, 38, 39, 40, 41, 42, 43, 44,
+    45, 46, 47, 48, 49, 50, 51, 52, 53
+  ]

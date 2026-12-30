@@ -10,7 +10,7 @@ item-slot: 4
 
 buttons:
   edit-price:
-    slot: 11
+    slot: 10
     material: NAME_TAG
     name: "<yellow>Change Price"
     lore:
@@ -21,7 +21,7 @@ buttons:
 
   # Shown instead of edit-price for bid auctions
   edit-price-locked:
-    slot: 11
+    slot: 10
     material: NAME_TAG
     name: "<red>Change Price"
     lore:
@@ -33,7 +33,7 @@ buttons:
     # The icon follows the player's theme (buttons.cancel in themes/). Remove this line to
     # always use the material below.
     theme-button: cancel
-    material: RED_STAINED_GLASS_PANE
+    material: RED_CONCRETE
     name: "<red>Remove Listing"
     lore:
       - "<gray>Stop selling this item"
@@ -59,9 +59,9 @@ buttons:
 # Add, change or remove as many as you like.
 extend:
   slots:
-    1: 13
-    6: 14
-    12: 15
+    1: 12
+    6: 13
+    12: 14
   available:
     material: CLOCK
     name: "<green>Extend by {hours}h"
@@ -78,23 +78,19 @@ extend:
 
 auction-item-lore:
   - ""
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
   - "<gray>Price: <green>{price}"
   - "<gray>You receive: <green>{receive}"
   - "<gray>Tax: <red>{tax}"
   - "<gray>Time left: <yellow>{time}"
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 bid-item-lore:
   - ""
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
   - "<gold>Auction"
   - "<gray>Starting price: <green>{price}"
   - "<gray>Highest bid: <yellow>{current_bid}"
   - "<gray>Bidder: <white>{bidder}"
   - "<gray>Tax: <red>{tax}"
   - "<gray>Time left: <yellow>{time}"
-  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 filler:
   enabled: true

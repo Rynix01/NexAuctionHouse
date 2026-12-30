@@ -6,10 +6,9 @@ size: 27
 buttons:
   confirm:
     slot: 11
-    material: LIME_STAINED_GLASS_PANE
+    material: LIME_CONCRETE
     name: "<green>Satın Al"
     lore:
-      - ""
       - "<gray>Eşya: <white>{item}"
       - "<gray>Fiyat: <green>{price}"
       - ""
@@ -17,10 +16,9 @@ buttons:
 
   cancel:
     slot: 15
-    material: RED_STAINED_GLASS_PANE
+    material: RED_CONCRETE
     name: "<red>Vazgeç"
     lore:
-      - ""
       - "<gray>Önceki menüye dön."
 
   # Satın alınacak eşya burada görünür

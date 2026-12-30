@@ -313,13 +313,13 @@ public abstract class AbstractGui implements InventoryHolder {
         };
     }
 
-    /** What this stack usually sells for, or "-" when that is not known. */
+    /** What this stack usually sells for, or null (which hides the line) when that is not known. */
     private String averagePrice(AuctionItem auction) {
         String defaultCurrency = plugin.getEconomyManager().getDefaultProvider().getCurrencyName();
-        if (auction.isBundle() || !defaultCurrency.equalsIgnoreCase(auction.getCurrency())) return "-";
+        if (auction.isBundle() || !defaultCurrency.equalsIgnoreCase(auction.getCurrency())) return null;
         ItemStack item = auction.getItemStack();
         double average = plugin.getAuctionManager().getAveragePrice(item.getType().name()) * item.getAmount();
-        return average > 0 ? plugin.getEconomyManager().format(average) : "-";
+        return average > 0 ? plugin.getEconomyManager().format(average) : null;
     }
 
     /** Extra lines for listings that relist themselves or hold several items. Empty in the language file = hidden. */
@@ -333,7 +333,9 @@ public abstract class AbstractGui implements InventoryHolder {
 
     protected ItemStack listingDisplay(AuctionItem auction, List<String> template) {
         List<String> lines = new ArrayList<>(template);
-        lines.addAll(listingExtras(auction));
+        // The extra facts belong to the other facts, above the empty line and the click hints
+        int hints = lines.lastIndexOf("");
+        lines.addAll(hints > 0 ? hints : lines.size(), listingExtras(auction));
         return withLore(auction.getItemStack(), lines, listingPlaceholders(auction));
     }
 
@@ -397,7 +399,7 @@ public abstract class AbstractGui implements InventoryHolder {
         }
         ItemMeta meta = pane.getItemMeta();
         if (meta != null) {
-            meta.displayName(text(filler.getString("name", " ")));
+            nameFiller(meta, filler.getString("name", " "));
             pane.setItemMeta(meta);
         }
 
@@ -416,6 +418,12 @@ public abstract class AbstractGui implements InventoryHolder {
         }
     }
 
+    /** Names a decorative pane. Without a name it shows nothing at all, not even an empty box. */
+    protected static void nameFiller(ItemMeta meta, String name) {
+        meta.displayName(text(name));
+        meta.setHideTooltip(name.isBlank());
+    }
+
     protected Player getViewer() {
         return viewer;
     }
@@ -431,7 +439,7 @@ public abstract class AbstractGui implements InventoryHolder {
         ItemStack pane = new ItemStack(material);
         ItemMeta meta = pane.getItemMeta();
         if (meta != null) {
-            meta.displayName(text(" "));
+            nameFiller(meta, " ");
             pane.setItemMeta(meta);
         }
         return pane;
