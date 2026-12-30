@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.listener;
 
+import net.nexuby.nexauctionhouse.util.Tasks;
 import com.google.common.io.ByteArrayDataInput;
 import com.google.common.io.ByteArrayDataOutput;
 import com.google.common.io.ByteStreams;
@@ -33,7 +34,7 @@ public class BungeeCordListener implements PluginMessageListener {
         plugin.getLogger().info("BungeeCord/Velocity plugin messaging channel registered.");
 
         // Request server name once a player joins
-        Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+        Tasks.globalTimer(plugin, () -> {
             if (currentServerName == null && !Bukkit.getOnlinePlayers().isEmpty()) {
                 requestServerName();
             }

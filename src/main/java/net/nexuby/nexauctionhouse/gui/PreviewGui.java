@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.gui;
 
+import net.nexuby.nexauctionhouse.manager.AuctionManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -9,7 +10,6 @@ import org.bukkit.Material;
 import org.bukkit.Registry;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
-import org.bukkit.block.ShulkerBox;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.enchantments.Enchantment;
@@ -68,8 +68,8 @@ public class PreviewGui extends AbstractGui {
         place(itemSlot, previewItem.clone());
 
         // Decide layout based on item type
-        if (isShulkerBox(previewItem)) {
-            buildShulkerPreview();
+        if (isShulkerBox(previewItem) || holdsItems(previewItem)) {
+            buildContentsPreview();
         } else if (isWrittenBook(previewItem)) {
             buildBookPreview();
         } else if (isArmorPiece(previewItem)) {
@@ -267,20 +267,24 @@ public class PreviewGui extends AbstractGui {
 
     // -- Shulker Box Preview --
 
-    private void buildShulkerPreview() {
-        ItemMeta itemMeta = previewItem.getItemMeta();
-        if (!(itemMeta instanceof BlockStateMeta blockMeta)) {
-            buildStandardPreview();
-            return;
-        }
+    /** A filled chest or barrel (picked with ctrl) or a bundle. Empty ones have nothing to show. */
+    private static boolean holdsItems(ItemStack item) {
+        return item.hasItemMeta() && AuctionManager.contentsOf(item.getItemMeta()).stream()
+                .anyMatch(content -> content != null && !content.getType().isAir());
+    }
 
-        if (!(blockMeta.getBlockState() instanceof ShulkerBox shulker)) {
+    private void buildContentsPreview() {
+        List<ItemStack> contents = previewItem.hasItemMeta()
+                ? AuctionManager.contentsOf(previewItem.getItemMeta()) : List.of();
+        if (contents.isEmpty()) {
             buildStandardPreview();
             return;
         }
 
         // Label
-        ConfigurationSection shulkerPanel = gui.getConfigurationSection("panels.shulker");
+        ConfigurationSection containerPanel = gui.getConfigurationSection("panels.container");
+        ConfigurationSection shulkerPanel = isShulkerBox(previewItem) || containerPanel == null
+                ? gui.getConfigurationSection("panels.shulker") : containerPanel;
         ItemStack label = panelItem(shulkerPanel, Material.CHEST);
         ItemMeta labelMeta = label.getItemMeta();
         labelMeta.displayName(text(value(shulkerPanel, "name", "<gold>Shulker Box Contents")));
@@ -288,12 +292,12 @@ public class PreviewGui extends AbstractGui {
         label.setItemMeta(labelMeta);
         place(gui.getInt("slots.shulker-info", 49), label);
 
-        // Display shulker contents, in the same places as inside the box
-        ItemStack[] contents = shulker.getInventory().getContents();
-        if (shulkerSlots.size() < contents.length) {
-            report("gui/preview.yml has " + shulkerSlots.size() + " shulker-item-slots, but a shulker box holds "
-                    + contents.length + " items; players do not see the last ones.");
+        // Display the contents, in the same places as inside the box
+        if (shulkerSlots.size() < contents.size()) {
+            report("gui/preview.yml has " + shulkerSlots.size() + " shulker-item-slots, but a container can hold "
+                    + contents.size() + " items; players do not see the last ones.");
         }
+        shulkerSlots = centered(shulkerSlots, contents.size());
         showsShulker = true;
         int slotIdx = 0;
         for (ItemStack content : contents) {
@@ -303,6 +307,13 @@ public class PreviewGui extends AbstractGui {
             }
             slotIdx++;
         }
+    }
+
+    /** A hopper or a dropper has few places; they are shown in the middle instead of in a corner. */
+    private static List<Integer> centered(List<Integer> slots, int places) {
+        if (places > 9 || slots.size() < 27) return slots;
+        int start = slots.size() / 2 - places / 2;
+        return slots.subList(start, start + places);
     }
 
     // -- Written Book Preview --

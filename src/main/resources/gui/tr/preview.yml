@@ -56,6 +56,12 @@ panels:
     name: "<gold>Shulker Kutusunun İçi"
     lore:
       - "<gray>Kutunun içindeki eşyalar."
+  # İçinde eşya olan sandık, fıçı ve keseler
+  container:
+    material: CHEST
+    name: "<gold>İçindekiler"
+    lore:
+      - "<gray>Bu eşyalar da birlikte gelir."
   book-page:
     material: WRITABLE_BOOK
     name: "<gold>Sayfa {page}/{pages}"

@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.listener;
 
+import net.nexuby.nexauctionhouse.util.Tasks;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.gui.AbstractGui;
 import net.nexuby.nexauctionhouse.manager.CursorProtectionManager;
@@ -47,12 +48,11 @@ public class GuiListener implements Listener {
         }
 
         // Delegate to the specific GUI handler
-        gui.handleClick(event);
+        gui.click(event);
 
         // After click processing, track whatever is now on the cursor for crash protection
         Player player = (Player) event.getWhoClicked();
-        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-            if (!player.isOnline()) return;
+        Tasks.onPlayer(plugin, player, () -> {
             CursorProtectionManager cpm = plugin.getCursorProtectionManager();
             ItemStack cursor = player.getItemOnCursor();
             if (cursor != null && !cursor.getType().isAir()) {
@@ -60,7 +60,7 @@ public class GuiListener implements Listener {
             } else {
                 cpm.clearTracked(player.getUniqueId());
             }
-        }, 1L);
+        });
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)

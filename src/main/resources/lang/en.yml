@@ -18,6 +18,9 @@ input:
   # The word that cancels. "cancel" always works too.
   cancel-word: "cancel"
   timed-out: "<gray>You didn't answer in time, so the question was closed."
+  # When the search uses a sign or an anvil (general.search-input)
+  sign-arrows: "↑ ↑ ↑ ↑ ↑"
+  anvil-button: "<green>Search: <white>{text}"
 
 # Words used in the menus
 listing:
@@ -45,6 +48,7 @@ help:
   sell-all: "<yellow>/ah sell-all <price> [currency] <gray>- Sell several items at once"
   bundle: "<yellow>/ah bundle <price> [currency] <gray>- Sell several items as one"
   search: "<yellow>/ah search <text> <gray>- Search for an item or a seller"
+  view: "<yellow>/ah view <player> <gray>- See everything a player sells"
   expired: "<yellow>/ah expired <gray>- Collect the items waiting for you"
   favorites: "<yellow>/ah favorites <gray>- See your favorite listings"
   history: "<yellow>/ah history <gray>- See what you sold and bought"
@@ -61,6 +65,7 @@ auction:
   item-changed: "<red>The item is no longer in your hand, so nothing was listed."
   no-item-in-hand: "<red>Hold the item you want to sell in your hand."
   blacklisted-item: "<red>This item cannot be sold here."
+  item-too-large: "<red>This item holds too much data to be sold here. Take something out of it first."
   listing-limit-reached: "<red>You can have up to <white>{limit} <red>listings at a time."
   sell-usage: "<red>Usage: <yellow>/ah sell <price> [currency] [--bid] [--autorelist]"
   invalid-price: "<red>That is not a price. Try <yellow>1500<red>, <yellow>1,500.50 <red>or <yellow>2k<red>."
@@ -164,10 +169,15 @@ expired-reason:
 
 search:
   enter-query: "<yellow>Type what you are looking for in chat. <gray>(an item or a seller)"
+  # On the sign and in the title of the anvil; up to 15 letters fit on a line of the sign
+  short-question: "Item or seller"
+  view-usage: "<red>Usage: <yellow>/ah view <player>"
+  nothing-for-sale: "<white>{player} <yellow>is not selling anything right now."
   search-cancelled: "<yellow>Search cancelled."
   search-usage: "<red>Usage: <yellow>/ah search <text>"
   # Added to the search and category buttons
   active-query: "<gray>Searching for: <white>{query}"
+  active-seller: "<gray>Seller: <white>{seller}"
   click-to-clear: "<yellow>Click to clear the search."
   active-category: "<gray>Selected: <white>{category}"
   right-click-to-clear: "<yellow>Right-click to show everything."
@@ -258,6 +268,10 @@ admin:
   invalid-id: "<red>The ID must be a number. You can see it in <yellow>/ah admin<red>."
   # In the title of the admin menu when it shows everybody
   all-players: "All players"
+  limit: "<white>{player} <green>can have <white>{limit} <green>listings. <gray>(extra: {extra})"
+  limit-offline: "<green>Extra listings of <white>{player}<green>: <white>{extra}"
+  limit-usage: "<red>Usage: <yellow>/ah admin limit <player> [give|take <number>] <red>or <yellow>/ah admin limit <player> reset"
+  limit-failed: "<red>The limit could not be saved. The console shows why."
   # /ah admin help
   help: "<yellow>/ah admin <gray>- Open the admin menu"
   help-search: "<yellow>/ah admin search <player> <gray>- See the listings of a player"
@@ -265,8 +279,41 @@ admin:
   help-clear: "<yellow>/ah admin clear --all <gray>- Remove all listings"
   help-clear-player: "<yellow>/ah admin clear --player=<name> <gray>- Remove the listings of a player"
   help-stats: "<yellow>/ah admin stats <gray>- See sales and top sellers"
+  help-logs: "<yellow>/ah admin logs [player] <gray>- See who sold, bought and removed what"
+  help-limit: "<yellow>/ah admin limit <player> [give|take <number>] <gray>- See or change how many listings a player can have"
   help-blacklist: "<yellow>/ah admin blacklist <gray>- Choose what can be sold"
   help-migrate: "<yellow>/ah admin migrate <plugin> <gray>- Move data from another plugin"
+
+# Everything that happened (/ah admin logs)
+logs:
+  enter-query: "<yellow>Type the name of the player in chat."
+  short-question: "Player name"
+  taken: "<green>You got a copy of <white>{item}<green>. <gray>This was logged."
+  bundle-gone: "<red>The items of this bundle are no longer in the database."
+  # What the list shows
+  filter:
+    all: "Everything"
+    listed: "Listings"
+    sold: "Sales and bids"
+    removed: "Removed and unsold"
+    taken: "Collected items"
+  # {action}
+  action:
+    list: "<yellow>Listed"
+    list-auction: "<yellow>Auction started"
+    list-bundle: "<yellow>Bundle listed"
+    auto-relist: "<yellow>Listed again automatically"
+    price-update: "<yellow>Price changed"
+    extend: "<yellow>Time extended"
+    sale: "<green>Sold"
+    auction-complete: "<green>Won in an auction"
+    bid: "<aqua>Bid placed"
+    cancel: "<red>Removed by the seller"
+    admin-cancel: "<red>Removed by staff"
+    expire: "<red>Not sold in time"
+    delete: "<dark_red>Deleted, nobody collected it"
+    collect: "<aqua>Collected"
+    take: "<light_purple>Copied from the logs"
 
 # Moving data from another plugin (/ah admin migrate)
 migration:

@@ -1,5 +1,7 @@
 package net.nexuby.nexauctionhouse.database;
 
+import java.util.Collections;
+import java.util.Collection;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.manager.AuctionManager;
 import net.nexuby.nexauctionhouse.model.AuctionItem;
@@ -246,15 +248,107 @@ public class AuctionDAO {
         }
     }
 
-    public int deleteOldExpiredItems(long olderThan) {
-        String sql = "DELETE FROM expired_items WHERE created_at < ? AND reason IN ('EXPIRED', 'CANCELLED')";
+    /** Unsold and cancelled items nobody collected since then. */
+    public List<ExpiredItem> getForgottenItems(long olderThan) {
+        List<ExpiredItem> items = new ArrayList<>();
+        String sql = "SELECT * FROM expired_items WHERE created_at < ? AND reason IN ('EXPIRED', 'CANCELLED')";
 
         try (PreparedStatement stmt = conn().prepareStatement(sql)) {
             stmt.setLong(1, olderThan);
-            return stmt.executeUpdate();
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                ExpiredItem item = parseExpiredItem(rs);
+                if (item != null) items.add(item);
+            }
         } catch (SQLException e) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to clean old expired items", e);
+            plugin.getLogger().log(Level.SEVERE, "Failed to load old expired items", e);
+        }
+        return items;
+    }
+
+    // -- Logs for the staff --
+
+    /**
+     * What happened in the auction house, newest first.
+     *
+     * @param player  only entries this player took part in, or null for everybody
+     * @param actions only these actions, or an empty collection for all
+     */
+    public List<TransactionLog> getLogs(UUID player, Collection<String> actions, int offset, int limit) {
+        List<TransactionLog> logs = new ArrayList<>();
+        String sql = "SELECT * FROM transaction_logs" + logCondition(player, actions) + " ORDER BY id DESC LIMIT ? OFFSET ?";
+
+        try (PreparedStatement stmt = conn().prepareStatement(sql)) {
+            int index = fillLogCondition(stmt, player, actions);
+            stmt.setInt(index++, limit);
+            stmt.setInt(index, offset);
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                TransactionLog log = parseTransactionLog(rs);
+                if (log != null) logs.add(log);
+            }
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.SEVERE, "Failed to load the auction logs", e);
+        }
+        return logs;
+    }
+
+    public int countLogs(UUID player, Collection<String> actions) {
+        String sql = "SELECT COUNT(*) FROM transaction_logs" + logCondition(player, actions);
+
+        try (PreparedStatement stmt = conn().prepareStatement(sql)) {
+            fillLogCondition(stmt, player, actions);
+            ResultSet rs = stmt.executeQuery();
+            return rs.next() ? rs.getInt(1) : 0;
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.SEVERE, "Failed to count the auction logs", e);
             return 0;
+        }
+    }
+
+    private static String logCondition(UUID player, Collection<String> actions) {
+        List<String> conditions = new ArrayList<>();
+        if (player != null) conditions.add("(seller_uuid = ? OR buyer_uuid = ?)");
+        if (!actions.isEmpty()) {
+            conditions.add("action IN (" + String.join(", ", Collections.nCopies(actions.size(), "?")) + ")");
+        }
+        return conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
+    }
+
+    private static int fillLogCondition(PreparedStatement stmt, UUID player, Collection<String> actions) throws SQLException {
+        int index = 1;
+        if (player != null) {
+            stmt.setString(index++, player.toString());
+            stmt.setString(index++, player.toString());
+        }
+        for (String action : actions) stmt.setString(index++, action);
+        return index;
+    }
+
+    // -- Extra listings given by an admin --
+
+    public int getExtraListings(UUID playerUuid) {
+        try (PreparedStatement stmt = conn().prepareStatement(
+                "SELECT amount FROM extra_listings WHERE player_uuid = ?")) {
+            stmt.setString(1, playerUuid.toString());
+            ResultSet rs = stmt.executeQuery();
+            return rs.next() ? rs.getInt("amount") : 0;
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.SEVERE, "Failed to load extra listings", e);
+            return 0;
+        }
+    }
+
+    public boolean setExtraListings(UUID playerUuid, int amount) {
+        // REPLACE is the same in SQLite and MySQL, and the table has nothing else to lose
+        try (PreparedStatement stmt = conn().prepareStatement(
+                "REPLACE INTO extra_listings (player_uuid, amount) VALUES (?, ?)")) {
+            stmt.setString(1, playerUuid.toString());
+            stmt.setInt(2, amount);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.SEVERE, "Failed to save extra listings", e);
+            return false;
         }
     }
 

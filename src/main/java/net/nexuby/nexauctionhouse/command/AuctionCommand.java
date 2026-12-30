@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.command;
 
+import net.nexuby.nexauctionhouse.util.Tasks;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.config.LangManager;
 import net.nexuby.nexauctionhouse.economy.EconomyManager;
@@ -8,9 +9,11 @@ import net.nexuby.nexauctionhouse.gui.AdminStatsGui;
 import net.nexuby.nexauctionhouse.gui.BlacklistGui;
 import net.nexuby.nexauctionhouse.gui.BulkSellGui;
 import net.nexuby.nexauctionhouse.gui.BundleCreateGui;
+import net.nexuby.nexauctionhouse.gui.CategoryMenu;
 import net.nexuby.nexauctionhouse.gui.ExpiredGui;
 import net.nexuby.nexauctionhouse.gui.FavoritesGui;
 import net.nexuby.nexauctionhouse.gui.HistoryGui;
+import net.nexuby.nexauctionhouse.gui.LogsGui;
 import net.nexuby.nexauctionhouse.gui.MainMenu;
 import net.nexuby.nexauctionhouse.gui.NotificationSettingsGui;
 import net.nexuby.nexauctionhouse.gui.SellConfirmGui;
@@ -57,7 +60,9 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
         // No args -> open main menu
         if (args.length == 0) {
             Player player = requirePlayer(sender, "nexauctions.use", true);
-            if (player != null) new MainMenu(plugin, player).open();
+            if (player == null) return true;
+            if (plugin.getConfigManager().opensCategoriesFirst()) new CategoryMenu(plugin, player).open();
+            else new MainMenu(plugin, player).open();
             return true;
         }
 
@@ -66,6 +71,7 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
             case "sell-all" -> handleSellAll(sender, args);
             case "bundle" -> handleBundle(sender, args);
             case "search" -> handleSearch(sender, args);
+            case "view" -> handleView(sender, args);
             case "favorites" -> openMenu(sender, player -> new FavoritesGui(plugin, player).open());
             case "history" -> handleHistory(sender, args);
             case "notifications" -> handleNotifications(sender, args);
@@ -184,8 +190,9 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
         }
 
         AuctionManager manager = plugin.getAuctionManager();
-        if (!player.hasPermission("nexauctions.bypass.blacklist") && manager.isBlacklisted(item)) {
-            send(player, "auction.blacklisted-item");
+        String refusal = manager.whyNotListable(player, item);
+        if (refusal != null) {
+            send(player, refusal);
             return;
         }
 
@@ -241,15 +248,8 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        Player onlineTarget = Bukkit.getPlayer(args[1]);
-        if (onlineTarget != null) {
-            new HistoryGui(plugin, player, onlineTarget.getUniqueId(), onlineTarget.getName()).open();
-            return;
-        }
-
-        // Only names this server knows: asking Mojang for others would stop the server meanwhile
-        OfflinePlayer target = Bukkit.getOfflinePlayerIfCached(args[1]);
-        if (target == null || !target.hasPlayedBefore()) {
+        OfflinePlayer target = LogsGui.knownPlayer(args[1]);
+        if (target == null) {
             send(player, "history.player-not-found");
             return;
         }
@@ -299,7 +299,7 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
             send(player, "theme.not-found", "{theme}", args[1]);
             return;
         }
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () ->
+        Tasks.async(plugin, () ->
                 plugin.getThemeManager().savePlayerTheme(player.getUniqueId(), theme));
         send(player, "theme.selected", "{theme}", plugin.getThemeManager().getThemeName(theme));
     }
@@ -314,6 +314,28 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
         new MainMenu(plugin, player, String.join(" ", Arrays.copyOfRange(args, 1, args.length))).open();
     }
 
+    /** /ah view <player>: everything one player sells. */
+    private void handleView(CommandSender sender, String[] args) {
+        Player player = requirePlayer(sender, "nexauctions.use", true);
+        if (player == null) return;
+        if (args.length < 2) {
+            send(player, "search.view-usage");
+            return;
+        }
+        String seller = sellers().stream().filter(args[1]::equalsIgnoreCase).findFirst().orElse(null);
+        if (seller == null) {
+            send(player, "search.nothing-for-sale", "{player}", args[1]);
+            return;
+        }
+        MainMenu.ofSeller(plugin, player, seller).open();
+    }
+
+    /** Everybody who sells something at the moment. */
+    private List<String> sellers() {
+        return plugin.getAuctionManager().getActiveAuctionsList().stream().filter(auction -> !auction.isExpired())
+                .map(AuctionItem::getSellerName).distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList();
+    }
+
     /** /ah help: only the commands the reader may use, one line each from the language file. */
     private void handleHelp(CommandSender sender, String label) {
         Map<String, String> lines = new LinkedHashMap<>();
@@ -321,7 +343,7 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
         lines.put("sell", "nexauctions.sell");
         lines.put("sell-all", "nexauctions.sell");
         lines.put("bundle", "nexauctions.bundle");
-        for (String line : List.of("search", "expired", "favorites", "history", "notifications", "theme")) {
+        for (String line : List.of("search", "view", "expired", "favorites", "history", "notifications", "theme")) {
             lines.put(line, "nexauctions.use");
         }
         lines.put("admin", "nexauctions.admin");
@@ -458,13 +480,76 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
                 }
                 new BlacklistGui(plugin, player).open();
             }
+            case "logs" -> handleLogs(sender, args);
+            case "limit" -> handleLimit(sender, args);
             case "migrate" -> handleMigrate(sender, args);
             default -> {
                 for (String line : List.of("help", "help-search", "help-remove", "help-clear", "help-clear-player",
-                        "help-stats", "help-blacklist", "help-migrate")) {
+                        "help-stats", "help-logs", "help-limit", "help-blacklist", "help-migrate")) {
                     sender.sendMessage(lang.get("admin." + line));
                 }
             }
+        }
+    }
+
+    /** /ah admin logs [player] */
+    private void handleLogs(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            send(sender, "general.player-only");
+            return;
+        }
+        OfflinePlayer target = args.length < 3 ? null : LogsGui.knownPlayer(args[2]);
+        if (args.length >= 3 && target == null) {
+            send(player, "history.player-not-found");
+            return;
+        }
+        new LogsGui(plugin, player, target == null ? null : target.getUniqueId(),
+                target == null ? null : target.getName() == null ? args[2] : target.getName(),
+                () -> new AdminGui(plugin, player).open()).open();
+    }
+
+    /** /ah admin limit <player> [give|take <number> | reset]; also for shops and crates, from the console. */
+    private void handleLimit(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            send(sender, "admin.limit-usage");
+            return;
+        }
+        OfflinePlayer target = LogsGui.knownPlayer(args[2]);
+        if (target == null) {
+            send(sender, "history.player-not-found");
+            return;
+        }
+
+        AuctionManager manager = plugin.getAuctionManager();
+        int extra = manager.getDao().getExtraListings(target.getUniqueId());
+        if (args.length > 3) {
+            String change = args[3].toLowerCase(Locale.ROOT);
+            int number = 0;
+            if (args.length > 4 && args[4].matches("\\d{1,6}")) number = Integer.parseInt(args[4]);
+            boolean valid = change.equals("reset") || number > 0 && (change.equals("give") || change.equals("take"));
+            if (!valid) {
+                send(sender, "admin.limit-usage");
+                return;
+            }
+            extra = switch (change) {
+                case "give" -> Math.min(1_000_000, extra + number);
+                case "take" -> Math.max(-1_000_000, extra - number);
+                default -> 0;
+            };
+            if (!manager.setExtraListings(target.getUniqueId(), extra)) {
+                send(sender, "admin.limit-failed");
+                return;
+            }
+        }
+
+        String name = target.getName() == null ? args[2] : target.getName();
+        String signed = extra > 0 ? "+" + extra : String.valueOf(extra);
+        // The permissions of a player are only known while they are here
+        if (target.getPlayer() != null) {
+            send(sender, "admin.limit", "{player}", name, "{extra}", signed,
+                    "{limit}", String.valueOf(manager.getPlayerListingLimit(target.getPlayer())));
+        } else {
+            send(sender, "admin.limit-offline", "{player}", name, "{extra}", signed);
         }
     }
 
@@ -508,7 +593,7 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
         if (sender instanceof Player player) {
             sender.sendMessage(lang.prefixed("migration.confirm-prompt"));
             ChatInputListener.awaitInput(player, input -> {
-                Bukkit.getScheduler().runTask(plugin, () -> {
+                Tasks.onPlayer(plugin, player, () -> {
                     if (!input.equalsIgnoreCase("confirm")) {
                         player.sendMessage(lang.prefixed("migration.cancelled"));
                         return;
@@ -529,10 +614,10 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
                 "{plugin}", migrator.getSourceName()));
 
         // Run migration async to avoid blocking the main thread
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        Tasks.async(plugin, () -> {
             MigrationReport report = migrationManager.executeMigration(migrator);
 
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            Tasks.global(plugin, () -> {
                 if (report == null) {
                     sender.sendMessage(lang.prefixed("migration.failed",
                             "{plugin}", migrator.getSourceName()));
@@ -571,6 +656,7 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
             completions.add("sell-all");
             completions.add("bundle");
             completions.add("search");
+            completions.add("view");
             completions.add("favorites");
             completions.add("history");
             completions.add("notifications");
@@ -612,6 +698,10 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
 
         if (args.length == 2 && args[0].equalsIgnoreCase("search")) {
             return Arrays.asList("<keyword>");
+        }
+
+        if (args.length == 2 && args[0].equalsIgnoreCase("view")) {
+            return startingWith(sellers(), args[1]);
         }
 
         if (args.length == 2 && args[0].equalsIgnoreCase("notifications")) {
@@ -669,20 +759,15 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
         // Admin sub-tab completion
         if (args[0].equalsIgnoreCase("admin") && sender.hasPermission("nexauctions.admin")) {
             if (args.length == 2) {
-                List<String> subs = new ArrayList<>(List.of("search", "remove", "clear", "stats", "blacklist", "migrate"));
+                List<String> subs = new ArrayList<>(List.of(
+                        "search", "remove", "clear", "stats", "logs", "limit", "blacklist", "migrate"));
                 String input = args[1].toLowerCase(Locale.ROOT);
                 subs.removeIf(s -> !s.startsWith(input));
                 return subs;
             }
             if (args.length == 3) {
-                if (args[1].equalsIgnoreCase("search")) {
-                    List<String> names = new ArrayList<>();
-                    for (Player p : Bukkit.getOnlinePlayers()) {
-                        names.add(p.getName());
-                    }
-                    String input = args[2].toLowerCase(Locale.ROOT);
-                    names.removeIf(s -> !s.toLowerCase(Locale.ROOT).startsWith(input));
-                    return names;
+                if (List.of("search", "logs", "limit").contains(args[1].toLowerCase(Locale.ROOT))) {
+                    return startingWith(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[2]);
                 }
                 if (args[1].equalsIgnoreCase("remove")) {
                     return List.of("<id>");
@@ -705,8 +790,16 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
                     return plugins;
                 }
             }
+            if (args[1].equalsIgnoreCase("limit")) {
+                if (args.length == 4) return startingWith(List.of("give", "take", "reset"), args[3]);
+                if (args.length == 5 && !args[3].equalsIgnoreCase("reset")) return List.of("<number>");
+            }
         }
 
         return List.of();
+    }
+
+    private static List<String> startingWith(List<String> options, String input) {
+        return options.stream().filter(option -> option.regionMatches(true, 0, input, 0, input.length())).toList();
     }
 }

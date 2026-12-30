@@ -1,6 +1,6 @@
 package net.nexuby.nexauctionhouse.gui;
 
-import net.kyori.adventure.text.Component;
+import net.nexuby.nexauctionhouse.listener.TextInput;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.listener.ChatInputListener;
 import net.nexuby.nexauctionhouse.manager.AuctionManager;
@@ -13,7 +13,6 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -34,6 +33,8 @@ public class MainMenu extends PaginatedGui {
 
     // Search and sort state
     private String searchQuery;
+    // Shows only what this player sells (/ah view)
+    private String seller;
     private SortType sortType = SortType.NEWEST_FIRST;
 
     // Button slot positions loaded from config
@@ -65,6 +66,23 @@ public class MainMenu extends PaginatedGui {
     public MainMenu(NexAuctionHouse plugin, Player viewer, String searchQuery) {
         super(plugin, viewer);
         this.searchQuery = searchQuery;
+    }
+
+    /** Everything one player sells. */
+    public static MainMenu ofSeller(NexAuctionHouse plugin, Player viewer, String seller) {
+        MainMenu menu = new MainMenu(plugin, viewer);
+        menu.seller = seller;
+        return menu;
+    }
+
+    @Override
+    protected String titleKey() {
+        return seller == null ? "title" : "seller-title";
+    }
+
+    @Override
+    protected String[] titlePlaceholders() {
+        return new String[]{"{seller}", seller == null ? "" : escapeMiniMessage(seller)};
     }
 
     public void setSearchQuery(String searchQuery) {
@@ -101,6 +119,8 @@ public class MainMenu extends PaginatedGui {
         auctionIds.clear();
         List<AuctionItem> auctions = new ArrayList<>(plugin.getAuctionManager().getActiveAuctionsList());
         auctions.removeIf(AuctionItem::isExpired);
+
+        if (seller != null) auctions.removeIf(item -> !item.getSellerName().equalsIgnoreCase(seller));
 
         // Apply category filter if set
         if (filter != null) {
@@ -215,7 +235,11 @@ public class MainMenu extends PaginatedGui {
         bulkSellSlot = placeButton(buttons, "bulk-sell");
 
         searchSlot = placeButton(buttons, "search");
-        if (searchSlot >= 0 && isSearching()) {
+        if (searchSlot >= 0 && seller != null) {
+            appendLore(searchSlot, List.of("",
+                    plugin.getLangManager().getRaw("search.active-seller", "{seller}", escapeMiniMessage(seller)),
+                    plugin.getLangManager().getRaw("search.click-to-clear")));
+        } else if (searchSlot >= 0 && isSearching()) {
             // Show the active search in the lore
             appendLore(searchSlot, List.of("",
                     plugin.getLangManager().getRaw("search.active-query", "{query}", escapeMiniMessage(searchQuery)),
@@ -234,18 +258,6 @@ public class MainMenu extends PaginatedGui {
         }
 
         expiredSlot = placeButton(buttons, "expired-items");
-    }
-
-    private void appendLore(int slot, List<String> lines) {
-        ItemStack button = inventory.getItem(slot);
-        if (button == null) return;
-        ItemMeta meta = button.getItemMeta();
-        if (meta == null) return;
-        List<Component> lore = meta.lore() == null ? new ArrayList<>() : new ArrayList<>(meta.lore());
-        lore.addAll(lore(lines));
-        meta.lore(lore);
-        button.setItemMeta(meta);
-        inventory.setItem(slot, button);
     }
 
     @Override
@@ -285,13 +297,19 @@ public class MainMenu extends PaginatedGui {
     }
 
     private void handleSearchClick() {
+        if (seller != null) {
+            seller = null;
+            currentPage = 0;
+            open(); // the title changes too
+            return;
+        }
         if (isSearching()) {
             setSearchQuery(null);
             refresh();
             return;
         }
 
-        ChatInputListener.ask(plugin, viewer, "search.enter-query", input -> {
+        TextInput.ask(plugin, viewer, "search", input -> {
             if (input == null) {
                 message("search.search-cancelled");
             } else {

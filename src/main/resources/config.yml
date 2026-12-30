@@ -20,6 +20,20 @@ general:
   # Override with permission: nexauctions.limit.<number>
   default-listing-limit: 5
 
+  # An admin can also give a player more with /ah admin limit <player> give <number>
+
+  # The largest item that can be listed, in kilobytes. Everybody who opens the menu has to
+  # download every item on the page, so a shulker box full of written books makes it slow
+  # for all of them. A shulker box full of enchanted gear has about 10. 0 = no limit.
+  max-item-size-kb: 50
+
+  # What /ah opens first: "main" (all listings) or "categories"
+  default-menu: main
+
+  # How a search is typed: "sign", "anvil" or "chat".
+  # Signs need Minecraft 1.21.5 or newer; older servers show the anvil instead.
+  search-input: sign
+
   # Days to keep expired and cancelled items nobody collects before they are deleted for good.
   # 0 = keep them forever. Items that were bought, won or rescued are never deleted.
   # The first deletion happens this many days after the setting becomes active.
@@ -80,6 +94,27 @@ economy:
       display-name: "Coins"
       currency-name: "coins"
       plugin-currency: "coins"
+    # The experience of the players, counted in points (30 levels are 1,395 points)
+    experience:
+      enabled: false
+      display-name: "XP"
+      currency-name: "xp"
+    # Any other plugin that shows the balance in a placeholder and has commands to give and
+    # take the currency. Needs PlaceholderAPI. Copy this section under a new name for each one.
+    custom:
+      type: custom
+      enabled: false
+      display-name: "Stars"
+      currency-name: "stars"
+      # Must return a plain number, so use the "raw" placeholder if the plugin has one
+      balance-placeholder: "%stars_balance_raw%"
+      give-command: "stars give {player} {amount}"
+      take-command: "stars take {player} {amount}"
+      # Whether amounts such as 1.5 are possible
+      decimals: false
+      # Whether the placeholder and the commands work for players who are not online.
+      # If not, sellers get their money when they join.
+      works-offline: false
 
 # Database configuration
 database:

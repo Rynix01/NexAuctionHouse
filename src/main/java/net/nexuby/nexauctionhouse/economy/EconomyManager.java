@@ -67,9 +67,15 @@ public class EconomyManager {
             String currencyName = providerSection.getString("currency-name", key).toLowerCase(Locale.ROOT);
             String pluginCurrency = providerSection.getString("plugin-currency", "");
 
-            EconomyProvider provider = createProvider(key, displayName, currencyName, pluginCurrency);
+            // The name of the section says which plugin it is, unless it has a "type" of its own
+            String type = providerSection.getString("type", key).toLowerCase(Locale.ROOT);
+            EconomyProvider provider = switch (type) {
+                case "experience" -> new ExperienceProvider(plugin, displayName, currencyName);
+                case "custom" -> new CustomProvider(plugin, key, displayName, currencyName, providerSection);
+                default -> createProvider(type, displayName, currencyName, pluginCurrency);
+            };
             if (provider == null) {
-                plugin.getLogger().warning("Unknown economy provider type: " + key);
+                plugin.getLogger().warning("Unknown economy provider type: " + type);
                 continue;
             }
 

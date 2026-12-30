@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.listener;
 
+import net.nexuby.nexauctionhouse.util.Tasks;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -38,8 +39,7 @@ public class ChatInputListener implements Listener {
         player.sendMessage(plugin.getLangManager().prefixed(questionKey, replacements));
         player.sendMessage(plugin.getLangManager().prefixed("auction.type-cancel", "{cancel}", cancelWord));
 
-        Consumer<String> pending = input -> Bukkit.getScheduler().runTask(plugin, () -> {
-            if (!player.isOnline()) return;
+        Consumer<String> pending = input -> Tasks.onPlayer(plugin, player, () -> {
             String text = input.trim();
             boolean cancelled = text.equalsIgnoreCase("cancel") || text.equalsIgnoreCase(cancelWord);
             answer.accept(cancelled ? null : text);
@@ -48,7 +48,7 @@ public class ChatInputListener implements Listener {
 
         long timeout = plugin.getConfigManager().getChatInputTimeoutSeconds();
         if (timeout <= 0) return;
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        Tasks.globalLater(plugin, () -> {
             if (pendingInputs.remove(player.getUniqueId(), pending) && player.isOnline()) {
                 player.sendMessage(plugin.getLangManager().prefixed("input.timed-out"));
             }

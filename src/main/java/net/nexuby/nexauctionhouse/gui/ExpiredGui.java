@@ -79,6 +79,7 @@ public class ExpiredGui extends PaginatedGui {
         for (ItemStack leftover : leftovers.values()) {
             dao.insertExpiredItem(viewer.getUniqueId(), viewer.getName(), leftover, expired.getReason());
         }
+        dao.logTransaction(0, viewer.getUniqueId(), null, expired.getItemStack(), 0, 0, "COLLECT", "");
         return Result.COLLECTED;
     }
 

@@ -47,7 +47,7 @@ public class BundleCreateGui extends AbstractGui {
         if (inventory == null || inventory.getSize() != size) {
             inventory = createInventory(gui, "bundle-create", 54);
         } else {
-            inventory.clear();
+            clearMenu();
         }
 
         playerSlots = new ArrayList<>(gui.getIntegerList("player-slots"));
@@ -120,6 +120,11 @@ public class BundleCreateGui extends AbstractGui {
                                 "{max}", String.valueOf(maxItems)));
                         return;
                     }
+                    String refusal = plugin.getAuctionManager().whyNotListable(viewer, contents[playerSlot]);
+                    if (refusal != null) {
+                        message(refusal);
+                        return;
+                    }
                     selectedSlots.add(playerSlot);
                 }
                 build();
@@ -163,9 +168,9 @@ public class BundleCreateGui extends AbstractGui {
         for (int selected : sortedSlots) {
             ItemStack item = viewer.getInventory().getItem(selected);
             if (item == null || item.getType() == Material.AIR) continue;
-            if (!viewer.hasPermission("nexauctions.bypass.blacklist") && auctionManager.isBlacklisted(item)) {
-                viewer.sendMessage(plugin.getLangManager().prefixed("bundle.contains-blacklisted",
-                        "{item}", AuctionManager.getItemLabel(item)));
+            String refusal = auctionManager.whyNotListable(viewer, item);
+            if (refusal != null) {
+                message("bundle.contains-blacklisted", "{item}", AuctionManager.getItemLabel(item));
                 return;
             }
             bundleItems.add(item.clone());

@@ -3,6 +3,11 @@
 title: "Categories"
 size: 45
 
+# A category shows an item when one of its rules fits. The rules are:
+#   filter: ["_SWORD"]                    part of the material name
+#   filter-type: block | food | misc      all blocks, all food, everything no other category shows
+#   item-names: ["*Excalibur*"]           name of the item; * stands for any text
+#   custom-items: ["itemsadder:ruby_*"]   ID of an item from another plugin
 categories:
   swords:
     slot: 10

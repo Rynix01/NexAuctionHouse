@@ -1,5 +1,7 @@
 package net.nexuby.nexauctionhouse.util;
 
+import java.io.IOException;
+import java.util.zip.GZIPInputStream;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.io.BukkitObjectInputStream;
 
@@ -44,6 +46,27 @@ public final class ItemSerializer {
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Failed to serialize ItemStack to Base64", e);
             return null;
+        }
+    }
+
+    /**
+     * How large the item is when the server sends it to a player, in bytes. Counting stops at
+     * the limit, so an item made to be huge is not unpacked completely.
+     */
+    public static long sizeOf(ItemStack itemStack, long stopAt) {
+        byte[] data;
+        try {
+            data = itemStack.serializeAsBytes();
+        } catch (RuntimeException exception) {
+            return Long.MAX_VALUE; // what cannot be saved cannot be listed either
+        }
+        try (GZIPInputStream unpacked = new GZIPInputStream(new ByteArrayInputStream(data))) {
+            byte[] buffer = new byte[8192];
+            long size = 0;
+            for (int read; size <= stopAt && (read = unpacked.read(buffer)) >= 0; ) size += read;
+            return size;
+        } catch (IOException exception) {
+            return data.length; // not packed
         }
     }
 

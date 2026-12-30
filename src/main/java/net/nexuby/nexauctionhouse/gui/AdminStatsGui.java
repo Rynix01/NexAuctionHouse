@@ -6,7 +6,6 @@ import net.nexuby.nexauctionhouse.manager.AuctionManager;
 import net.nexuby.nexauctionhouse.model.TransactionLog;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
@@ -93,13 +92,6 @@ public class AdminStatsGui extends AbstractGui {
             }
             place(slots.get(i), head);
         }
-    }
-
-    private String playerName(UUID uuid) {
-        if (uuid == null) return "-";
-        OfflinePlayer player = Bukkit.getOfflinePlayer(uuid);
-        return player.getName() == null
-                ? plugin.getLangManager().getRaw("history.unknown-player") : escapeMiniMessage(player.getName());
     }
 
     @Override

@@ -38,8 +38,15 @@ buttons:
     name: "<gold>Satış İstatistikleri"
     lore:
       - "<gray>Satışlar, ciro ve en çok satanlar."
+  logs:
+    slot: 5
+    material: WRITABLE_BOOK
+    name: "<yellow>Kayıtlar"
+    lore:
+      - "<gray>Kim ne satmış, ne almış,"
+      - "<gray>ne kaldırmış gör."
   blacklist:
-    slot: 4
+    slot: 3
     material: RED_WOOL
     name: "<red>Satış Kuralları"
     lore:

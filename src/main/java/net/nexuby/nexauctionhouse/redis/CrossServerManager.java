@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.redis;
 
+import net.nexuby.nexauctionhouse.util.Tasks;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -171,9 +172,8 @@ public class CrossServerManager {
             String[] replacements = gson.fromJson(json.get("replacements").getAsString(), String[].class);
             String sound = json.get("sound").getAsString();
 
-            // Deliver on main thread
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                if (!player.isOnline()) return;
+            // Deliver where the player is
+            Tasks.onPlayer(plugin, player, () -> {
                 player.sendMessage(plugin.getLangManager().prefixed(langKey, replacements));
 
                 if (!sound.isEmpty() && plugin.getNotificationManager().hasSoundEnabled(playerUuid)) {
@@ -190,7 +190,7 @@ public class CrossServerManager {
      * A new auction was created on another server — load it from DB and add to local cache.
      */
     private void handleRemoteCreate(int auctionId) {
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        Tasks.async(plugin, () -> {
             try {
                 AuctionDAO dao = plugin.getAuctionManager().getDao();
                 AuctionItem item = dao.getAuctionById(auctionId);
@@ -214,7 +214,7 @@ public class CrossServerManager {
      * An auction was updated on another server — reload it from DB into local cache.
      */
     private void handleRemoteUpdate(int auctionId) {
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        Tasks.async(plugin, () -> {
             try {
                 AuctionDAO dao = plugin.getAuctionManager().getDao();
                 AuctionItem item = dao.getAuctionById(auctionId);
@@ -234,7 +234,7 @@ public class CrossServerManager {
      */
     private void handleRemoteRefresh() {
         plugin.getLogger().info("Received cross-server cache refresh signal. Reloading auctions...");
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        Tasks.async(plugin, () -> {
             plugin.getAuctionManager().loadActiveAuctions();
         });
     }

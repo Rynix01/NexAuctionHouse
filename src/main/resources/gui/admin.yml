@@ -38,8 +38,15 @@ buttons:
     name: "<gold>Market Statistics"
     lore:
       - "<gray>Sales, turnover and top sellers."
+  logs:
+    slot: 5
+    material: WRITABLE_BOOK
+    name: "<yellow>Logs"
+    lore:
+      - "<gray>See who sold, bought"
+      - "<gray>and removed what."
   blacklist:
-    slot: 4
+    slot: 3
     material: RED_WOOL
     name: "<red>Listing Rules"
     lore:

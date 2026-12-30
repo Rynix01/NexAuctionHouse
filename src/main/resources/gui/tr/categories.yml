@@ -3,6 +3,11 @@
 title: "Kategoriler"
 size: 45
 
+# Kurallardan biri uyan eşya kategoride görünür. Kurallar:
+#   filter: ["_SWORD"]                    malzeme adının bir parçası
+#   filter-type: block | food | misc      bütün bloklar, bütün yiyecekler, başka kategoriye girmeyenler
+#   item-names: ["*Excalibur*"]           eşyanın adı; * yerine her yazı gelebilir
+#   custom-items: ["itemsadder:ruby_*"]   başka eklentinin eşya kimliği
 categories:
   swords:
     slot: 10

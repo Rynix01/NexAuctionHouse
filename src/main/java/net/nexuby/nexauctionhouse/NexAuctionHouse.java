@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse;
 
+import net.nexuby.nexauctionhouse.listener.TextInput;
 import net.nexuby.nexauctionhouse.gui.AbstractGui;
 import net.nexuby.nexauctionhouse.command.AuctionCommand;
 import net.nexuby.nexauctionhouse.config.ConfigManager;
@@ -134,6 +135,7 @@ public class NexAuctionHouse extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new PlayerListener(this), this);
         Bukkit.getPluginManager().registerEvents(new GuiListener(this), this);
         Bukkit.getPluginManager().registerEvents(new ChatInputListener(this), this);
+        Bukkit.getPluginManager().registerEvents(new TextInput(this), this);
 
         this.updateChecker = new UpdateChecker(this);
         Bukkit.getPluginManager().registerEvents(updateChecker, this);

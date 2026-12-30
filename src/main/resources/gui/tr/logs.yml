@@ -1,0 +1,99 @@
+# NexAuctionHouse - Kayıtlar (/ah admin logs [oyuncu])
+#
+# Kullanılabilen alanlar: {action} {item} {seller} {owner} {buyer} {bidder} {staff} {price} {tax}
+# {date} {time} (ne kadar önce) {id}. Alanın değeri yoksa o satır görünmez.
+
+title: "<dark_red>Kayıtlar: {player}"
+size: 54
+
+item-slots: [
+   9, 10, 11, 12, 13, 14, 15, 16, 17,
+  18, 19, 20, 21, 22, 23, 24, 25, 26,
+  27, 28, 29, 30, 31, 32, 33, 34, 35,
+  36, 37, 38, 39, 40, 41, 42, 43, 44
+]
+
+buttons:
+  filter:
+    slot: 2
+    material: HOPPER
+    name: "<gold>Gösterilenler"
+    lore:
+      - "<gray>Listede neyin görüneceğini seç."
+      - ""
+      - "<yellow>Tıkla: <gray>Sonraki"
+      - "<yellow>Sağ tık: <gray>Önceki"
+  info:
+    slot: 4
+    material: WRITABLE_BOOK
+    name: "<yellow>Kayıtlar"
+    lore:
+      - "<gray>Kayıt sayısı: <white>{total}"
+      - ""
+      - "<gray>En yenisi en başta."
+  player:
+    slot: 6
+    material: OAK_SIGN
+    name: "<yellow>Oyuncu Ara"
+    lore:
+      - "<gray>Tek bir oyuncunun yaptıklarını gör."
+      - ""
+      - "<yellow>Tıkla: <gray>Oyuncunun adını yaz"
+  back:
+    slot: 45
+    material: DARK_OAK_DOOR
+    name: "<yellow>Geri"
+    lore:
+      - "<gray>İlanlara dön."
+  previous-page:
+    slot: 48
+    material: ARROW
+    name: "<yellow>Önceki Sayfa"
+    lore:
+      - "<gray>Sayfa {page}/{pages}"
+  refresh:
+    slot: 49
+    material: SUNFLOWER
+    name: "<green>Yenile"
+    lore:
+      - "<gray>En yeni kayıtları getir."
+  next-page:
+    slot: 50
+    material: ARROW
+    name: "<yellow>Sonraki Sayfa"
+    lore:
+      - "<gray>Sayfa {page}/{pages}"
+  close:
+    slot: 53
+    material: BARRIER
+    name: "<red>Kapat"
+    lore:
+      - "<gray>Menüyü kapat."
+
+log-item-lore:
+  - ""
+  - "{action}"
+  - "<gray>Satıcı: <white>{seller}"
+  - "<gray>Sahibi: <white>{owner}"
+  - "<gray>Alıcı: <white>{buyer}"
+  - "<gray>Teklif veren: <white>{bidder}"
+  - "<gray>Yetkili: <white>{staff}"
+  - "<gray>Fiyat: <green>{price}"
+  - "<gray>Vergi: <red>{tax}"
+  - "<gray>Tarih: <yellow>{date}"
+  - "<gray>İlan no: <white>#{id}"
+  - ""
+  - "<gray>Sağ tık: İncele"
+# Yalnızca nexauctions.admin.take yetkisi olanlar görür
+take-lore:
+  - "<yellow>Shift + tık: Bir kopyasını al"
+
+filler:
+  enabled: true
+  use-theme: true
+  material: BLACK_STAINED_GLASS_PANE
+  name: " "
+  slots: [
+     0,  1,  2,  3,  4,  5,  6,  7,  8,
+    45, 46, 47, 48, 49, 50, 51, 52, 53
+  ]

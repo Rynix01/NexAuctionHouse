@@ -20,7 +20,7 @@ public class GuiConfig {
     public static final List<String> MENUS = List.of(
             "main-menu", "my-auctions", "auction-edit", "confirm", "sell-confirm", "expired", "categories",
             "bid", "bulk-sell", "bundle-create", "bundle-preview", "favorites", "history", "notifications",
-            "theme-select", "preview", "admin", "admin-stats", "blacklist");
+            "theme-select", "preview", "admin", "admin-stats", "logs", "blacklist");
 
     private final NexAuctionHouse plugin;
     private final Map<String, FileConfiguration> guiConfigs = new HashMap<>();

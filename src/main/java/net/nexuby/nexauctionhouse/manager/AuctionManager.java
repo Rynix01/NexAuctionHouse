@@ -1,4 +1,7 @@
 package net.nexuby.nexauctionhouse.manager;
+import net.nexuby.nexauctionhouse.util.ItemSerializer;
+import net.nexuby.nexauctionhouse.model.ExpiredItem;
+import net.nexuby.nexauctionhouse.util.Tasks;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
@@ -27,8 +30,6 @@ import org.bukkit.inventory.meta.BundleMeta;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.permissions.PermissionAttachmentInfo;
-import org.bukkit.scheduler.BukkitRunnable;
-import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.io.IOException;
@@ -39,6 +40,13 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+/**
+ * Holds the active listings and settles everything that happens to them.
+ *
+ * The methods that move money or items are synchronized. Paper calls them from one thread
+ * anyway; on Folia two players in different places could otherwise buy, bid on and change
+ * the price of the same listing at the same moment.
+ */
 public class AuctionManager {
 
     private static final NamespacedKey BUNDLE_ICON = new NamespacedKey("nexauctionhouse", "bundle_icon");
@@ -46,10 +54,13 @@ public class AuctionManager {
     private final NexAuctionHouse plugin;
     private final AuctionDAO dao;
     private final DiscordWebhook discordWebhook;
-    private BukkitTask expirationTask;
+    private boolean expirationTaskStarted;
 
     // Cache of active auctions keyed by auction id
     private final Map<Integer, AuctionItem> activeAuctions = new ConcurrentHashMap<>();
+
+    // Extra listings of the players who are here
+    private final Map<UUID, Integer> extraListings = new ConcurrentHashMap<>();
 
     // Cache of average prices by material name
     private final Map<String, Double> avgPriceCache = new ConcurrentHashMap<>();
@@ -71,7 +82,7 @@ public class AuctionManager {
      */
     public void loadActiveAuctions() {
         if (!Bukkit.isPrimaryThread()) {
-            Bukkit.getScheduler().runTask(plugin, this::loadActiveAuctions);
+            Tasks.global(plugin, this::loadActiveAuctions);
             return;
         }
 
@@ -123,7 +134,13 @@ public class AuctionManager {
         }
         if (now - state.getLong("active-since") < keep) return;
 
-        int deleted = dao.deleteOldExpiredItems(now - keep);
+        int deleted = 0;
+        for (ExpiredItem forgotten : dao.getForgottenItems(now - keep)) {
+            if (!dao.deleteExpiredItem(forgotten.getId())) continue;
+            deleted++;
+            // Kept in the logs, from where the staff can bring it back
+            dao.logTransaction(0, forgotten.getOwnerUuid(), null, forgotten.getItemStack(), 0, 0, "DELETE", "");
+        }
         if (deleted > 0) {
             plugin.getLogger().info("Deleted " + deleted + " returned items nobody collected for " + days
                     + " days (general.expired-item-keep-days).");
@@ -134,27 +151,16 @@ public class AuctionManager {
      * Periodically checks for expired auctions every minute.
      */
     private void startExpirationTask() {
-        if (expirationTask != null && !expirationTask.isCancelled()) {
-            return;
-        }
+        if (expirationTaskStarted) return;
+        expirationTaskStarted = true;
 
-        expirationTask = new BukkitRunnable() {
-            @Override
-            public void run() {
-                List<AuctionItem> expired = new ArrayList<>();
-                for (AuctionItem item : activeAuctions.values()) {
-                    if (item.isExpired()) {
-                        expired.add(item);
-                    }
-                }
-                for (AuctionItem item : expired) {
-                    expireAuction(item);
-                }
+        Tasks.globalTimer(plugin, () -> {
+            for (AuctionItem item : List.copyOf(activeAuctions.values())) {
+                if (item.isExpired()) expireAuction(item);
             }
-        }.runTaskTimer(plugin, 20L * 60, 20L * 60); // every 60 seconds
+        }, 20L * 60, 20L * 60); // every 60 seconds
 
-        Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::deleteForgottenItems,
-                20L * 90, 20L * 3600); // every hour
+        Tasks.asyncTimer(plugin, this::deleteForgottenItems, 20L * 90, 20L * 3600); // every hour
     }
 
     public int listItem(Player seller, ItemStack itemStack, double price, String currency) {
@@ -165,7 +171,7 @@ public class AuctionManager {
      * Lists a new item on the auction house.
      * Returns the auction id, or -1 if it failed.
      */
-    public int listItem(Player seller, ItemStack itemStack, double price, String currency, boolean autoRelist) {
+    public synchronized int listItem(Player seller, ItemStack itemStack, double price, String currency, boolean autoRelist) {
         if (writesPausedForMigration()) return -1;
         if (!isValidAuctionAmount(price, currency)) return -1;
 
@@ -276,7 +282,7 @@ public class AuctionManager {
      * Lists a new bid auction (auction type) on the auction house.
      * Returns the auction id, or -1 if it failed.
      */
-    public int listBidItem(Player seller, ItemStack itemStack, double startingPrice, String currency, boolean autoRelist) {
+    public synchronized int listBidItem(Player seller, ItemStack itemStack, double startingPrice, String currency, boolean autoRelist) {
         if (writesPausedForMigration()) return -1;
         if (!isValidAuctionAmount(startingPrice, currency)) return -1;
 
@@ -334,7 +340,7 @@ public class AuctionManager {
      * cannot be mistaken for a normal single-item listing.
      * Returns the auction id, or -1 if it failed.
      */
-    public int listBundle(Player seller, List<ItemStack> items, double price, String currency) {
+    public synchronized int listBundle(Player seller, List<ItemStack> items, double price, String currency) {
         if (writesPausedForMigration()) return -1;
         if (!isValidAuctionAmount(price, currency) || items == null || items.isEmpty()) return -1;
 
@@ -409,7 +415,7 @@ public class AuctionManager {
      * Processes a purchase of an auction item.
      * Returns true if successful.
      */
-    public boolean purchaseItem(Player buyer, int auctionId) {
+    public synchronized boolean purchaseItem(Player buyer, int auctionId) {
         if (writesPausedForMigration()) return false;
         AuctionItem item = activeAuctions.get(auctionId);
         if (item == null || item.isExpired() || item.isBidAuction()
@@ -441,19 +447,7 @@ public class AuctionManager {
         }
 
         // Check inventory space
-        if (item.isBundle()) {
-            int emptySlots = 0;
-            for (ItemStack slot : buyer.getInventory().getStorageContents()) {
-                if (slot == null || slot.getType() == Material.AIR) emptySlots++;
-            }
-            if (emptySlots < item.getBundleItems().size()) {
-                return false;
-            }
-        } else {
-            if (buyer.getInventory().firstEmpty() == -1) {
-                return false;
-            }
-        }
+        if (emptySlots(buyer) < itemsOf(item).size()) return false;
 
         // Fire API event
         AuctionPurchaseEvent purchaseEvent = new AuctionPurchaseEvent(buyer, item);
@@ -498,13 +492,7 @@ public class AuctionManager {
         }
 
         // Give item(s) to buyer
-        if (item.isBundle()) {
-            for (ItemStack bundleItem : item.getBundleItems()) {
-                deliverOrStore(buyer, bundleItem, "PURCHASED");
-            }
-        } else {
-            deliverOrStore(buyer, item.getItemStack(), "PURCHASED");
-        }
+        for (ItemStack bought : itemsOf(item)) deliverOrStore(buyer, bought, "PURCHASED");
 
         // Update database
         item.setStatus(AuctionStatus.SOLD);
@@ -547,7 +535,7 @@ public class AuctionManager {
      * Validates amount, refunds previous highest bidder, applies anti-snipe.
      * Returns true if the bid was placed successfully.
      */
-    public boolean placeBid(Player bidder, int auctionId, double amount) {
+    public synchronized boolean placeBid(Player bidder, int auctionId, double amount) {
         if (writesPausedForMigration()) return false;
         AuctionItem item = activeAuctions.get(auctionId);
         if (item == null || !isValidAuctionAmount(amount, item.getCurrency())
@@ -688,7 +676,7 @@ public class AuctionManager {
     /**
      * Cancels an auction and returns the item to the seller.
      */
-    public boolean cancelAuction(Player requester, int auctionId, boolean isAdmin) {
+    public synchronized boolean cancelAuction(Player requester, int auctionId, boolean isAdmin) {
         if (writesPausedForMigration()) return false;
         AuctionItem item = activeAuctions.get(auctionId);
         if (item == null) {
@@ -718,7 +706,7 @@ public class AuctionManager {
 
         // Cross-server sync
         publishCrossServer("REMOVE", auctionId);
-        dao.logTransaction(auctionId, item.getSellerUuid(), null,
+        dao.logTransaction(auctionId, item.getSellerUuid(), isAdmin && requester != null ? requester.getUniqueId() : null,
                 item.getItemStack(), item.getPrice(), 0, isAdmin ? "ADMIN_CANCEL" : "CANCEL", item.getCurrency());
 
         // Refund highest bidder if this was a bid auction
@@ -726,37 +714,7 @@ public class AuctionManager {
             refundHighestBidder(item);
         }
 
-        // Try to give the item(s) directly to the seller if they're online
-        Player seller = Bukkit.getPlayer(item.getSellerUuid());
-        if (item.isBundle()) {
-            if (seller != null && seller.isOnline()) {
-                int emptySlots = 0;
-                for (ItemStack slot : seller.getInventory().getStorageContents()) {
-                    if (slot == null || slot.getType() == Material.AIR) emptySlots++;
-                }
-                if (emptySlots >= item.getBundleItems().size()) {
-                    for (ItemStack bundleItem : item.getBundleItems()) {
-                        deliverOrStore(seller, bundleItem, "CANCELLED");
-                    }
-                } else {
-                    for (ItemStack bundleItem : item.getBundleItems()) {
-                        dao.insertExpiredItem(item.getSellerUuid(), item.getSellerName(), bundleItem, "CANCELLED");
-                    }
-                    tellStored(seller, item);
-                }
-            } else {
-                for (ItemStack bundleItem : item.getBundleItems()) {
-                    dao.insertExpiredItem(item.getSellerUuid(), item.getSellerName(), bundleItem, "CANCELLED");
-                }
-            }
-        } else {
-            if (seller != null && seller.isOnline() && seller.getInventory().firstEmpty() != -1) {
-                deliverOrStore(seller, item.getItemStack(), "CANCELLED");
-            } else {
-                dao.insertExpiredItem(item.getSellerUuid(), item.getSellerName(), item.getItemStack(), "CANCELLED");
-                tellStored(seller, item);
-            }
-        }
+        handOver(item, item.getSellerUuid(), item.getSellerName(), "CANCELLED");
 
         // Clean up bids
         if (item.isBidAuction()) {
@@ -776,7 +734,7 @@ public class AuctionManager {
      * Updates the price of an active auction.
      * Only the seller can update the price.
      */
-    public boolean updatePrice(Player seller, int auctionId, double newPrice) {
+    public synchronized boolean updatePrice(Player seller, int auctionId, double newPrice) {
         if (writesPausedForMigration()) return false;
         AuctionItem item = activeAuctions.get(auctionId);
         if (item == null || !isValidAuctionAmount(newPrice, item.getCurrency())
@@ -824,7 +782,7 @@ public class AuctionManager {
      * Extends the duration of an active auction.
      * Only the seller can extend the duration.
      */
-    public boolean extendDuration(Player seller, int auctionId, int additionalHours) {
+    public synchronized boolean extendDuration(Player seller, int auctionId, int additionalHours) {
         if (writesPausedForMigration()) return false;
         AuctionItem item = activeAuctions.get(auctionId);
         if (item == null || item.isExpired()) {
@@ -872,7 +830,7 @@ public class AuctionManager {
      * For bid auctions with a winner, completes the sale.
      * In cross-server mode, uses distributed locking to prevent double processing.
      */
-    private void expireAuction(AuctionItem item) {
+    private synchronized void expireAuction(AuctionItem item) {
         if (writesPausedForMigration()) return;
 
         // In cross-server mode, acquire distributed lock before processing
@@ -1002,7 +960,7 @@ public class AuctionManager {
                 if (seller != null && seller.isOnline()
                         && !plugin.getEconomyManager().deposit(seller, cost, item.getCurrency())) {
                     queueRevenue(item.getSellerUuid(), item.getSellerName(), cost, item.getCurrency(),
-                            item.getId(), item.getItemStack(), "AUTO_RELIST_REFUND");
+                            item.getId(), item.getItemStack(), "RELIST_REFUND");
                 }
             }
             item.setRelistCount(newRelistCount - 1);
@@ -1082,23 +1040,16 @@ public class AuctionManager {
         }
 
         // Give item(s) to winner, or keep them in /ah expired when there is no room or nobody online
-        List<ItemStack> prize = item.isBundle() ? item.getBundleItems() : List.of(item.getItemStack());
         Player winner = Bukkit.getPlayer(item.getHighestBidderUuid());
-        boolean online = winner != null && winner.isOnline();
-        boolean fits = online && emptySlots(winner) >= prize.size();
-        for (ItemStack won : prize) {
-            if (fits) deliverOrStore(winner, won, "AUCTION_WON");
-            else dao.insertExpiredItem(item.getHighestBidderUuid(), item.getHighestBidderName(), won, "AUCTION_WON");
-        }
-        if (online) {
+        if (winner != null && winner.isOnline()) {
             if (plugin.getNotificationManager().canReceiveSaleNotification(winner.getUniqueId())) {
                 winner.sendMessage(plugin.getLangManager().prefixed("bid.auction-won-buyer",
                         "{item}", getItemLabel(item.getItemStack()),
                         "{price}", plugin.getEconomyManager().format(salePrice, currency)));
                 plugin.getNotificationManager().playSaleSound(winner);
             }
-            if (!fits) tellStored(winner, item);
         }
+        handOver(item, item.getHighestBidderUuid(), item.getHighestBidderName(), "AUCTION_WON");
 
         dao.logTransaction(item.getId(), item.getSellerUuid(), item.getHighestBidderUuid(),
                 item.getItemStack(), salePrice, taxAmount, "AUCTION_COMPLETE", item.getCurrency());
@@ -1114,7 +1065,36 @@ public class AuctionManager {
         notifyFavoriteWatchers(item, "sold");
     }
 
-    private static int emptySlots(Player player) {
+    /** The item, or everything in the bundle. */
+    public static List<ItemStack> itemsOf(AuctionItem auction) {
+        return auction.isBundle() ? auction.getBundleItems() : List.of(auction.getItemStack());
+    }
+
+    /**
+     * Gives the listing's items to a player who may be anywhere: into the inventory when the
+     * player is here and has room, into /ah expired otherwise.
+     */
+    private void handOver(AuctionItem auction, UUID ownerUuid, String ownerName, String reason) {
+        List<ItemStack> items = itemsOf(auction);
+        Runnable store = () -> {
+            for (ItemStack item : items) dao.insertExpiredItem(ownerUuid, ownerName, item, reason);
+        };
+        Player owner = Bukkit.getPlayer(ownerUuid);
+        if (owner == null) {
+            store.run();
+            return;
+        }
+        Tasks.nowOnPlayer(plugin, owner, () -> {
+            if (emptySlots(owner) >= items.size()) {
+                for (ItemStack item : items) deliverOrStore(owner, item, reason);
+            } else {
+                store.run();
+                tellStored(owner, auction);
+            }
+        }, store);
+    }
+
+    public static int emptySlots(Player player) {
         int empty = 0;
         for (ItemStack slot : player.getInventory().getStorageContents()) {
             if (slot == null || slot.getType().isAir()) empty++;
@@ -1145,7 +1125,27 @@ public class AuctionManager {
 
     // -- Permission-based limit helpers --
 
+    /** How many listings the player may have: from the permissions, plus what an admin gave. */
     public int getPlayerListingLimit(Player player) {
+        return Math.max(0, getPermissionListingLimit(player) + getExtraListings(player.getUniqueId()));
+    }
+
+    public int getExtraListings(UUID playerUuid) {
+        return extraListings.computeIfAbsent(playerUuid, dao::getExtraListings);
+    }
+
+    public boolean setExtraListings(UUID playerUuid, int amount) {
+        if (!dao.setExtraListings(playerUuid, amount)) return false;
+        if (Bukkit.getPlayer(playerUuid) != null) extraListings.put(playerUuid, amount);
+        return true;
+    }
+
+    /** Forgets a player who left; another server may change the number in the meantime. */
+    public void unloadExtraListings(UUID playerUuid) {
+        extraListings.remove(playerUuid);
+    }
+
+    public int getPermissionListingLimit(Player player) {
         int limit = plugin.getConfigManager().getDefaultListingLimit();
 
         for (PermissionAttachmentInfo info : player.getEffectivePermissions()) {
@@ -1220,7 +1220,21 @@ public class AuctionManager {
         return Math.clamp(rate, 0, 100);
     }
 
-    // -- Blacklist check --
+    // -- May this item be listed? --
+
+    /** The language key that explains why the player may not list the item, or null when they may. */
+    public String whyNotListable(Player player, ItemStack item) {
+        if (!player.hasPermission("nexauctions.bypass.blacklist") && isBlacklisted(item)) {
+            return "auction.blacklisted-item";
+        }
+        // For everybody: such an item slows the menu down for whoever opens it
+        return isTooLarge(item) ? "auction.item-too-large" : null;
+    }
+
+    public boolean isTooLarge(ItemStack item) {
+        long limit = plugin.getConfigManager().getMaxItemBytes();
+        return limit > 0 && ItemSerializer.sizeOf(item, limit) > limit;
+    }
 
     public boolean isBlacklisted(ItemStack itemStack) {
         return isBlacklisted(itemStack, 0);
@@ -1286,7 +1300,8 @@ public class AuctionManager {
         return false;
     }
 
-    private static List<ItemStack> contentsOf(ItemMeta meta) {
+    /** What is inside a shulker box, a filled chest or barrel, or a bundle; empty places are null. */
+    public static List<ItemStack> contentsOf(ItemMeta meta) {
         if (meta instanceof BundleMeta bundle) return bundle.getItems();
         if (meta instanceof BlockStateMeta block && block.hasBlockState()
                 && block.getBlockState() instanceof Container container) {
@@ -1527,7 +1542,7 @@ public class AuctionManager {
     public void refreshStatsCache() {
         if (!statsRefreshInProgress.compareAndSet(false, true)) return;
 
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        Tasks.async(plugin, () -> {
             try {
                 int windowDays = plugin.getConfigManager().getAveragePriceWindowDays();
                 Map<String, Double> freshCache = dao.getAllAveragePrices(windowDays);

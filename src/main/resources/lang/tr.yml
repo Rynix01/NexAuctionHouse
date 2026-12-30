@@ -18,6 +18,9 @@ input:
   # Vazgeçmek için yazılan kelime. "cancel" da her zaman çalışır.
   cancel-word: "iptal"
   timed-out: "<gray>Zamanında cevap vermediğin için soru kapandı."
+  # Arama tabela ya da örsle yapılırken (general.search-input)
+  sign-arrows: "↑ ↑ ↑ ↑ ↑"
+  anvil-button: "<green>Ara: <white>{text}"
 
 # Menülerde geçen kelimeler
 listing:
@@ -45,6 +48,7 @@ help:
   sell-all: "<yellow>/ah sell-all <fiyat> [para birimi] <gray>- Birden çok eşyayı aynı anda sat"
   bundle: "<yellow>/ah bundle <fiyat> [para birimi] <gray>- Birden çok eşyayı tek paket olarak sat"
   search: "<yellow>/ah search <kelime> <gray>- Eşya veya satıcı ara"
+  view: "<yellow>/ah view <oyuncu> <gray>- Oyuncunun sattığı her şeyi gör"
   expired: "<yellow>/ah expired <gray>- Seni bekleyen eşyaları al"
   favorites: "<yellow>/ah favorites <gray>- Favori ilanlarını gör"
   history: "<yellow>/ah history <gray>- Alıp sattıklarını gör"
@@ -61,6 +65,7 @@ auction:
   item-changed: "<red>Eşya artık elinde olmadığı için satışa çıkmadı."
   no-item-in-hand: "<red>Önce satmak istediğin eşyayı eline al."
   blacklisted-item: "<red>Bu eşya müzayedede satılamaz."
+  item-too-large: "<red>Bu eşyanın içinde çok fazla veri var, bu hâliyle satılamaz. Önce içinden bir şeyler çıkar."
   listing-limit-reached: "<red>Aynı anda en fazla <white>{limit} <red>ilanın olabilir."
   sell-usage: "<red>Kullanım: <yellow>/ah sell <fiyat> [para birimi] [--bid] [--autorelist]"
   invalid-price: "<red>Bu bir fiyat değil. Şöyle yazabilirsin: <yellow>1500<red>, <yellow>1.500,50 <red>veya <yellow>2k"
@@ -164,10 +169,15 @@ expired-reason:
 
 search:
   enter-query: "<yellow>Aradığını sohbete yaz. <gray>(eşya veya satıcı adı)"
+  # Tabelada ve örsün başlığında görünür; tabelanın bir satırına en çok 15 harf sığar
+  short-question: "Eşya veya satıcı"
+  view-usage: "<red>Kullanım: <yellow>/ah view <oyuncu>"
+  nothing-for-sale: "<white>{player} <yellow>şu an hiçbir şey satmıyor."
   search-cancelled: "<yellow>Aramadan vazgeçtin."
   search-usage: "<red>Kullanım: <yellow>/ah search <kelime>"
   # Arama ve kategori düğmelerine eklenir
   active-query: "<gray>Aranan: <white>{query}"
+  active-seller: "<gray>Satıcı: <white>{seller}"
   click-to-clear: "<yellow>Tıkla: Aramayı temizle"
   active-category: "<gray>Seçili: <white>{category}"
   right-click-to-clear: "<yellow>Sağ tık: Hepsini göster"
@@ -258,6 +268,10 @@ admin:
   invalid-id: "<red>İlan numarası sayı olmalı. Numarayı <yellow>/ah admin <red>menüsünde görebilirsin."
   # Menü herkesi gösterirken başlıkta yazar
   all-players: "Bütün oyuncular"
+  limit: "<white>{player} <green>en çok <white>{limit} <green>ilan açabilir. <gray>(ek hak: {extra})"
+  limit-offline: "<white>{player} <green>adlı oyuncunun ek ilan hakkı: <white>{extra}"
+  limit-usage: "<red>Kullanım: <yellow>/ah admin limit <oyuncu> [give|take <sayı>] <red>veya <yellow>/ah admin limit <oyuncu> reset"
+  limit-failed: "<red>İlan hakkı kaydedilemedi. Nedeni konsolda yazıyor."
   # /ah admin help
   help: "<yellow>/ah admin <gray>- Yönetim menüsünü aç"
   help-search: "<yellow>/ah admin search <oyuncu> <gray>- Oyuncunun ilanlarını gör"
@@ -265,8 +279,41 @@ admin:
   help-clear: "<yellow>/ah admin clear --all <gray>- Bütün ilanları kaldır"
   help-clear-player: "<yellow>/ah admin clear --player=<oyuncu> <gray>- Oyuncunun ilanlarını kaldır"
   help-stats: "<yellow>/ah admin stats <gray>- Satışları ve en çok satanları gör"
+  help-logs: "<yellow>/ah admin logs [oyuncu] <gray>- Kimin ne sattığını, aldığını ve kaldırdığını gör"
+  help-limit: "<yellow>/ah admin limit <oyuncu> [give|take <sayı>] <gray>- Oyuncunun ilan hakkını gör veya değiştir"
   help-blacklist: "<yellow>/ah admin blacklist <gray>- Nelerin satılabileceğini seç"
   help-migrate: "<yellow>/ah admin migrate <eklenti> <gray>- Başka eklentideki verileri taşı"
+
+# Olan biten her şey (/ah admin logs)
+logs:
+  enter-query: "<yellow>Oyuncunun adını sohbete yaz."
+  short-question: "Oyuncu adı"
+  taken: "<green>Eşyanın bir kopyası envanterinde: <white>{item} <gray>(kayda geçti)"
+  bundle-gone: "<red>Bu paketin içindekiler artık veritabanında yok."
+  # Listede görünenler
+  filter:
+    all: "Hepsi"
+    listed: "Satışa çıkanlar"
+    sold: "Satışlar ve teklifler"
+    removed: "Kaldırılan ve satılmayanlar"
+    taken: "Teslim alınanlar"
+  # {action}
+  action:
+    list: "<yellow>Satışa çıktı"
+    list-auction: "<yellow>Açık artırma başladı"
+    list-bundle: "<yellow>Paket satışa çıktı"
+    auto-relist: "<yellow>Kendiliğinden yeniden satışa çıktı"
+    price-update: "<yellow>Fiyatı değişti"
+    extend: "<yellow>Süresi uzatıldı"
+    sale: "<green>Satıldı"
+    auction-complete: "<green>Açık artırmada satıldı"
+    bid: "<aqua>Teklif verildi"
+    cancel: "<red>Satıcı kaldırdı"
+    admin-cancel: "<red>Yetkili kaldırdı"
+    expire: "<red>Süresinde satılmadı"
+    delete: "<dark_red>Kimse almadığı için silindi"
+    collect: "<aqua>Teslim alındı"
+    take: "<light_purple>Kayıtlardan kopyası alındı"
 
 # Başka eklentideki verileri taşıma (/ah admin migrate)
 migration:

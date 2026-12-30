@@ -187,6 +187,12 @@ public class DatabaseManager {
                 + "updated_at BIGINT NOT NULL"
                 + ")";
 
+        // Listings an admin gave to or took from a player, on top of the permissions
+        String extraTable = "CREATE TABLE IF NOT EXISTS extra_listings ("
+                + "player_uuid VARCHAR(36) PRIMARY KEY,"
+                + "amount INT NOT NULL"
+                + ")";
+
         try (PreparedStatement stmt1 = connection.prepareStatement(auctionsTable);
              PreparedStatement stmt2 = connection.prepareStatement(expiredTable);
              PreparedStatement stmt3 = connection.prepareStatement(logsTable);
@@ -194,7 +200,8 @@ public class DatabaseManager {
              PreparedStatement stmt5 = connection.prepareStatement(rescuedTable);
              PreparedStatement stmt6 = connection.prepareStatement(bidsTable);
              PreparedStatement stmt7 = connection.prepareStatement(favoritesTable);
-             PreparedStatement stmt8 = connection.prepareStatement(settingsTable)) {
+             PreparedStatement stmt8 = connection.prepareStatement(settingsTable);
+             PreparedStatement stmt9 = connection.prepareStatement(extraTable)) {
             stmt1.executeUpdate();
             stmt2.executeUpdate();
             stmt3.executeUpdate();
@@ -203,6 +210,7 @@ public class DatabaseManager {
             stmt6.executeUpdate();
             stmt7.executeUpdate();
             stmt8.executeUpdate();
+            stmt9.executeUpdate();
         }
     }
 
@@ -228,8 +236,27 @@ public class DatabaseManager {
         migrateTableColumn("rescued_items", "claim_token", "VARCHAR(64) DEFAULT NULL");
         migrateTableColumn("rescued_items", "claimed_at", "BIGINT NOT NULL DEFAULT 0");
 
+        // Without them the staff logs read the whole table for every page
+        createIndex("transaction_logs", "seller_uuid");
+        createIndex("transaction_logs", "buyer_uuid");
+        createIndex("transaction_logs", "action");
+
         // player_settings migrations
         migrateSettingsColumn("theme", "VARCHAR(32) DEFAULT 'default'");
+    }
+
+    private void createIndex(String table, String column) throws SQLException {
+        String name = "idx_" + table + "_" + column;
+        if (!usingSQLite) {
+            try (PreparedStatement check = connection.prepareStatement("SHOW INDEX FROM " + table + " WHERE Key_name = ?")) {
+                check.setString(1, name);
+                if (check.executeQuery().next()) return;
+            }
+        }
+        try (PreparedStatement create = connection.prepareStatement("CREATE INDEX "
+                + (usingSQLite ? "IF NOT EXISTS " : "") + name + " ON " + table + " (" + column + ")")) {
+            create.executeUpdate();
+        }
     }
 
     private void migrateColumn(String columnName, String columnDef) {
@@ -316,12 +343,26 @@ public class DatabaseManager {
                         ? openSQLiteConnection()
                         : openMySQLConnection(plugin.getConfigManager());
                 threadConnections.put(currentThread, current);
+                closeUnused();
             }
             return current;
         } catch (SQLException e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to validate database connection", e);
             return null;
         }
+    }
+
+    /** Servers start and end threads for background work; an ended one leaves its connection behind. */
+    private void closeUnused() {
+        threadConnections.entrySet().removeIf(entry -> {
+            if (entry.getKey().isAlive() || entry.getValue() == connection) return false;
+            try {
+                entry.getValue().close();
+            } catch (SQLException ignored) {
+                // Already gone, which is what we want
+            }
+            return true;
+        });
     }
 
     private Connection openMySQLConnection(ConfigManager config) throws SQLException {

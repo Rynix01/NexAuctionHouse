@@ -1,6 +1,8 @@
 # NexAuctionHouse - Ana Menü (/ah)
 
 title: "Müzayede"
+# /ah view <oyuncu> yazılınca
+seller-title: "Satıcı: {seller}"
 size: 54
 
 # İlanların görüneceği yerler
@@ -20,7 +22,18 @@ item-slots: [
 #   item-model: "myserver:search"   kaynak paketindeki eşya modeli (1.21.4+)
 #   flags: [HIDE_ATTRIBUTES]        açıklamanın bazı bölümlerini gizler
 #   theme-button: confirm           simgeyi oyuncunun temasından alır
-# Bir düğmeyi kaldırmak için bölümünü sil.
+#   actions: ["[player] warp dukkan"]  tıklanınca düğmenin kendi işi yerine bunlar olur
+# Bir düğmeyi kaldırmak için bölümünü sil. Yeni düğme eklemek için istediğin adla bir bölüm
+# aç, boş bir yer (slot) ve "actions" yaz. Kullanabileceklerin:
+#   [player] komut        komutu oyuncu yazmış gibi çalıştırır
+#   [console] komut       komutu konsoldan çalıştırır
+#   [message] yazı        oyuncuya mesaj gönderir
+#   [sound] ad 1 1        ses çalar (ses düzeyi ve ton yazılmayabilir)
+#   [menu] favorites      başka bir menü açar: main-menu, categories, my-auctions, favorites,
+#                         history, expired, notifications, theme-select, admin...
+#   [refresh]  [close]    menüyü yeniler, menüyü kapatır
+#   [default]             düğmenin "actions" yokken yaptığı iş
+# {player} oyuncunun adıdır. PlaceholderAPI alanları da çalışır.
 buttons:
   previous-page:
     slot: 48

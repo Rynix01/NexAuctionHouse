@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.redis;
 
+import net.nexuby.nexauctionhouse.util.Tasks;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.config.ConfigManager;
 import redis.clients.jedis.Jedis;
@@ -80,7 +81,7 @@ public class RedisManager {
      */
     public void publish(String channel, String message) {
         String fullChannel = channelPrefix + ":" + channel;
-        plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
+        Tasks.async(plugin, () -> {
             try (Jedis jedis = pool.getResource()) {
                 jedis.publish(fullChannel, messageCodec.sign(message));
             } catch (Exception e) {

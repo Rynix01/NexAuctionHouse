@@ -165,7 +165,7 @@ class CustomizationIntegrationTest extends MockPluginTestSupport {
         for (String folder : List.of("gui/", "gui/tr/")) {
             for (String name : List.of("admin", "admin-stats", "auction-edit", "bid", "blacklist", "bulk-sell",
                     "bundle-create", "bundle-preview", "categories", "confirm", "expired", "favorites", "history",
-                    "main-menu", "my-auctions", "notifications", "preview", "sell-confirm", "theme-select")) {
+                    "logs", "main-menu", "my-auctions", "notifications", "preview", "sell-confirm", "theme-select")) {
                 var config = new YamlConfiguration();
                 config.load(new InputStreamReader(plugin.getResource(folder + name + ".yml"), StandardCharsets.UTF_8));
                 int size = config.getInt("size");
@@ -384,8 +384,9 @@ class CustomizationIntegrationTest extends MockPluginTestSupport {
         var dao = plugin.getAuctionManager().getDao();
         dao.insertExpiredItem(player.getUniqueId(), "Viewer", new ItemStack(Material.DIRT), "EXPIRED");
         dao.insertExpiredItem(player.getUniqueId(), "Viewer", new ItemStack(Material.DIAMOND), "PURCHASED");
-        assertEquals(1, dao.deleteOldExpiredItems(System.currentTimeMillis() + 1_000));
-        assertEquals("PURCHASED", dao.getExpiredItems(player.getUniqueId()).getFirst().getReason());
+        var forgotten = dao.getForgottenItems(System.currentTimeMillis() + 1_000);
+        assertEquals(1, forgotten.size());
+        assertEquals("EXPIRED", forgotten.getFirst().getReason());
     }
 
     @Test

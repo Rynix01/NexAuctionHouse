@@ -93,6 +93,21 @@ public class ConfigManager {
         return config.getDouble("general.max-price", 1000000.0);
     }
 
+    /** The largest item that may be listed, in bytes; 0 = no limit. */
+    public long getMaxItemBytes() {
+        return Math.max(0, config.getLong("general.max-item-size-kb", 50)) * 1024L;
+    }
+
+    /** How a search is typed: "sign", "anvil" or "chat". Files from before 1.1.0 keep the chat. */
+    public String getSearchInput() {
+        return config.getString("general.search-input", "chat").toLowerCase(Locale.ROOT);
+    }
+
+    /** Whether /ah starts with the categories instead of all listings. */
+    public boolean opensCategoriesFirst() {
+        return config.getString("general.default-menu", "main").equalsIgnoreCase("categories");
+    }
+
     public int getDefaultListingLimit() {
         return config.getInt("general.default-listing-limit", 5);
     }

@@ -4,6 +4,7 @@ main: net.nexuby.nexauctionhouse.NexAuctionHouse
 api-version: '1.21'
 prefix: NexAuction
 authors: [ Rynix ]
+folia-supported: true
 description: Modern, secure and fully configurable auction house
 softdepend:
   - Vault
@@ -51,6 +52,9 @@ permissions:
     default: true
   nexauctions.admin:
     description: Use the admin commands and menus
+    default: op
+  nexauctions.admin.take:
+    description: Take a copy of an item out of the logs (/ah admin logs)
     default: op
   nexauctions.reload:
     description: Reload the configuration

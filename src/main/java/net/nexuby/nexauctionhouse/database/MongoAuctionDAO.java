@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.database;
 
+import java.util.Collection;
 import com.mongodb.MongoWriteException;
 import com.mongodb.client.AggregateIterable;
 import com.mongodb.client.model.Accumulators;
@@ -236,15 +237,77 @@ public class MongoAuctionDAO extends AuctionDAO {
     }
 
     @Override
-    public int deleteOldExpiredItems(long olderThan) {
+    public List<ExpiredItem> getForgottenItems(long olderThan) {
+        List<ExpiredItem> items = new ArrayList<>();
         try {
-            return (int) mongo.expiredItems().deleteMany(Filters.and(
+            for (Document doc : mongo.expiredItems().find(Filters.and(
                     Filters.lt("created_at", olderThan),
-                    Filters.in("reason", "EXPIRED", "CANCELLED"))
-            ).getDeletedCount();
+                    Filters.in("reason", "EXPIRED", "CANCELLED")))) {
+                ExpiredItem item = parseExpiredItem(doc);
+                if (item != null) items.add(item);
+            }
         } catch (Exception e) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to clean old expired items (MongoDB)", e);
+            plugin.getLogger().log(Level.SEVERE, "Failed to load old expired items (MongoDB)", e);
+        }
+        return items;
+    }
+
+    @Override
+    public List<TransactionLog> getLogs(UUID player, Collection<String> actions, int offset, int limit) {
+        List<TransactionLog> logs = new ArrayList<>();
+        try {
+            for (Document doc : mongo.transactionLogs().find(logFilter(player, actions))
+                    .sort(Sorts.descending("_id")).skip(offset).limit(limit)) {
+                TransactionLog log = parseTransactionLog(doc);
+                if (log != null) logs.add(log);
+            }
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.SEVERE, "Failed to load the auction logs (MongoDB)", e);
+        }
+        return logs;
+    }
+
+    @Override
+    public int countLogs(UUID player, Collection<String> actions) {
+        try {
+            return (int) mongo.transactionLogs().countDocuments(logFilter(player, actions));
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.SEVERE, "Failed to count the auction logs (MongoDB)", e);
             return 0;
+        }
+    }
+
+    private static Bson logFilter(UUID player, Collection<String> actions) {
+        List<Bson> conditions = new ArrayList<>();
+        if (player != null) {
+            conditions.add(Filters.or(Filters.eq("seller_uuid", player.toString()),
+                    Filters.eq("buyer_uuid", player.toString())));
+        }
+        if (!actions.isEmpty()) conditions.add(Filters.in("action", actions));
+        return conditions.isEmpty() ? new Document() : Filters.and(conditions);
+    }
+
+    @Override
+    public int getExtraListings(UUID playerUuid) {
+        try {
+            Document doc = mongo.playerSettings().find(Filters.eq("_id", playerUuid.toString())).first();
+            return doc == null ? 0 : doc.getInteger("extra_listings", 0);
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.SEVERE, "Failed to load extra listings (MongoDB)", e);
+            return 0;
+        }
+    }
+
+    @Override
+    public boolean setExtraListings(UUID playerUuid, int amount) {
+        try {
+            mongo.playerSettings().updateOne(Filters.eq("_id", playerUuid.toString()),
+                    new Document("$set", new Document("extra_listings", amount)),
+                    new com.mongodb.client.model.UpdateOptions().upsert(true));
+            return true;
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.SEVERE, "Failed to save extra listings (MongoDB)", e);
+            return false;
         }
     }
 

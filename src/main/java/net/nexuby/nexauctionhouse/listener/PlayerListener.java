@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.listener;
 
+import net.nexuby.nexauctionhouse.util.Tasks;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.database.AuctionDAO;
 import net.nexuby.nexauctionhouse.manager.CursorProtectionManager;
@@ -32,9 +33,12 @@ public class PlayerListener implements Listener {
     public void onPlayerJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
 
-        plugin.getServer().getScheduler().runTaskLaterAsynchronously(plugin, () -> {
+        Tasks.asyncLater(plugin, () -> {
             AuctionDAO dao = plugin.getAuctionManager().getDao();
             CursorProtectionManager cpm = plugin.getCursorProtectionManager();
+
+            // Known before the player lists anything, so that no menu has to wait for it
+            plugin.getAuctionManager().getExtraListings(player.getUniqueId());
 
             // Load player theme preference
             plugin.getThemeManager().loadPlayerTheme(player.getUniqueId());
@@ -51,14 +55,7 @@ public class PlayerListener implements Listener {
                             rescuedClaimToken, rescuedClaimTime, rescuedClaimTime - 300_000L))
                     .toList();
             if (!rescuedItems.isEmpty()) {
-                plugin.getServer().getScheduler().runTask(plugin, () -> {
-                    if (!player.isOnline()) {
-                        plugin.getServer().getScheduler().runTaskAsynchronously(plugin,
-                                () -> rescuedItems.forEach(rescued ->
-                                        cpm.releaseRescuedItem(rescued.id(), rescuedClaimToken)));
-                        return;
-                    }
-
+                Tasks.onPlayer(plugin, player, () -> {
                     int returned = 0;
                     int stored = 0;
                     List<Integer> deliveredIds = new ArrayList<>();
@@ -83,7 +80,7 @@ public class PlayerListener implements Listener {
                         }
                     }
 
-                    plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
+                    Tasks.async(plugin, () -> {
                         for (CursorProtectionManager.RescuedItem rescued : rescuedItems) {
                             if (deliveredIds.contains(rescued.id())) {
                                 cpm.acknowledgeRescuedItem(rescued.id(), rescuedClaimToken);
@@ -106,7 +103,8 @@ public class PlayerListener implements Listener {
                             plugin.getNotificationManager().playRescuedSound(player);
                         }
                     }
-                });
+                }, () -> Tasks.async(plugin, () -> rescuedItems.forEach(rescued ->
+                        cpm.releaseRescuedItem(rescued.id(), rescuedClaimToken))));
             }
 
             // Process pending revenue queue
@@ -126,14 +124,7 @@ public class PlayerListener implements Listener {
                 }
 
                 // Deposit all pending money on the main thread
-                plugin.getServer().getScheduler().runTask(plugin, () -> {
-                    if (!player.isOnline()) {
-                        plugin.getServer().getScheduler().runTaskAsynchronously(plugin,
-                                () -> pendingRevenues.forEach(revenue ->
-                                        dao.releasePendingRevenue(revenue.getId(), revenueClaimToken)));
-                        return;
-                    }
-
+                Tasks.onPlayer(plugin, player, () -> {
                     List<PendingRevenue> depositedRevenues = new ArrayList<>();
                     for (Map.Entry<String, List<PendingRevenue>> entry : revenuesByCurrency.entrySet()) {
                         double total = entry.getValue().stream().mapToDouble(PendingRevenue::getAmount).sum();
@@ -142,7 +133,7 @@ public class PlayerListener implements Listener {
                         }
                     }
 
-                    plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
+                    Tasks.async(plugin, () -> {
                         for (PendingRevenue revenue : pendingRevenues) {
                             if (depositedRevenues.contains(revenue)) {
                                 dao.acknowledgePendingRevenue(revenue.getId(), revenueClaimToken);
@@ -165,18 +156,15 @@ public class PlayerListener implements Listener {
                             plugin.getNotificationManager().playSaleSound(player);
                         }
                     }
-                });
+                }, () -> Tasks.async(plugin, () -> pendingRevenues.forEach(revenue ->
+                        dao.releasePendingRevenue(revenue.getId(), revenueClaimToken))));
             }
 
             // Notify about uncollected expired items
             List<ExpiredItem> expiredItems = dao.getExpiredItems(player.getUniqueId());
             if (!expiredItems.isEmpty() && canReceiveLogin) {
-                plugin.getServer().getScheduler().runTask(plugin, () -> {
-                    if (player.isOnline()) {
-                        player.sendMessage(plugin.getLangManager().prefixed("auction.offline-items-waiting",
-                                "{amount}", String.valueOf(expiredItems.size())));
-                    }
-                });
+                player.sendMessage(plugin.getLangManager().prefixed("auction.offline-items-waiting",
+                        "{amount}", String.valueOf(expiredItems.size())));
             }
         }, 40L); // 2 second delay after join
     }
@@ -206,5 +194,6 @@ public class PlayerListener implements Listener {
     public void onPlayerQuit(PlayerQuitEvent event) {
         plugin.getNotificationManager().unloadSettings(event.getPlayer().getUniqueId());
         plugin.getThemeManager().unloadPlayerTheme(event.getPlayer().getUniqueId());
+        plugin.getAuctionManager().unloadExtraListings(event.getPlayer().getUniqueId());
     }
 }

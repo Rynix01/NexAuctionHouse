@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.manager;
 
+import net.nexuby.nexauctionhouse.util.Tasks;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.database.AuctionDAO;
 import net.nexuby.nexauctionhouse.model.NotificationSettings;
@@ -125,7 +126,8 @@ public class NotificationManager {
     private void playSound(Player player, String soundName) {
         if (soundName.isBlank()) return; // an empty name turns a sound off
         Sounds.find(soundName).ifPresentOrElse(
-                sound -> player.playSound(player.getLocation(), sound, 1.0f, 1.0f),
+                sound -> Tasks.nowOnPlayer(plugin, player,
+                        () -> player.playSound(player.getLocation(), sound, 1.0f, 1.0f), () -> { }),
                 () -> {
                     if (unknownSounds.add(soundName)) {
                         plugin.getLogger().warning("Unknown sound in config.yml (notifications.sounds): " + soundName);

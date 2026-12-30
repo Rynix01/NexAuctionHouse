@@ -25,6 +25,7 @@ public class AdminGui extends PaginatedGui {
     private int refreshSlot = -1;
     private int statsSlot = -1;
     private int blacklistSlot = -1;
+    private int logsSlot = -1;
 
     public AdminGui(NexAuctionHouse plugin, Player viewer) {
         this(plugin, viewer, null);
@@ -101,6 +102,7 @@ public class AdminGui extends PaginatedGui {
         refreshSlot = placeButton(buttons, "refresh");
         statsSlot = placeButton(buttons, "stats");
         blacklistSlot = placeButton(buttons, "blacklist");
+        logsSlot = placeButton(buttons, "logs");
         closeSlot = placeButton(buttons, "close");
     }
 
@@ -112,6 +114,8 @@ public class AdminGui extends PaginatedGui {
             new AdminStatsGui(plugin, viewer, this::open).open();
         } else if (slot == blacklistSlot) {
             new BlacklistGui(plugin, viewer, this::open).open();
+        } else if (slot == logsSlot) {
+            new LogsGui(plugin, viewer, null, null, this::open).open();
         } else if (slot == closeSlot) {
             viewer.closeInventory();
         }

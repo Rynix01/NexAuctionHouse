@@ -52,6 +52,16 @@ public abstract class PaginatedGui extends AbstractGui {
         // Default: no extra buttons
     }
 
+    /** How many items there are on all pages together. */
+    protected int totalItems() {
+        return pageItems.size();
+    }
+
+    /** Position in the whole list of the first item getDisplayItems() returned. */
+    protected int firstLoaded() {
+        return 0;
+    }
+
     /** Extra placeholders of the "info" button, besides {total}, {page} and {pages}. */
     protected String[] infoPlaceholders() {
         return new String[0];
@@ -77,7 +87,7 @@ public abstract class PaginatedGui extends AbstractGui {
     public void refresh() {
         FileConfiguration cfg = guiConfig(getGuiConfigName());
         if (cfg == null || inventory == null) return;
-        inventory.clear();
+        clearMenu();
         populate(cfg);
     }
 
@@ -92,7 +102,7 @@ public abstract class PaginatedGui extends AbstractGui {
         // The list may have become shorter since the player opened this page.
         currentPage = Math.max(0, Math.min(currentPage, getMaxPage()));
 
-        int startIndex = currentPage * itemSlots.size();
+        int startIndex = currentPage * itemSlots.size() - firstLoaded();
         for (int i = 0; i < itemSlots.size() && startIndex + i < pageItems.size(); i++) {
             place(itemSlots.get(i), pageItems.get(startIndex + i));
         }
@@ -108,7 +118,7 @@ public abstract class PaginatedGui extends AbstractGui {
     /** A sign above the list: what is shown here and how much of it there is. */
     private void placeInfo(ConfigurationSection buttons) {
         List<String> placeholders = new ArrayList<>(List.of(
-                "{total}", String.valueOf(pageItems.size()),
+                "{total}", String.valueOf(totalItems()),
                 "{page}", String.valueOf(currentPage + 1), "{pages}", String.valueOf(getMaxPage() + 1)));
         placeholders.addAll(List.of(infoPlaceholders()));
         placeButton(buttons, "info", placeholders.toArray(String[]::new));
@@ -155,7 +165,7 @@ public abstract class PaginatedGui extends AbstractGui {
         int slotIndex = itemSlots.indexOf(slot);
         if (slotIndex >= 0) {
             int itemIndex = (currentPage * itemSlots.size()) + slotIndex;
-            if (itemIndex < pageItems.size()) {
+            if (itemIndex < totalItems()) {
                 onItemClick(event, itemIndex);
                 return;
             }
@@ -173,8 +183,8 @@ public abstract class PaginatedGui extends AbstractGui {
     }
 
     protected int getMaxPage() {
-        if (pageItems.isEmpty() || itemSlots.isEmpty()) return 0;
-        return (pageItems.size() - 1) / itemSlots.size();
+        if (totalItems() == 0 || itemSlots.isEmpty()) return 0;
+        return (totalItems() - 1) / itemSlots.size();
     }
 
     protected int getCurrentPage() {

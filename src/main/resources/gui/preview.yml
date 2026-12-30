@@ -56,6 +56,12 @@ panels:
     name: "<gold>Shulker Box Contents"
     lore:
       - "<gray>Contents of the shulker box."
+  # Chests, barrels and bundles with something in them
+  container:
+    material: CHEST
+    name: "<gold>What Is Inside"
+    lore:
+      - "<gray>These items come with it."
   book-page:
     material: WRITABLE_BOOK
     name: "<gold>Page {page}/{pages}"

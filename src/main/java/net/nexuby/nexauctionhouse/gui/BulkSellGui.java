@@ -88,9 +88,9 @@ public class BulkSellGui extends AbstractGui {
         if (contents[playerSlot] == null || contents[playerSlot].getType().isAir()) return;
 
         if (!selectedSlots.remove(playerSlot)) {
-            if (!viewer.hasPermission("nexauctions.bypass.blacklist")
-                    && plugin.getAuctionManager().isBlacklisted(contents[playerSlot])) {
-                message("auction.blacklisted-item");
+            String refusal = plugin.getAuctionManager().whyNotListable(viewer, contents[playerSlot]);
+            if (refusal != null) {
+                message(refusal);
                 return;
             }
             selectedSlots.add(playerSlot);
@@ -98,7 +98,7 @@ public class BulkSellGui extends AbstractGui {
 
         FileConfiguration cfg = guiConfig("bulk-sell");
         if (cfg == null) return;
-        inventory.clear();
+        clearMenu();
         populate(cfg);
     }
 
@@ -124,7 +124,7 @@ public class BulkSellGui extends AbstractGui {
                 continue;
             }
 
-            boolean blocked = !viewer.hasPermission("nexauctions.bypass.blacklist") && manager.isBlacklisted(item);
+            boolean blocked = manager.whyNotListable(viewer, item) != null;
             double[] limits = manager.getMaterialPriceLimits(item.getType().name());
             boolean wrongPrice = limits != null && (price < limits[0] || price > limits[1]);
             if (blocked || wrongPrice) {

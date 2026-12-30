@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.gui;
 
+import net.nexuby.nexauctionhouse.util.Tasks;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.manager.ThemeManager;
 import org.bukkit.Bukkit;
@@ -93,7 +94,7 @@ public class ThemeSelectGui extends AbstractGui {
 
         // Used at once by the menu below, written to the database in the background
         themes.setPlayerTheme(viewer.getUniqueId(), theme);
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> themes.savePlayerTheme(viewer.getUniqueId(), theme));
+        Tasks.async(plugin, () -> themes.savePlayerTheme(viewer.getUniqueId(), theme));
 
         if (plugin.getNotificationManager().hasSoundEnabled(viewer.getUniqueId())) {
             viewer.playSound(viewer.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.2f);

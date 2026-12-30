@@ -1,5 +1,7 @@
 package net.nexuby.nexauctionhouse.gui;
 
+import java.util.Map;
+import java.util.HashMap;
 import net.kyori.adventure.text.Component;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.listener.ChatInputListener;
@@ -47,6 +49,8 @@ public abstract class AbstractGui implements InventoryHolder {
     protected final NexAuctionHouse plugin;
     protected final Player viewer;
     protected Inventory inventory;
+    // Buttons with "actions" in the gui file, by slot
+    private final Map<Integer, List<String>> buttonActions = new HashMap<>();
 
     // Click cooldown per player to prevent rapid-fire exploits (millis)
     private static final long CLICK_COOLDOWN = 200L;
@@ -66,6 +70,24 @@ public abstract class AbstractGui implements InventoryHolder {
      * Handle a click event within this GUI.
      */
     public abstract void handleClick(InventoryClickEvent event);
+
+    /**
+     * A click in the menu. Buttons with "actions" in the gui file run those; every other
+     * click goes to the menu itself.
+     */
+    public final void click(InventoryClickEvent event) {
+        List<String> actions = buttonActions.get(event.getRawSlot());
+        if (actions == null) {
+            handleClick(event);
+            return;
+        }
+        event.setCancelled(true);
+        if (!checkCooldown(viewer)) return;
+        ButtonActions.run(plugin, this, actions, () -> {
+            lastClickTime.remove(viewer.getUniqueId()); // the same click, not a second one
+            handleClick(event);
+        });
+    }
 
     /**
      * Called when the GUI is closed.
@@ -159,10 +181,23 @@ public abstract class AbstractGui implements InventoryHolder {
             report("gui/" + name + ".yml: size " + size + " is not a multiple of 9 between 9 and 54, using " + valid + ".");
         }
 
+        buttonActions.clear();
         String themeColor = plugin.getThemeManager() == null
                 ? "" : plugin.getThemeManager().getTitleColor(viewer.getUniqueId());
         return Bukkit.createInventory(this, valid,
-                text(themeColor + Objects.requireNonNullElse(fill(cfg.getString("title", name), replacements), "")));
+                text(themeColor + Objects.requireNonNullElse(
+                        fill(cfg.getString(titleKey(), cfg.getString("title", name)), replacements), "")));
+    }
+
+    /** Which line of the gui file is the title. */
+    protected String titleKey() {
+        return "title";
+    }
+
+    /** Empties the menu before it is filled again. */
+    protected void clearMenu() {
+        inventory.clear();
+        buttonActions.clear();
     }
 
     /** Puts an item into the menu; a slot outside the menu is ignored. */
@@ -181,7 +216,42 @@ public abstract class AbstractGui implements InventoryHolder {
         int slot = section.getInt("slot", -1);
         if (slot < 0 || slot >= inventory.getSize()) return -1;
         inventory.setItem(slot, createButton(section, replacements));
+        if (section.contains("actions")) buttonActions.put(slot, section.getStringList("actions"));
+        else buttonActions.remove(slot);
         return slot;
+    }
+
+    /** Buttons the server owner added: any section with a name of its own and "actions". */
+    private void placeOwnButtons(ConfigurationSection buttons) {
+        if (buttons == null) return;
+        for (String key : buttons.getKeys(false)) {
+            ConfigurationSection section = buttons.getConfigurationSection(key);
+            if (section == null || !section.contains("actions")) continue;
+            int slot = section.getInt("slot", -1);
+            // What the menu shows there itself comes first
+            if (slot >= 0 && slot < inventory.getSize() && inventory.getItem(slot) == null) {
+                placeButton(buttons, key, "{player}", escapeMiniMessage(viewer.getName()));
+            }
+        }
+    }
+
+    /** Adds lines below the text of a button that is already in the menu. */
+    protected void appendLore(int slot, List<String> lines) {
+        ItemStack button = inventory.getItem(slot);
+        if (button == null) return;
+        ItemMeta meta = button.getItemMeta();
+        if (meta == null) return;
+        List<Component> lore = meta.lore() == null ? new ArrayList<>() : new ArrayList<>(meta.lore());
+        lore.addAll(lore(lines));
+        meta.lore(lore);
+        button.setItemMeta(meta);
+        inventory.setItem(slot, button);
+    }
+
+    protected String playerName(UUID uuid) {
+        if (uuid == null) return "-";
+        String name = Bukkit.getOfflinePlayer(uuid).getName();
+        return name == null ? plugin.getLangManager().getRaw("history.unknown-player") : escapeMiniMessage(name);
     }
 
     /**
@@ -385,6 +455,7 @@ public abstract class AbstractGui implements InventoryHolder {
      */
     protected void applyFiller(FileConfiguration cfg) {
         if (cfg == null) return;
+        placeOwnButtons(cfg.getConfigurationSection("buttons"));
 
         ConfigurationSection filler = cfg.getConfigurationSection("filler");
         if (filler == null || !filler.getBoolean("enabled", false)) return;

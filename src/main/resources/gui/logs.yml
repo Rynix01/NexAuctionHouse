@@ -1,0 +1,99 @@
+# NexAuctionHouse - Logs (/ah admin logs [player])
+#
+# Placeholders: {action} {item} {seller} {owner} {buyer} {bidder} {staff} {price} {tax} {date}
+# {time} (how long ago) {id}. A line is left out when its placeholder has no value.
+
+title: "<dark_red>Logs: {player}"
+size: 54
+
+item-slots: [
+   9, 10, 11, 12, 13, 14, 15, 16, 17,
+  18, 19, 20, 21, 22, 23, 24, 25, 26,
+  27, 28, 29, 30, 31, 32, 33, 34, 35,
+  36, 37, 38, 39, 40, 41, 42, 43, 44
+]
+
+buttons:
+  filter:
+    slot: 2
+    material: HOPPER
+    name: "<gold>Show"
+    lore:
+      - "<gray>Choose what the list shows."
+      - ""
+      - "<yellow>Click <gray>for the next one,"
+      - "<yellow>right-click <gray>for the previous one."
+  info:
+    slot: 4
+    material: WRITABLE_BOOK
+    name: "<yellow>Logs"
+    lore:
+      - "<gray>Entries: <white>{total}"
+      - ""
+      - "<gray>The newest one comes first."
+  player:
+    slot: 6
+    material: OAK_SIGN
+    name: "<yellow>Find a Player"
+    lore:
+      - "<gray>See only what one player did."
+      - ""
+      - "<yellow>Click <gray>to type the name."
+  back:
+    slot: 45
+    material: DARK_OAK_DOOR
+    name: "<yellow>Back"
+    lore:
+      - "<gray>Return to the listings."
+  previous-page:
+    slot: 48
+    material: ARROW
+    name: "<yellow>Previous Page"
+    lore:
+      - "<gray>Page {page}/{pages}"
+  refresh:
+    slot: 49
+    material: SUNFLOWER
+    name: "<green>Refresh"
+    lore:
+      - "<gray>Load the newest entries."
+  next-page:
+    slot: 50
+    material: ARROW
+    name: "<yellow>Next Page"
+    lore:
+      - "<gray>Page {page}/{pages}"
+  close:
+    slot: 53
+    material: BARRIER
+    name: "<red>Close"
+    lore:
+      - "<gray>Close the menu."
+
+log-item-lore:
+  - ""
+  - "{action}"
+  - "<gray>Seller: <white>{seller}"
+  - "<gray>Owner: <white>{owner}"
+  - "<gray>Buyer: <white>{buyer}"
+  - "<gray>Bidder: <white>{bidder}"
+  - "<gray>Staff: <white>{staff}"
+  - "<gray>Price: <green>{price}"
+  - "<gray>Tax: <red>{tax}"
+  - "<gray>Date: <yellow>{date}"
+  - "<gray>ID: <white>#{id}"
+  - ""
+  - "<gray>Right-click to look closer."
+# Only for staff with nexauctions.admin.take
+take-lore:
+  - "<yellow>Shift-click to take a copy."
+
+filler:
+  enabled: true
+  use-theme: true
+  material: BLACK_STAINED_GLASS_PANE
+  name: " "
+  slots: [
+     0,  1,  2,  3,  4,  5,  6,  7,  8,
+    45, 46, 47, 48, 49, 50, 51, 52, 53
+  ]

@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.update;
 
+import net.nexuby.nexauctionhouse.util.Tasks;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.Component;
@@ -8,7 +9,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.scheduler.BukkitTask;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -39,7 +39,7 @@ public final class UpdateChecker implements Listener {
     private final Source source;
     private final String current;
     private volatile String available;
-    private BukkitTask task;
+    private Tasks.Handle task;
 
     public UpdateChecker(NexAuctionHouse plugin) {
         this(plugin, null, null);
@@ -59,7 +59,7 @@ public final class UpdateChecker implements Listener {
             return;
         }
         long period = plugin.getConfigManager().getUpdateCheckHours() * TICKS_PER_HOUR;
-        task = plugin.getServer().getScheduler().runTaskTimerAsynchronously(plugin, this::check, 60L, period);
+        task = Tasks.asyncTimer(plugin, this::check, 60L, period);
     }
 
     public void stop() {
@@ -97,7 +97,7 @@ public final class UpdateChecker implements Listener {
         plugin.getLogger().warning("NexAuctionHouse " + latest + " is available, you are running " + current
                 + ". Download: " + DOWNLOAD_PAGE);
         if (!plugin.isEnabled()) return;
-        plugin.getServer().getScheduler().runTask(plugin, () -> plugin.getServer().getOnlinePlayers().forEach(this::tell));
+        Tasks.global(plugin, () -> plugin.getServer().getOnlinePlayers().forEach(this::tell));
     }
 
     @EventHandler
@@ -105,7 +105,7 @@ public final class UpdateChecker implements Listener {
         if (available == null) return;
         Player player = event.getPlayer();
         // After the messages of the other plugins, so it is not scrolled away.
-        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+        Tasks.globalLater(plugin, () -> {
             if (player.isOnline()) tell(player);
         }, 60L);
     }

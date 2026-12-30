@@ -4,7 +4,6 @@ import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.manager.AuctionManager;
 import net.nexuby.nexauctionhouse.model.TransactionLog;
 import net.nexuby.nexauctionhouse.util.TimeUtil;
-import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
@@ -76,12 +75,6 @@ public class HistoryGui extends PaginatedGui {
 
     private String format(double amount, TransactionLog log) {
         return plugin.getEconomyManager().format(amount, log.getCurrency());
-    }
-
-    private String playerName(UUID uuid) {
-        if (uuid == null) return "-";
-        String name = Bukkit.getOfflinePlayer(uuid).getName();
-        return name == null ? plugin.getLangManager().getRaw("history.unknown-player") : escapeMiniMessage(name);
     }
 
     @Override
