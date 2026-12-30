@@ -6,7 +6,6 @@ import com.mongodb.client.AggregateIterable;
 import com.mongodb.client.model.Accumulators;
 import com.mongodb.client.model.Aggregates;
 import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.ReplaceOptions;
 import com.mongodb.client.model.Sorts;
 import com.mongodb.client.model.Updates;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
@@ -934,17 +933,17 @@ public class MongoAuctionDAO extends AuctionDAO {
     @Override
     public void saveNotificationSettings(NotificationSettings settings) {
         try {
-            Document doc = new Document("_id", settings.getPlayerUuid().toString())
-                    .append("notification_sale", settings.isSaleNotifications())
+            // Only these fields: the theme and the extra listings are in the same document
+            Document changes = new Document("notification_sale", settings.isSaleNotifications())
                     .append("notification_bid", settings.isBidNotifications())
                     .append("sound_enabled", settings.isSoundEffects())
                     .append("notification_login", settings.isLoginNotifications())
                     .append("notification_favorite", settings.isFavoriteNotifications())
                     .append("updated_at", System.currentTimeMillis());
-            mongo.playerSettings().replaceOne(
+            mongo.playerSettings().updateOne(
                     Filters.eq("_id", settings.getPlayerUuid().toString()),
-                    doc,
-                    new ReplaceOptions().upsert(true));
+                    new Document("$set", changes),
+                    new com.mongodb.client.model.UpdateOptions().upsert(true));
         } catch (Exception e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to save notification settings (MongoDB)", e);
         }

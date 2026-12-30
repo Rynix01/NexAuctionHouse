@@ -1,5 +1,9 @@
 package net.nexuby.nexauctionhouse.database;
 
+import java.util.concurrent.TimeUnit;
+import com.mongodb.MongoTimeoutException;
+import com.mongodb.MongoClientSettings;
+import com.mongodb.ConnectionString;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoCollection;
@@ -20,6 +24,7 @@ public class MongoManager {
     private final NexAuctionHouse plugin;
     private MongoClient client;
     private MongoDatabase database;
+    private boolean connected;
 
     public MongoManager(NexAuctionHouse plugin) {
         this.plugin = plugin;
@@ -30,13 +35,22 @@ public class MongoManager {
             String connectionString = plugin.getConfigManager().getMongoConnectionString();
             String databaseName = plugin.getConfigManager().getMongoDatabase();
 
-            client = MongoClients.create(connectionString);
+            // The driver waits 30 seconds for a database that is away. Purchases run on the server's
+            // own thread, so nobody could move for that long. Options in the address still win.
+            client = MongoClients.create(MongoClientSettings.builder()
+                    .applyToClusterSettings(cluster -> cluster.serverSelectionTimeout(3, TimeUnit.SECONDS))
+                    .applyToSocketSettings(socket -> socket.connectTimeout(3, TimeUnit.SECONDS)
+                            .readTimeout(15, TimeUnit.SECONDS))
+                    .applyToServerSettings(server -> server.heartbeatFrequency(2, TimeUnit.SECONDS))
+                    .applyConnectionString(new ConnectionString(connectionString))
+                    .build());
             database = client.getDatabase(databaseName);
 
             // Verify connection
             database.runCommand(new Document("ping", 1));
 
             createIndexes();
+            connected = true;
 
             plugin.getLogger().info("MongoDB connection established. (Database: " + databaseName + ")");
             return true;
@@ -72,12 +86,20 @@ public class MongoManager {
                 new IndexOptions().unique(true));
     }
 
+    /** Fails at once while the driver knows that the database is away, instead of waiting for it. */
+    private MongoCollection<Document> collection(String name) {
+        if (connected && !client.getClusterDescription().hasWritableServer()) {
+            throw new MongoTimeoutException("MongoDB cannot be reached right now");
+        }
+        return database.getCollection(name);
+    }
+
     /**
      * Gets the next auto-increment ID for a given collection.
      * Uses a dedicated 'counters' collection with findAndModify.
      */
     public int getNextId(String collectionName) {
-        Document result = database.getCollection("counters")
+        Document result = collection("counters")
                 .findOneAndUpdate(
                         Filters.eq("_id", collectionName),
                         Updates.inc("seq", 1),
@@ -88,35 +110,35 @@ public class MongoManager {
     }
 
     public MongoCollection<Document> auctions() {
-        return database.getCollection("auctions");
+        return collection("auctions");
     }
 
     public MongoCollection<Document> bids() {
-        return database.getCollection("bids");
+        return collection("bids");
     }
 
     public MongoCollection<Document> transactionLogs() {
-        return database.getCollection("transaction_logs");
+        return collection("transaction_logs");
     }
 
     public MongoCollection<Document> expiredItems() {
-        return database.getCollection("expired_items");
+        return collection("expired_items");
     }
 
     public MongoCollection<Document> pendingRevenue() {
-        return database.getCollection("pending_revenue");
+        return collection("pending_revenue");
     }
 
     public MongoCollection<Document> rescuedItems() {
-        return database.getCollection("rescued_items");
+        return collection("rescued_items");
     }
 
     public MongoCollection<Document> favorites() {
-        return database.getCollection("favorites");
+        return collection("favorites");
     }
 
     public MongoCollection<Document> playerSettings() {
-        return database.getCollection("player_settings");
+        return collection("player_settings");
     }
 
     public MongoDatabase getDatabase() {

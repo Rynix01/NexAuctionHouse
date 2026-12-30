@@ -279,6 +279,28 @@ class ExternalServicesIntegrationTest extends MockPluginTestSupport {
     }
 
     @Test
+    void mongoLogsFindBothSidesOfASaleAndInterruptedPurchasesAreFound() {
+        MongoAuctionDAO dao = connectMongoDao();
+        UUID seller = UUID.randomUUID();
+        UUID buyer = UUID.randomUUID();
+        ItemStack item = new ItemStack(Material.DIAMOND, 3);
+        dao.logTransaction(1, seller, null, item, 10, 0, "LIST", "money");
+        dao.logTransaction(1, seller, buyer, item, 10, 1, "SALE", "money");
+        dao.logTransaction(2, buyer, seller, item, 20, 2, "SALE", "money");
+        assertEquals(3, dao.countLogs(null, List.of()));
+        assertEquals(2, dao.countLogs(buyer, List.of("SALE")));
+        assertEquals(2, dao.getPlayerHistory(buyer, 10).size());
+        assertEquals("LIST", dao.getLogs(seller, List.of(), 2, 10).getFirst().getAction());
+
+        long now = System.currentTimeMillis();
+        int id = dao.insertAuction(new AuctionItem(0, seller, "Seller", item, 10, "money", 0,
+                now, now + 60_000, AuctionStatus.ACTIVE));
+        assertTrue(dao.getInterruptedPurchases().isEmpty());
+        assertTrue(dao.transitionAuctionStatus(id, AuctionStatus.ACTIVE, AuctionStatus.PROCESSING));
+        assertEquals(List.of(id), dao.getInterruptedPurchases());
+    }
+
+    @Test
     void mongoClaimsRevenueAndExpiredItemsOnlyForTheirOwner() {
         MongoAuctionDAO dao = connectMongoDao();
         UUID owner = UUID.randomUUID();
@@ -311,6 +333,12 @@ class ExternalServicesIntegrationTest extends MockPluginTestSupport {
         dao.setPlayerTheme(seller, "dark");
         assertEquals("dark", dao.getPlayerTheme(seller));
         assertFalse(dao.getNotificationSettings(seller).isBidNotifications());
+
+        // One document holds all of it, so saving one part must not drop the others
+        dao.setExtraListings(seller, 7);
+        dao.saveNotificationSettings(settings);
+        assertEquals(7, dao.getExtraListings(seller));
+        assertEquals("dark", dao.getPlayerTheme(seller));
 
         ItemStack diamond = new ItemStack(Material.DIAMOND);
         dao.logTransaction(1, seller, null, diamond, 90, 0, "LIST");

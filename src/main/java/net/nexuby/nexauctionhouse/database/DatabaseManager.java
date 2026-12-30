@@ -22,6 +22,7 @@ public class DatabaseManager {
     private final Map<Thread, Connection> threadConnections = new ConcurrentHashMap<>();
     private final Map<Connection, Long> lastUsed = Collections.synchronizedMap(new WeakHashMap<>());
     private boolean usingSQLite;
+    private long retryAt;
     private boolean usingMongoDB;
     private MongoManager mongoManager;
 
@@ -346,14 +347,28 @@ public class DatabaseManager {
             current = null;
         }
         if (current == null) {
-            current = usingSQLite
-                    ? openSQLiteConnection()
-                    : openMySQLConnection(plugin.getConfigManager());
+            current = usingSQLite ? openSQLiteConnection() : reopenMySQL();
             threadConnections.put(currentThread, current);
             closeUnused();
         }
         if (!usingSQLite) lastUsed.put(current, System.currentTimeMillis());
         return current;
+    }
+
+    /**
+     * Waiting for a database that is away stops the whole server. After a slow failure the next
+     * tries fail at once for a while, so that most of the time is still left for the game.
+     */
+    private Connection reopenMySQL() throws SQLException {
+        long start = System.currentTimeMillis();
+        if (start < retryAt) throw new SQLException("The database cannot be reached right now");
+        try {
+            return openMySQLConnection(plugin.getConfigManager());
+        } catch (SQLException e) {
+            long now = System.currentTimeMillis();
+            retryAt = now + 4 * (now - start);
+            throw e;
+        }
     }
 
     /**
@@ -389,7 +404,7 @@ public class DatabaseManager {
         return "jdbc:mysql://" + host + ":" + port + "/" + database
                 + "?sslMode=" + (config.getMySQLSSL() ? "VERIFY_IDENTITY" : "DISABLED")
                 + "&allowPublicKeyRetrieval=" + config.getMySQLAllowPublicKeyRetrieval()
-                + "&connectTimeout=5000&socketTimeout=30000"
+                + "&connectTimeout=3000&socketTimeout=15000"
                 + "&characterEncoding=UTF-8";
     }
 
