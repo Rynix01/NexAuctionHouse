@@ -1,0 +1,95 @@
+# NexAuctionHouse - Admin GUI (/ah admin, /ah admin search <player>)
+#
+# Placeholders for the title: {player} (the searched player, or admin.all-players from the
+# language file). For the items: every placeholder of main-menu.yml and {id}.
+
+title: "<dark_red>Auction Admin: {player}"
+size: 54
+
+item-slots:
+  - 10
+  - 11
+  - 12
+  - 13
+  - 14
+  - 15
+  - 16
+  - 19
+  - 20
+  - 21
+  - 22
+  - 23
+  - 24
+  - 25
+  - 28
+  - 29
+  - 30
+  - 31
+  - 32
+  - 33
+  - 34
+  - 37
+  - 38
+  - 39
+  - 40
+  - 41
+  - 42
+  - 43
+
+buttons:
+  previous-page:
+    slot: 48
+    material: ARROW
+    name: "<yellow>Previous Page"
+    lore:
+      - "<gray>Page {page}/{pages}"
+  refresh:
+    slot: 49
+    material: SUNFLOWER
+    name: "<green>Refresh"
+    lore:
+      - "<gray>Refresh the auction list."
+  next-page:
+    slot: 50
+    material: ARROW
+    name: "<yellow>Next Page"
+    lore:
+      - "<gray>Page {page}/{pages}"
+  stats:
+    slot: 45
+    material: GOLD_BLOCK
+    name: "<gold>Market Statistics"
+    lore:
+      - "<gray>Sales, volume and top sellers."
+  blacklist:
+    slot: 46
+    material: RED_WOOL
+    name: "<red>Listing Rules"
+    lore:
+      - "<gray>Choose what cannot be sold."
+  close:
+    slot: 53
+    material: BARRIER
+    name: "<red>Close"
+    lore:
+      - "<gray>Close the menu."
+
+auction-item-lore:
+  - ""
+  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+  - "<gray>Seller: <white>{seller}"
+  - "<gray>Type: <white>{type}"
+  - "<gray>Price: <green>{price}"
+  - "<gray>Tax rate: <red>{tax}"
+  - "<gray>Expires in: <yellow>{time}"
+  - "<gray>Auction ID: <white>#{id}"
+  - ""
+  - "<red>Click to remove and return to the seller."
+  - "<gray>Right-click to preview."
+  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+filler:
+  enabled: true
+  use-theme: true
+  material: BLACK_STAINED_GLASS_PANE
+  name: " "

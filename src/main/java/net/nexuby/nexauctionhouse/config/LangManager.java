@@ -5,6 +5,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
+import net.nexuby.nexauctionhouse.util.MiniText;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -88,7 +89,7 @@ public class LangManager {
      * Parses the message through MiniMessage and returns a Component.
      */
     public Component get(String key) {
-        return miniMessage.deserialize(getRaw(key));
+        return parse(getRaw(key), TagResolver.empty());
     }
 
     /**
@@ -101,10 +102,28 @@ public class LangManager {
         for (int i = 0; i < replacements.length - 1; i += 2) {
             String tagName = "nah" + (i / 2);
             template = template.replace(replacements[i], "<" + tagName + ">");
-            resolvers.resolver(Placeholder.unparsed(tagName, replacements[i + 1]));
+            String value = replacements[i + 1] == null ? "" : replacements[i + 1];
+            // An item without a name of its own arrives as a translation tag (AuctionManager.getItemLabel)
+            resolvers.resolver(MiniText.isTranslation(value)
+                    ? Placeholder.parsed(tagName, value) : Placeholder.unparsed(tagName, value));
         }
 
-        return miniMessage.deserialize(template, resolvers.build());
+        return parse(template, resolvers.build());
+    }
+
+    /** A mistake in a language file must not stop the action the message belongs to. */
+    private Component parse(String template, TagResolver resolver) {
+        try {
+            return miniMessage.deserialize(MiniText.legacyToTags(template), resolver);
+        } catch (RuntimeException exception) {
+            plugin.getLogger().warning("Message cannot be read as MiniMessage: " + template);
+            return Component.text(template);
+        }
+    }
+
+    /** Like prefixed, for values that come from the language file and carry their own colours. */
+    public Component prefixedParsed(String key, String... replacements) {
+        return getPrefix().append(parse(getRaw(key, replacements), TagResolver.empty()));
     }
 
     private FileConfiguration loadBundledLanguage(String language) {

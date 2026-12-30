@@ -1,0 +1,38 @@
+# NexAuctionHouse - Bid Placement GUI Configuration
+
+title: "Teklif Ver"
+size: 27
+
+buttons:
+  bid:
+    slot: 11
+    material: GOLD_INGOT
+    name: "<gold>Teklif Ver"
+    lore:
+      - ""
+      - "<gray>Eşya: <white>{item}"
+      - "<gray>Satıcı: <white>{seller}"
+      - "<gray>Son teklif: <yellow>{current_bid}"
+      - "<gray>Teklif veren: <white>{bidder}"
+      - ""
+      - "<gray>En düşük teklif: <green>{min_bid}"
+      - ""
+      - "<yellow>Teklifini yazmak için tıkla!"
+
+  cancel:
+    slot: 15
+    material: RED_STAINED_GLASS_PANE
+    name: "<red>Vazgeç"
+    lore:
+      - ""
+      - "<gray>Menüye dön."
+
+  # The item being bid on will be displayed here
+  display-item:
+    slot: 13
+
+filler:
+  enabled: true
+  use-theme: true
+  material: GRAY_STAINED_GLASS_PANE
+  name: " "

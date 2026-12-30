@@ -14,9 +14,11 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 public class PlayerListener implements Listener {
 
@@ -135,12 +137,10 @@ public class PlayerListener implements Listener {
                         return;
                     }
 
-                    Map<String, Double> depositedByCurrency = new HashMap<>();
                     List<PendingRevenue> depositedRevenues = new ArrayList<>();
                     for (Map.Entry<String, List<PendingRevenue>> entry : revenuesByCurrency.entrySet()) {
                         double total = entry.getValue().stream().mapToDouble(PendingRevenue::getAmount).sum();
                         if (plugin.getEconomyManager().deposit(player, total, entry.getKey())) {
-                            depositedByCurrency.put(entry.getKey(), total);
                             depositedRevenues.addAll(entry.getValue());
                         }
                     }
@@ -157,23 +157,13 @@ public class PlayerListener implements Listener {
 
                     // Send notifications
                     if (canReceiveLogin && !depositedRevenues.isEmpty()) {
-                        if (depositedRevenues.size() == 1) {
-                            PendingRevenue revenue = depositedRevenues.get(0);
-                            player.sendMessage(plugin.getLangManager().prefixed("auction.offline-revenue-single",
-                                    "{item}", revenue.getItemName(),
-                                    "{buyer}", revenue.getBuyerName(),
-                                    "{amount}", plugin.getEconomyManager().format(revenue.getAmount(), revenue.getCurrency())));
-                        } else {
-                            // Multiple sales - send summary
-                            StringBuilder details = new StringBuilder();
-                            for (Map.Entry<String, Double> entry : depositedByCurrency.entrySet()) {
-                                if (!details.isEmpty()) details.append(", ");
-                                details.append(plugin.getEconomyManager().format(entry.getValue(), entry.getKey()));
-                            }
-                            player.sendMessage(plugin.getLangManager().prefixed("auction.offline-revenue-summary",
-                                    "{count}", String.valueOf(depositedRevenues.size()),
-                                    "{total}", details.toString()));
-                        }
+                        List<PendingRevenue> refunds = depositedRevenues.stream()
+                                .filter(revenue -> revenue.getBuyerName() != null
+                                        && revenue.getBuyerName().endsWith("REFUND")).toList();
+                        List<PendingRevenue> sales = depositedRevenues.stream()
+                                .filter(revenue -> !refunds.contains(revenue)).toList();
+                        announceRevenue(player, sales, "auction.offline-revenue-single", "auction.offline-revenue-summary");
+                        announceRevenue(player, refunds, "bid.refund", "auction.offline-refund-summary");
                         if (hasSounds) {
                             plugin.getNotificationManager().playSaleSound(player);
                         }
@@ -192,6 +182,27 @@ public class PlayerListener implements Listener {
                 });
             }
         }, 40L); // 2 second delay after join
+    }
+
+    /** One message for a single payment, one summary for several. */
+    private void announceRevenue(Player player, List<PendingRevenue> payments, String singleKey, String summaryKey) {
+        if (payments.isEmpty()) return;
+        if (payments.size() == 1) {
+            PendingRevenue payment = payments.getFirst();
+            player.sendMessage(plugin.getLangManager().prefixed(singleKey,
+                    "{item}", payment.getItemName(),
+                    "{buyer}", payment.getBuyerName(),
+                    "{amount}", plugin.getEconomyManager().format(payment.getAmount(), payment.getCurrency())));
+            return;
+        }
+
+        Map<String, Double> totals = new LinkedHashMap<>();
+        payments.forEach(payment -> totals.merge(payment.getCurrency(), payment.getAmount(), Double::sum));
+        String total = totals.entrySet().stream()
+                .map(entry -> plugin.getEconomyManager().format(entry.getValue(), entry.getKey()))
+                .collect(Collectors.joining(", "));
+        player.sendMessage(plugin.getLangManager().prefixed(summaryKey,
+                "{count}", String.valueOf(payments.size()), "{total}", total));
     }
 
     @EventHandler

@@ -4,7 +4,7 @@ main: net.nexuby.nexauctionhouse.NexAuctionHouse
 api-version: '1.21'
 prefix: NexAuction
 authors: [ Rynix ]
-description: Modern ve güvenli Auction House eklentisi
+description: Modern, secure and fully configurable auction house
 softdepend:
   - Vault
   - PlaceholderAPI
@@ -32,35 +32,35 @@ softdepend:
 
 commands:
   ah:
-    description: Ana auction house komutu
-    usage: /<command> [sell|expired|admin|reload]
+    description: Opens the auction house
+    usage: /<command> help
     aliases: [ auctionhouse, nexah ]
 
 permissions:
   nexauctions.use:
-    description: Auction House menusunu acma yetkisi
+    description: Open the auction house
     default: true
   nexauctions.sell:
-    description: Esya satisa koyma yetkisi
+    description: List items for sale
     default: true
   nexauctions.bundle:
-    description: Bundle satisi olusturma yetkisi
+    description: Create bundle listings
     default: true
   nexauctions.autorelist:
-    description: Otomatik yeniden listeleme yetkisi
+    description: Relist expired listings automatically
     default: true
   nexauctions.admin:
-    description: Yonetim paneli yetkisi
+    description: Use the admin commands and menus
     default: op
   nexauctions.reload:
-    description: Konfigurasyonu yenileme yetkisi
+    description: Reload the configuration
     default: op
   nexauctions.bypass.blacklist:
-    description: Kara liste kontrolunu atlama yetkisi
+    description: List items that are blocked by the blacklist
     default: op
   nexauctions.bypass.world:
-    description: Devre disi birakilan dunyalarda Auction House kullanma yetkisi
+    description: Use the auction house in disabled worlds
     default: op
   nexauctions.bypass.tax:
-    description: Vergiyi atlama yetkisi
+    description: Pay no sale tax
     default: false

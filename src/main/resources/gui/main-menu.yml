@@ -1,6 +1,6 @@
 # NexAuctionHouse - Main Menu GUI Configuration
 
-title: "<dark_gray>Auction House"
+title: "Auction House"
 size: 54
 
 # Slot layout for auction items (where listed items will be displayed)
@@ -28,20 +28,29 @@ item-slots:
   - 34
 
 # Navigation and utility buttons
+#
+# Every button of every menu can also have:
+#   amount: 5                       stack size shown on the icon
+#   glow: true                      enchantment glint
+#   custom-model-data: 1001         a number, or a list of texts for 1.21.4+ item models
+#   item-model: "myserver:search"   item model of a resource pack (1.21.4+)
+#   flags: [HIDE_ATTRIBUTES]        hides parts of the tooltip
+#   theme-button: confirm           takes the icon from the player's theme
+# To remove a button, delete its section.
 buttons:
   previous-page:
     slot: 48
     material: ARROW
     name: "<yellow>Previous Page"
     lore:
-      - "<gray>Click to go back."
+      - "<gray>Page {page}/{pages}"
 
   next-page:
     slot: 50
     material: ARROW
     name: "<yellow>Next Page"
     lore:
-      - "<gray>Click to go forward."
+      - "<gray>Page {page}/{pages}"
 
   categories:
     slot: 45
@@ -81,7 +90,8 @@ buttons:
     lore:
       - "<gray>Change the display order."
       - ""
-      - "<yellow>Click <gray>to cycle sort mode."
+      - "<yellow>Click <gray>for the next order,"
+      - "<yellow>right-click <gray>for the previous."
 
   favorites:
     slot: 38
@@ -154,6 +164,9 @@ filler:
     - 44
     - 47
 
+# Placeholders: {id} {item} {amount} {seller} {price} {current_bid} {bidder} {type} {time}
+# {tax} {receive} {avg_price} {avg_window} {relist} {count}
+# A line is left out when its placeholder has no value, e.g. {relist} without auto-relist.
 # Auction item lore template (appended to item's original lore)
 auction-item-lore:
   - ""

@@ -76,14 +76,14 @@ class CommandAndGuiIntegrationTest extends MockPluginTestSupport {
     }
 
     @Test
-    void validSellCommandMovesItemIntoConfirmationMenu() {
+    void validSellCommandShowsConfirmationAndLeavesTheItemInHand() {
         PlayerMock player = server.addPlayer("Seller");
         player.addAttachment(plugin, "nexauctions.sell", true);
         player.getInventory().setItemInMainHand(new ItemStack(Material.DIAMOND_SWORD));
 
         assertTrue(server.dispatchCommand(player, "ah sell 250 money"));
 
-        assertEquals(Material.AIR, player.getInventory().getItemInMainHand().getType());
+        assertEquals(Material.DIAMOND_SWORD, player.getInventory().getItemInMainHand().getType());
         assertEquals(27, player.getOpenInventory().getTopInventory().getSize());
         assertEquals(Material.DIAMOND_SWORD, player.getOpenInventory().getTopInventory().getItem(13).getType());
         String confirmLore = player.getOpenInventory().getTopInventory().getItem(11).lore().stream()

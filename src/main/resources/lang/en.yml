@@ -16,18 +16,23 @@ auction:
   sold: "<green>Your <yellow>{item} <green>has been sold for <yellow>{price}<green>! (Tax: <red>{tax}<green>)"
   cancelled: "<yellow>Your auction has been cancelled. Item returned."
   expired: "<red>Your auction for <yellow>{item} <red>has expired."
-  collected: "<green>You collected <yellow>{amount} <green>expired items."
+  collected: "<green>You collected <yellow>{amount} <green>item(s)."
   price-updated: "<green>Auction price updated to <yellow>{price}<green>."
   duration-extended: "<green>Auction extended by <yellow>{hours} hour(s)<green>."
   extend-failed: "<red>Cannot extend further. Maximum duration reached."
   enter-new-price: "<yellow>Enter the new price in chat. <gray>(Min: {min} / Max: {max})"
-  type-cancel: "<gray>Type <yellow>cancel <gray>to go back."
+  type-cancel: "<gray>Type <yellow>{cancel} <gray>to go back."
   price-edit-cancelled: "<yellow>Price edit cancelled."
-  invalid-price: "<red>Invalid price. Please enter a valid number."
+  invalid-price: "<red>Invalid price. Examples: <yellow>1500<red>, <yellow>1,500.50<red>, <yellow>2k"
+  sell-usage: "<red>Usage: <yellow>/ah sell <price> [currency] [--bid] [--autorelist]"
+  price-changed: "<yellow>The seller changed the price to <green>{price}<yellow>. Please confirm again."
+  item-changed: "<red>The item is no longer in your hand, nothing was listed."
+  list-failed: "<red>The item could not be listed. It stays in your inventory."
 
   # Offline queue messages
   offline-revenue-single: "<green>Your <yellow>{item} <green>was sold to <yellow>{buyer}<green>! Revenue: <yellow>{amount}"
   offline-revenue-summary: "<green>You earned revenue from <yellow>{count} <green>sales while offline! Total: <yellow>{total}"
+  offline-refund-summary: "<green><yellow>{count} <green>of your bids were refunded while you were offline. Total: <yellow>{total}"
   offline-items-waiting: "<yellow>You have <green>{amount} <yellow>item(s) waiting to be collected. Use <green>/ah expired<yellow>."
   rescued-items: "<green>{amount} item(s) were recovered from a previous session and returned to your inventory."
   rescued-items-stored: "<yellow>{amount} rescued item(s) couldn't fit in your inventory. Use <green>/ah expired <yellow>to collect them."
@@ -43,9 +48,48 @@ auction:
   auction-not-found: "<red>This auction no longer exists."
   inventory-full: "<red>Your inventory is full!"
   invalid-currency: "<red>Invalid currency! Available: <yellow>{currencies}"
-  listing-cancelled: "<yellow>Listing cancelled. Item returned to your hand."
+  listing-cancelled: "<yellow>Listing cancelled. The item stays in your inventory."
   broadcast: "<green>{seller} <gray>listed <yellow>{item} <gray>for <green>{price}<gray>!"
   broadcast-bid: "<green>{seller} <gray>started an auction for <yellow>{item} <gray>starting at <green>{price}<gray>!"
+
+# Questions a player answers in chat
+input:
+  # The word that cancels. "cancel" always works too.
+  cancel-word: "cancel"
+  timed-out: "<gray>Your answer took too long, the question was closed."
+
+# Words used in the menus
+listing:
+  type-bin: "Buy Now"
+  type-bid: "Auction"
+  # Added below the listing's lore. Leave empty to hide the line.
+  auto-relist: "<gray>Auto-Relist: <white>{relist}"
+  bundle: "<gold>Bundle: <white>{count} items"
+
+# Why an item is waiting in /ah expired ({reason})
+expired-reason:
+  expired: "Not sold in time"
+  cancelled: "Listing cancelled"
+  purchased: "Purchased, inventory was full"
+  auction-won: "Won in an auction"
+  rescued: "Recovered after a disconnect"
+  migrated: "Moved from the previous plugin"
+
+# /ah help
+help:
+  header: "<gold>Auction House Commands"
+  open: "<yellow>/ah <gray>- Open the auction house"
+  sell: "<yellow>/ah sell <price> [currency] <gray>- Sell the item in your hand <dark_gray>(--bid, --autorelist)"
+  sell-all: "<yellow>/ah sell-all <price> [currency] <gray>- List several items at once"
+  bundle: "<yellow>/ah bundle <price> [currency] <gray>- Sell several items as one"
+  search: "<yellow>/ah search <text> <gray>- Search for an item or a seller"
+  expired: "<yellow>/ah expired <gray>- Collect returned items"
+  favorites: "<yellow>/ah favorites <gray>- Listings you marked"
+  history: "<yellow>/ah history <gray>- Your sales and purchases"
+  notifications: "<yellow>/ah notifications <gray>- Choose your notifications"
+  theme: "<yellow>/ah theme <gray>- Choose the look of the menus"
+  admin: "<yellow>/ah admin <gray>- Manage the auction house"
+  reload: "<yellow>/ah reload <gray>- Reload the configuration"
 
 # Admin messages
 admin:
@@ -66,6 +110,9 @@ admin:
   help-clear-player: "<yellow>/ah admin clear --player=<name> <gray>- Clear player's auctions"
   help-stats: "<yellow>/ah admin stats <gray>- View auction stats"
   help-blacklist: "<yellow>/ah admin blacklist <gray>- Manage blacklist settings"
+  help-migrate: "<yellow>/ah admin migrate <plugin> <gray>- Import data from another plugin"
+  # Shown in the title of the admin menu when no player is searched
+  all-players: "All players"
 
 # Blacklist messages
 blacklist:
@@ -73,10 +120,22 @@ blacklist:
   material-price-too-low: "<red>Minimum price for <yellow>{material}<red> is <yellow>{min}<red>."
   material-price-too-high: "<red>Maximum price for <yellow>{material}<red> is <yellow>{max}<red>."
   mode-changed: "<green>Blacklist mode changed to <yellow>{mode}<green>."
-  enter-value: "<yellow>Enter the {type} to add. <gray>Type 'cancel' to go back."
+  enter-value: "<yellow>Type the {type} to add in chat."
+  type-materials: "material (e.g. DIAMOND_SWORD)"
+  type-enchantments: "enchantment (e.g. MENDING)"
+  type-lore-keywords: "lore word (e.g. Soulbound)"
+  type-nbt-tags: "item tag (e.g. myplugin:soulbound)"
+  type-custom-items: "custom item ID (e.g. itemsadder:ruby_sword)"
+  type-disabled-worlds: "world name (e.g. world_pvp)"
+  type-whitelist-materials: "material (e.g. DIAMOND_SWORD)"
+  mode-blacklist: "<red>Blacklist"
+  mode-whitelist: "<white>Whitelist"
+  invalid-value: "<yellow>{value} <red>does not exist or is written wrongly."
+  none: "<dark_gray>None"
+  more: "<dark_gray>... and {count} more"
   action-cancelled: "<yellow>Action cancelled."
-  added: "<green>Added <yellow>{value}<green> to the blacklist."
-  removed: "<red>Removed <yellow>{value}<red> from the blacklist."
+  added: "<green>Added <yellow>{value}<green>."
+  removed: "<red>Removed <yellow>{value}<red>."
   already-exists: "<yellow>{value}<yellow> is already in the list."
   list-empty: "<red>The list is already empty."
 
@@ -88,6 +147,9 @@ search:
   no-results: "<yellow>No items found matching <green>{query}<yellow>."
   active-query: "<green>Searching: <white>{query}"
   click-to-clear: "<yellow>Click to clear search."
+  # The lines added to the sort button
+  sort-selected: "<green>▶ {option}"
+  sort-option: "<gray>  {option}"
   sort-newest: "Newest First"
   sort-oldest: "Oldest First"
   sort-price-asc: "Price: Low to High"
@@ -127,10 +189,15 @@ favorites:
 history:
   empty: "<yellow>No transaction history found."
   player-not-found: "<red>Player not found or has never played on this server."
+  unknown-player: "Unknown"
 
 # Preview messages
 preview:
   right-click-hint: "<gray>Right-click to preview item details."
+  slot-helmet: "Helmet"
+  slot-chestplate: "Chestplate"
+  slot-leggings: "Leggings"
+  slot-boots: "Boots"
 
 # Notification settings messages
 notifications:
@@ -215,6 +282,7 @@ bundle:
 
 # Time format
 time:
+  days: "{value}d"
   hours: "{value}h"
   minutes: "{value}m"
   seconds: "{value}s"

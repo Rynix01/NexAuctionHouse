@@ -11,6 +11,7 @@ import java.sql.SQLException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
+import java.util.Locale;
 
 public class DatabaseManager {
 
@@ -27,7 +28,7 @@ public class DatabaseManager {
 
     public boolean connect() {
         ConfigManager config = plugin.getConfigManager();
-        String type = config.getDatabaseType().toLowerCase();
+        String type = config.getDatabaseType().toLowerCase(Locale.ROOT);
 
         try {
             if (type.equals("mongodb")) {
@@ -220,6 +221,8 @@ public class DatabaseManager {
         migrateColumn("is_bundle", "BOOLEAN NOT NULL DEFAULT 0");
         migrateColumn("bundle_data", "LONGTEXT DEFAULT NULL");
         migrateTableColumn("transaction_logs", "material_name", "VARCHAR(64) NOT NULL DEFAULT ''");
+        migrateTableColumn("transaction_logs", "currency", "VARCHAR(32) NOT NULL DEFAULT ''");
+        migrateTableColumn("transaction_logs", "amount", "INT NOT NULL DEFAULT 1");
         migrateTableColumn("pending_revenue", "claim_token", "VARCHAR(64) DEFAULT NULL");
         migrateTableColumn("pending_revenue", "claimed_at", "BIGINT NOT NULL DEFAULT 0");
         migrateTableColumn("rescued_items", "claim_token", "VARCHAR(64) DEFAULT NULL");

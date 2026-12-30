@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.logging.Level;
+import java.util.Locale;
 
 /**
  * Central registry for all custom item plugin hooks.
@@ -92,7 +93,7 @@ public class ItemHookManager {
             try {
                 String id = hook.getCustomItemId(item);
                 if (id != null) {
-                    return hook.getPluginName().toLowerCase() + ":" + id;
+                    return hook.getPluginName().toLowerCase(Locale.ROOT) + ":" + id;
                 }
             } catch (Exception ignored) {
             }

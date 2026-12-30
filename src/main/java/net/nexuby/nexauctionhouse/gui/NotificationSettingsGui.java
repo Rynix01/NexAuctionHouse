@@ -43,8 +43,7 @@ public class NotificationSettingsGui extends AbstractGui {
             return;
         }
 
-        inventory = Bukkit.createInventory(this, cfg.getInt("size", 54),
-                text(cfg.getString("title", "<dark_gray>Notification Settings")));
+        inventory = createInventory(cfg, "notifications", 54);
 
         NotificationSettings settings = plugin.getNotificationManager().getSettings(viewer.getUniqueId());
         ConfigurationSection buttons = cfg.getConfigurationSection("buttons");
@@ -61,72 +60,22 @@ public class NotificationSettingsGui extends AbstractGui {
         favoriteSlot = placeToggle(buttons, "favorite", settings.isFavoriteNotifications());
         allSlot = placeToggle(buttons, "all", settings.areAllEnabled());
 
-        ConfigurationSection theme = buttons.getConfigurationSection("theme");
-        if (theme != null) {
-            themeSlot = theme.getInt("slot", -1);
-            String currentTheme = plugin.getThemeManager() != null
-                    ? plugin.getThemeManager().getThemeName(
-                    plugin.getThemeManager().getPlayerTheme(viewer.getUniqueId()))
-                    : "Default";
-            place(themeSlot, createConfiguredItem(theme, theme.getString("material", "PAINTING"),
-                    "{theme}", currentTheme));
-        }
-
+        themeSlot = placeButton(buttons, "theme", "{theme}", plugin.getThemeManager().getThemeName(
+                plugin.getThemeManager().getPlayerTheme(viewer.getUniqueId())));
         backSlot = placeButton(buttons, "back");
         applyFiller(cfg);
-    }
-
-    private int placeButton(ConfigurationSection buttons, String key) {
-        ConfigurationSection section = buttons.getConfigurationSection(key);
-        if (section == null) return -1;
-        int slot = section.getInt("slot", -1);
-        place(slot, createConfiguredItem(section, section.getString("material", "STONE")));
-        return slot;
     }
 
     private int placeToggle(ConfigurationSection buttons, String key, boolean enabled) {
         ConfigurationSection section = buttons.getConfigurationSection(key);
         if (section == null) return -1;
         int slot = section.getInt("slot", -1);
-        String material = section.getString(enabled ? "enabled-material" : "disabled-material",
-                enabled ? section.getString("material", "LIME_DYE") : "GRAY_DYE");
-        String status = plugin.getLangManager().getRaw(
-                enabled ? "notifications.enabled" : "notifications.disabled");
-        place(slot, createConfiguredItem(section, material, "{status}", status));
+        ItemStack item = createButton(section, "{status}", plugin.getLangManager().getRaw(
+                enabled ? "notifications.enabled" : "notifications.disabled"));
+        String material = section.getString(enabled ? "enabled-material" : "disabled-material");
+        if (material != null) item = item.withType(material(material, item.getType()));
+        place(slot, item);
         return slot;
-    }
-
-    private ItemStack createConfiguredItem(ConfigurationSection section, String materialName,
-                                           String... replacements) {
-        Material material = Material.matchMaterial(materialName);
-        if (material == null) material = Material.STONE;
-        ItemStack item = new ItemStack(material);
-        ItemMeta meta = item.getItemMeta();
-
-        if (section.contains("name")) {
-            meta.displayName(text(replace(section.getString("name", " "), replacements)));
-        }
-        if (section.contains("lore")) {
-            List<Component> lore = new ArrayList<>();
-            for (String line : section.getStringList("lore")) {
-                lore.add(text(replace(line, replacements)));
-            }
-            meta.lore(lore);
-        }
-        item.setItemMeta(meta);
-        return item;
-    }
-
-    private static String replace(String value, String... replacements) {
-        String result = value;
-        for (int i = 0; i + 1 < replacements.length; i += 2) {
-            result = result.replace(replacements[i], replacements[i + 1]);
-        }
-        return result;
-    }
-
-    private void place(int slot, ItemStack item) {
-        if (slot >= 0 && slot < inventory.getSize()) inventory.setItem(slot, item);
     }
 
     @Override
@@ -155,12 +104,11 @@ public class NotificationSettingsGui extends AbstractGui {
                         0.5f, enabled ? 1.2f : 0.8f);
             }
 
-            viewer.sendMessage(plugin.getLangManager().prefixed("notifications.toggled",
+            viewer.sendMessage(plugin.getLangManager().prefixedParsed("notifications.toggled",
                     "{setting}", plugin.getLangManager().getRaw("notifications." + toggleKey),
                     "{status}", plugin.getLangManager().getRaw(
                             enabled ? "notifications.enabled" : "notifications.disabled")));
-            build();
-            viewer.openInventory(inventory);
+            open();
             return;
         }
 

@@ -1,6 +1,6 @@
 # NexAuctionHouse - Purchase Confirmation GUI Configuration
 
-title: "<dark_gray>Confirm Purchase"
+title: "Confirm Purchase"
 size: 27
 
 buttons:

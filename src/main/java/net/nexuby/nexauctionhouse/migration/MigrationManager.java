@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.Locale;
 
 /**
  * Manages migration operations from other auction house plugins.
@@ -38,7 +39,7 @@ public class MigrationManager {
     }
 
     private void register(AbstractMigrator migrator) {
-        migrators.put(migrator.getSourceName().toLowerCase(), migrator);
+        migrators.put(migrator.getSourceName().toLowerCase(Locale.ROOT), migrator);
     }
 
     /**
@@ -61,7 +62,7 @@ public class MigrationManager {
      * Finds a migrator by plugin name (case-insensitive).
      */
     public AbstractMigrator getMigrator(String pluginName) {
-        return migrators.get(pluginName.toLowerCase());
+        return migrators.get(pluginName.toLowerCase(Locale.ROOT));
     }
 
     public boolean isMigrationInProgress() {
@@ -81,7 +82,7 @@ public class MigrationManager {
         }
 
         try {
-            String ledgerKey = "sources." + migrator.getSourceName().toLowerCase();
+            String ledgerKey = "sources." + migrator.getSourceName().toLowerCase(Locale.ROOT);
             if (ledger.contains(ledgerKey + ".status")) {
                 plugin.getLogger().warning("[Migration] Refusing to run " + migrator.getSourceName()
                         + " again. Review migration-ledger.yml before retrying an attempted migration.");

@@ -1,7 +1,7 @@
 package net.nexuby.nexauctionhouse.gui;
 
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
-import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
@@ -17,8 +17,8 @@ import java.util.List;
 public abstract class PaginatedGui extends AbstractGui {
 
     protected int currentPage = 0;
-    protected List<ItemStack> pageItems;
-    protected List<Integer> itemSlots;
+    protected List<ItemStack> pageItems = List.of();
+    protected List<Integer> itemSlots = List.of();
 
     // Button slots read from config
     protected int prevPageSlot = -1;
@@ -45,86 +45,68 @@ public abstract class PaginatedGui extends AbstractGui {
     protected abstract void onItemClick(InventoryClickEvent event, int itemIndex);
 
     /**
-     * Subclasses can add extra buttons beyond pagination controls.
+     * Subclasses place their extra buttons here. The section is null when the file has none.
      */
-    protected void addExtraButtons(FileConfiguration cfg) {
+    protected void addExtraButtons(ConfigurationSection buttons) {
         // Default: no extra buttons
+    }
+
+    /** Placeholders for the menu title. */
+    protected String[] titlePlaceholders() {
+        return new String[0];
     }
 
     @Override
     protected void build() {
-        FileConfiguration cfg = plugin.getGuiConfig().getGui(getGuiConfigName());
-        if (cfg == null) {
-            plugin.getLogger().warning("GUI config '" + getGuiConfigName() + "' not found!");
-            return;
+        FileConfiguration cfg = guiConfig(getGuiConfigName());
+        if (cfg == null) return;
+
+        inventory = createInventory(cfg, getGuiConfigName(), 54, titlePlaceholders());
+        populate(cfg);
+    }
+
+    /**
+     * Refreshes the GUI contents without closing and reopening.
+     */
+    public void refresh() {
+        FileConfiguration cfg = guiConfig(getGuiConfigName());
+        if (cfg == null || inventory == null) return;
+        inventory.clear();
+        populate(cfg);
+    }
+
+    private void populate(FileConfiguration cfg) {
+        itemSlots = cfg.getIntegerList("item-slots").stream()
+                .filter(slot -> slot >= 0 && slot < inventory.getSize()).distinct().toList();
+        if (itemSlots.isEmpty()) {
+            report("gui/" + getGuiConfigName() + ".yml has no usable item-slots, the menu stays empty.");
         }
 
-        String title = cfg.getString("title", getGuiConfigName());
-        int size = cfg.getInt("size", 54);
-
-        inventory = Bukkit.createInventory(this,
-                size,
-                net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize(title)
-                        .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
-
-        // Load item slots from config
-        itemSlots = cfg.getIntegerList("item-slots");
-
-        // Load navigation button positions
-        ConfigurationSection buttons = cfg.getConfigurationSection("buttons");
-        if (buttons != null) {
-            if (buttons.contains("previous-page.slot")) {
-                prevPageSlot = buttons.getInt("previous-page.slot");
-            }
-            if (buttons.contains("next-page.slot")) {
-                nextPageSlot = buttons.getInt("next-page.slot");
-            }
-        }
-
-        // Get items for display
         pageItems = getDisplayItems();
+        // The list may have become shorter since the player opened this page.
+        currentPage = Math.max(0, Math.min(currentPage, getMaxPage()));
 
-        // Populate the current page
-        populatePage(cfg);
+        int startIndex = currentPage * itemSlots.size();
+        for (int i = 0; i < itemSlots.size() && startIndex + i < pageItems.size(); i++) {
+            place(itemSlots.get(i), pageItems.get(startIndex + i));
+        }
 
-        // Apply filler
+        ConfigurationSection buttons = cfg.getConfigurationSection("buttons");
+        prevPageSlot = placeNavigation(buttons, "previous-page", currentPage > 0);
+        nextPageSlot = placeNavigation(buttons, "next-page", currentPage < getMaxPage());
+        addExtraButtons(buttons);
         applyFiller(cfg);
     }
 
-    private void populatePage(FileConfiguration cfg) {
-        int startIndex = currentPage * itemSlots.size();
-        int endIndex = Math.min(startIndex + itemSlots.size(), pageItems.size());
-
-        // Place items in their slots
-        for (int i = 0; i < itemSlots.size(); i++) {
-            int dataIndex = startIndex + i;
-            if (dataIndex < endIndex) {
-                inventory.setItem(itemSlots.get(i), pageItems.get(dataIndex));
-            }
+    /** A page button, or its placeholder when there is no page in that direction. */
+    private int placeNavigation(ConfigurationSection buttons, String key, boolean available) {
+        if (available) {
+            return placeButton(buttons, key,
+                    "{page}", String.valueOf(currentPage + 1), "{pages}", String.valueOf(getMaxPage() + 1));
         }
-
-        // Navigation buttons
-        ConfigurationSection buttons = cfg.getConfigurationSection("buttons");
-        if (buttons != null) {
-            // Previous page button - only show if not on first page
-            if (prevPageSlot >= 0 && currentPage > 0) {
-                inventory.setItem(prevPageSlot, createButton(buttons.getConfigurationSection("previous-page")));
-            } else if (prevPageSlot >= 0) {
-                inventory.setItem(prevPageSlot, createNavigationPlaceholder(
-                        buttons.getConfigurationSection("previous-page")));
-            }
-
-            // Next page button - only show if there are more pages
-            if (nextPageSlot >= 0 && endIndex < pageItems.size()) {
-                inventory.setItem(nextPageSlot, createButton(buttons.getConfigurationSection("next-page")));
-            } else if (nextPageSlot >= 0) {
-                inventory.setItem(nextPageSlot, createNavigationPlaceholder(
-                        buttons.getConfigurationSection("next-page")));
-            }
-        }
-
-        // Let subclasses add their own buttons
-        addExtraButtons(cfg);
+        ConfigurationSection section = buttons == null ? null : buttons.getConfigurationSection(key);
+        if (section != null) place(section.getInt("slot", -1), createNavigationPlaceholder(section));
+        return -1;
     }
 
     @Override
@@ -142,16 +124,12 @@ public abstract class PaginatedGui extends AbstractGui {
             return;
         }
 
-        // Navigation: previous page
-        if (slot == prevPageSlot && currentPage > 0) {
+        if (slot == prevPageSlot) {
             currentPage--;
             refresh();
             return;
         }
-
-        // Navigation: next page
-        int maxPage = getMaxPage();
-        if (slot == nextPageSlot && currentPage < maxPage) {
+        if (slot == nextPageSlot) {
             currentPage++;
             refresh();
             return;
@@ -163,8 +141,8 @@ public abstract class PaginatedGui extends AbstractGui {
             int itemIndex = (currentPage * itemSlots.size()) + slotIndex;
             if (itemIndex < pageItems.size()) {
                 onItemClick(event, itemIndex);
+                return;
             }
-            return;
         }
 
         // Pass to subclass for handling extra buttons
@@ -178,20 +156,6 @@ public abstract class PaginatedGui extends AbstractGui {
         // Default: nothing
     }
 
-    /**
-     * Refreshes the GUI contents without closing and reopening.
-     */
-    public void refresh() {
-        inventory.clear();
-        pageItems = getDisplayItems();
-
-        FileConfiguration cfg = plugin.getGuiConfig().getGui(getGuiConfigName());
-        if (cfg != null) {
-            populatePage(cfg);
-            applyFiller(cfg);
-        }
-    }
-
     protected int getMaxPage() {
         if (pageItems.isEmpty() || itemSlots.isEmpty()) return 0;
         return (pageItems.size() - 1) / itemSlots.size();
@@ -202,19 +166,15 @@ public abstract class PaginatedGui extends AbstractGui {
     }
 
     private ItemStack createNavigationPlaceholder(ConfigurationSection section) {
-        if (section != null) {
-            String configured = section.getString("empty-material", "THEME");
-            if (!configured.equalsIgnoreCase("THEME")) {
-                org.bukkit.Material material = org.bukkit.Material.matchMaterial(configured);
-                if (material != null) {
-                    ItemStack placeholder = new ItemStack(material);
-                    var meta = placeholder.getItemMeta();
-                    meta.displayName(text(section.getString("empty-name", " ")));
-                    placeholder.setItemMeta(meta);
-                    return placeholder;
-                }
-            }
+        String configured = section.getString("empty-material", "THEME");
+        if (configured.equalsIgnoreCase("THEME")) return createThemedFiller();
+
+        ItemStack placeholder = new ItemStack(material(configured, Material.BLACK_STAINED_GLASS_PANE));
+        var meta = placeholder.getItemMeta();
+        if (meta != null) {
+            meta.displayName(text(section.getString("empty-name", " ")));
+            placeholder.setItemMeta(meta);
         }
-        return createThemedFiller();
+        return placeholder;
     }
 }

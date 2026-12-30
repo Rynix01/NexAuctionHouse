@@ -1,239 +1,154 @@
 package net.nexuby.nexauctionhouse.gui;
 
-import net.kyori.adventure.text.Component;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.manager.AuctionManager;
-import org.bukkit.Bukkit;
-import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.IntStream;
 
 /**
- * GUI that lets a player select items from their inventory for bulk listing.
- * Top 4 rows (36 slots) mirror the player's inventory.
- * Bottom row has confirm and cancel buttons.
- * Players click items to toggle selection, then confirm to list all selected items.
+ * Lets a player pick several items from their inventory and list each of them at one price.
+ * Laid out by gui/bulk-sell.yml.
  */
 public class BulkSellGui extends AbstractGui {
 
-    private static final int GUI_SIZE = 54;
-    private static final int PLAYER_SLOTS = 36;
-    private static final int CONFIRM_SLOT = 48;
-    private static final int INFO_SLOT = 49;
-    private static final int CANCEL_SLOT = 50;
-
     private final double price;
     private final String currency;
-    private final Set<Integer> selectedSlots = new HashSet<>();
+    private final TreeSet<Integer> selectedSlots = new TreeSet<>();
+    private List<Integer> playerSlots = List.of();
+    private int confirmSlot = -1;
+    private int cancelSlot = -1;
 
     public BulkSellGui(NexAuctionHouse plugin, Player viewer, double price, String currency) {
         super(plugin, viewer);
         this.price = price;
         this.currency = currency;
-        this.inventory = Bukkit.createInventory(this, GUI_SIZE, text("<dark_gray>Bulk Sell"));
+    }
+
+    private String[] placeholders() {
+        return new String[]{
+                "{selected}", String.valueOf(selectedSlots.size()),
+                "{price}", plugin.getEconomyManager().format(price, currency),
+                "{total}", plugin.getEconomyManager().format(price * selectedSlots.size(), currency)
+        };
     }
 
     @Override
     protected void build() {
-        // Fill bottom row with glass
-        ItemStack filler = createThemedFiller();
-        for (int i = 36; i < GUI_SIZE; i++) {
-            inventory.setItem(i, filler);
+        FileConfiguration cfg = guiConfig("bulk-sell");
+        if (cfg == null) return;
+        inventory = createInventory(cfg, "bulk-sell", 54, placeholders());
+        populate(cfg);
+    }
+
+    private void populate(FileConfiguration cfg) {
+        playerSlots = cfg.getIntegerList("player-slots");
+        if (playerSlots.isEmpty()) playerSlots = IntStream.range(0, 36).boxed().toList();
+
+        String[] placeholders = placeholders();
+        ItemStack[] contents = viewer.getInventory().getStorageContents();
+        for (int i = 0; i < contents.length && i < playerSlots.size(); i++) {
+            ItemStack item = contents[i];
+            if (item == null || item.getType().isAir()) continue;
+            String lore = selectedSlots.contains(i) ? "item-lore.selected" : "item-lore.available";
+            place(playerSlots.get(i), withLore(item, cfg.getStringList(lore), placeholders));
         }
 
-        // Mirror player's inventory (slots 0-35) into GUI slots 0-35
-        ItemStack[] playerContents = viewer.getInventory().getStorageContents();
-        for (int i = 0; i < PLAYER_SLOTS && i < playerContents.length; i++) {
-            ItemStack item = playerContents[i];
-            if (item != null && item.getType() != Material.AIR) {
-                if (selectedSlots.contains(i)) {
-                    // Show selected state with enchant glow
-                    ItemStack display = item.clone();
-                    ItemMeta meta = display.getItemMeta();
-                    List<Component> lore = meta.hasLore() ? new ArrayList<>(meta.lore()) : new ArrayList<>();
-                    lore.add(text(""));
-                    lore.add(text("<green>✔ Selected for listing"));
-                    lore.add(text("<gray>Price: <yellow>" + plugin.getEconomyManager().format(price, currency)));
-                    lore.add(text("<yellow>Click to deselect."));
-                    meta.lore(lore);
-                    display.setItemMeta(meta);
-                    inventory.setItem(i, display);
-                } else {
-                    ItemStack display = item.clone();
-                    ItemMeta meta = display.getItemMeta();
-                    List<Component> lore = meta.hasLore() ? new ArrayList<>(meta.lore()) : new ArrayList<>();
-                    lore.add(text(""));
-                    lore.add(text("<gray>Click to select for listing."));
-                    meta.lore(lore);
-                    display.setItemMeta(meta);
-                    inventory.setItem(i, display);
-                }
-            }
-        }
-
-        // Confirm button
-        Material confirmMat = plugin.getThemeManager() != null
-                ? plugin.getThemeManager().getButtonMaterial(viewer.getUniqueId(), "confirm") : null;
-        ItemStack confirm = new ItemStack(confirmMat != null ? confirmMat : Material.LIME_STAINED_GLASS_PANE);
-        ItemMeta confirmMeta = confirm.getItemMeta();
-        confirmMeta.displayName(text("<green>Confirm Bulk Sell"));
-        confirmMeta.lore(List.of(
-                text("<gray>Selected: <yellow>" + selectedSlots.size() + " item(s)"),
-                text("<gray>Price each: <yellow>" + plugin.getEconomyManager().format(price, currency)),
-                text(""),
-                text("<yellow>Click to list all selected items.")
-        ));
-        confirm.setItemMeta(confirmMeta);
-        inventory.setItem(CONFIRM_SLOT, confirm);
-
-        // Info item
-        ItemStack info = new ItemStack(Material.PAPER);
-        ItemMeta infoMeta = info.getItemMeta();
-        infoMeta.displayName(text("<gold>Bulk Sell Info"));
-        infoMeta.lore(List.of(
-                text("<gray>Click items above to select them."),
-                text("<gray>Each selected item will be listed"),
-                text("<gray>at the specified price."),
-                text(""),
-                text("<gray>Selected: <yellow>" + selectedSlots.size())
-        ));
-        info.setItemMeta(infoMeta);
-        inventory.setItem(INFO_SLOT, info);
-
-        // Cancel button
-        Material cancelMat = plugin.getThemeManager() != null
-                ? plugin.getThemeManager().getButtonMaterial(viewer.getUniqueId(), "cancel") : null;
-        ItemStack cancel = new ItemStack(cancelMat != null ? cancelMat : Material.RED_STAINED_GLASS_PANE);
-        ItemMeta cancelMeta = cancel.getItemMeta();
-        cancelMeta.displayName(text("<red>Cancel"));
-        cancelMeta.lore(List.of(text("<gray>Return without listing.")));
-        cancel.setItemMeta(cancelMeta);
-        inventory.setItem(CANCEL_SLOT, cancel);
+        ConfigurationSection buttons = cfg.getConfigurationSection("buttons");
+        confirmSlot = placeButton(buttons, "confirm", placeholders);
+        placeButton(buttons, "info", placeholders);
+        cancelSlot = placeButton(buttons, "cancel", placeholders);
+        applyFiller(cfg);
     }
 
     @Override
     public void handleClick(InventoryClickEvent event) {
         event.setCancelled(true);
-
         int slot = event.getRawSlot();
-        if (slot < 0 || slot >= GUI_SIZE) return;
+        if (slot < 0 || slot >= inventory.getSize() || !checkCooldown(viewer)) return;
 
-        if (!checkCooldown(viewer)) return;
-
-        // Item selection area (player inventory mirror)
-        if (slot < PLAYER_SLOTS) {
-            ItemStack[] playerContents = viewer.getInventory().getStorageContents();
-            if (slot < playerContents.length && playerContents[slot] != null
-                    && playerContents[slot].getType() != Material.AIR) {
-                if (selectedSlots.contains(slot)) {
-                    selectedSlots.remove(slot);
-                } else {
-                    selectedSlots.add(slot);
-                }
-                // Rebuild to reflect selection changes
-                inventory.clear();
-                build();
-            }
-            return;
-        }
-
-        if (slot == CONFIRM_SLOT) {
+        if (slot == confirmSlot) {
             confirmBulkSell();
-            return;
+        } else if (slot == cancelSlot) {
+            viewer.closeInventory();
+        } else {
+            toggle(playerSlots.indexOf(slot));
+        }
+    }
+
+    private void toggle(int playerSlot) {
+        ItemStack[] contents = viewer.getInventory().getStorageContents();
+        if (playerSlot < 0 || playerSlot >= contents.length) return;
+        if (contents[playerSlot] == null || contents[playerSlot].getType().isAir()) return;
+
+        if (!selectedSlots.remove(playerSlot)) {
+            if (!viewer.hasPermission("nexauctions.bypass.blacklist")
+                    && plugin.getAuctionManager().isBlacklisted(contents[playerSlot])) {
+                message("auction.blacklisted-item");
+                return;
+            }
+            selectedSlots.add(playerSlot);
         }
 
-        if (slot == CANCEL_SLOT) {
-            viewer.closeInventory();
-        }
+        FileConfiguration cfg = guiConfig("bulk-sell");
+        if (cfg == null) return;
+        inventory.clear();
+        populate(cfg);
     }
 
     private void confirmBulkSell() {
         if (selectedSlots.isEmpty()) {
-            viewer.sendMessage(plugin.getLangManager().prefixed("bulk.no-items-selected"));
+            message("bulk.no-items-selected");
             return;
         }
 
-        AuctionManager auctionManager = plugin.getAuctionManager();
+        AuctionManager manager = plugin.getAuctionManager();
+        int limit = manager.getPlayerListingLimit(viewer);
+        int available = limit - manager.getPlayerActiveListings(viewer.getUniqueId());
+        viewer.closeInventory();
 
-        // Check listing limit
-        int limit = auctionManager.getPlayerListingLimit(viewer);
-        int currentListings = auctionManager.getPlayerActiveListings(viewer.getUniqueId());
-        int available = limit - currentListings;
-
-        if (available <= 0) {
-            viewer.sendMessage(plugin.getLangManager().prefixed("auction.listing-limit-reached",
-                    "{limit}", String.valueOf(limit)));
-            viewer.closeInventory();
-            return;
-        }
-
-        int toList = Math.min(selectedSlots.size(), available);
         int listed = 0;
         int skipped = 0;
-
-        List<Integer> sortedSlots = new ArrayList<>(selectedSlots);
-        sortedSlots.sort(Integer::compareTo);
-
-        for (int playerSlot : sortedSlots) {
-            if (listed >= toList) {
-                skipped += (selectedSlots.size() - listed - skipped);
-                break;
-            }
-
+        int overLimit = 0;
+        for (int playerSlot : selectedSlots) {
             ItemStack item = viewer.getInventory().getItem(playerSlot);
-            if (item == null || item.getType() == Material.AIR) {
-                skipped++;
+            if (item == null || item.getType().isAir()) continue;
+            if (listed >= available) {
+                overLimit++;
                 continue;
             }
 
-            // Blacklist check
-            if (!viewer.hasPermission("nexauctions.bypass.blacklist") && auctionManager.isBlacklisted(item)) {
-                skipped++;
-                continue;
-            }
-
-            // Per-material price limit check
-            double[] materialLimits = auctionManager.getMaterialPriceLimits(item.getType().name());
-            if (materialLimits != null && (price < materialLimits[0] || price > materialLimits[1])) {
+            boolean blocked = !viewer.hasPermission("nexauctions.bypass.blacklist") && manager.isBlacklisted(item);
+            double[] limits = manager.getMaterialPriceLimits(item.getType().name());
+            boolean wrongPrice = limits != null && (price < limits[0] || price > limits[1]);
+            if (blocked || wrongPrice) {
                 skipped++;
                 continue;
             }
 
             ItemStack toSell = item.clone();
             viewer.getInventory().setItem(playerSlot, null);
-
-            int auctionId = auctionManager.listItem(viewer, toSell, price, currency);
-            if (auctionId > 0) {
+            if (manager.listItem(viewer, toSell, price, currency) > 0) {
                 listed++;
             } else {
-                // Failed to list, return item
                 viewer.getInventory().setItem(playerSlot, toSell);
                 skipped++;
             }
         }
 
-        viewer.closeInventory();
-
         if (listed > 0) {
-            viewer.sendMessage(plugin.getLangManager().prefixed("bulk.listed",
-                    "{count}", String.valueOf(listed),
-                    "{price}", plugin.getEconomyManager().format(price, currency)));
+            message("bulk.listed", "{count}", String.valueOf(listed),
+                    "{price}", plugin.getEconomyManager().format(price, currency));
         }
-        if (skipped > 0) {
-            viewer.sendMessage(plugin.getLangManager().prefixed("bulk.skipped",
-                    "{count}", String.valueOf(skipped)));
-        }
-        if (selectedSlots.size() > toList) {
-            viewer.sendMessage(plugin.getLangManager().prefixed("bulk.limit-warning",
-                    "{count}", String.valueOf(selectedSlots.size() - toList),
-                    "{limit}", String.valueOf(limit)));
+        if (skipped > 0) message("bulk.skipped", "{count}", String.valueOf(skipped));
+        if (overLimit > 0) {
+            message("bulk.limit-warning", "{count}", String.valueOf(overLimit), "{limit}", String.valueOf(limit));
         }
     }
 }

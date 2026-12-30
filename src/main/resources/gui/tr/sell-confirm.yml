@@ -1,0 +1,35 @@
+# NexAuctionHouse - Sell Confirmation GUI Configuration
+
+title: "Satışa Koy"
+size: 27
+
+buttons:
+  confirm:
+    slot: 11
+    material: LIME_STAINED_GLASS_PANE
+    name: "<green>Satışa Koy"
+    lore:
+      - ""
+      - "<gray>Fiyat: <green>{price}"
+      - "<gray>Süre: <yellow>{duration}"
+      - "<gray>Vergi: <red>%{tax}"
+      - ""
+      - "<yellow>Satışa koymak için tıkla!"
+
+  cancel:
+    slot: 15
+    material: RED_STAINED_GLASS_PANE
+    name: "<red>Vazgeç"
+    lore:
+      - ""
+      - "<gray>Eşya envanterinde kalır."
+
+  # The item being listed will be displayed here
+  display-item:
+    slot: 13
+
+filler:
+  enabled: true
+  use-theme: true
+  material: GRAY_STAINED_GLASS_PANE
+  name: " "

@@ -1,33 +1,36 @@
 package net.nexuby.nexauctionhouse.gui;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.database.AuctionDAO;
+import net.nexuby.nexauctionhouse.manager.AuctionManager;
 import net.nexuby.nexauctionhouse.model.ExpiredItem;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
+/** Items waiting for the player: expired and cancelled listings, and anything that did not fit. */
 public class ExpiredGui extends PaginatedGui {
 
-    private final MiniMessage mm = MiniMessage.miniMessage();
+    private final Runnable backAction;
     private final List<ExpiredItem> expiredItems = new ArrayList<>();
-
     private int collectAllSlot = -1;
     private int backSlot = -1;
     private int closeSlot = -1;
 
     public ExpiredGui(NexAuctionHouse plugin, Player viewer) {
+        this(plugin, viewer, () -> new MainMenu(plugin, viewer).open());
+    }
+
+    public ExpiredGui(NexAuctionHouse plugin, Player viewer, Runnable backAction) {
         super(plugin, viewer);
+        this.backAction = backAction;
     }
 
     @Override
@@ -38,87 +41,75 @@ public class ExpiredGui extends PaginatedGui {
     @Override
     protected List<ItemStack> getDisplayItems() {
         expiredItems.clear();
+        expiredItems.addAll(plugin.getAuctionManager().getDao().getExpiredItems(viewer.getUniqueId()));
 
-        AuctionDAO dao = plugin.getAuctionManager().getDao();
-        List<ExpiredItem> items = dao.getExpiredItems(viewer.getUniqueId());
-        expiredItems.addAll(items);
-
-        FileConfiguration cfg = plugin.getGuiConfig().getGui(getGuiConfigName());
-        List<String> loreTemplate = cfg != null ? cfg.getStringList("expired-item-lore") : List.of();
-        SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy HH:mm");
+        List<String> template = plugin.getGuiConfig().getGui(getGuiConfigName()).getStringList("expired-item-lore");
+        SimpleDateFormat dateFormat = plugin.getConfigManager().getDateFormat();
 
         List<ItemStack> displayItems = new ArrayList<>();
-
         for (ExpiredItem expired : expiredItems) {
-            ItemStack display = expired.getItemStack().clone();
-            ItemMeta meta = display.getItemMeta();
-
-            List<Component> existingLore = meta.hasLore() ? new ArrayList<>(meta.lore()) : new ArrayList<>();
-
-            for (String line : loreTemplate) {
-                String parsed = line
-                        .replace("{price}", "N/A")
-                        .replace("{date}", dateFormat.format(new Date(expired.getCreatedAt())));
-                existingLore.add(text(parsed));
-            }
-
-            meta.lore(existingLore);
-            display.setItemMeta(meta);
-            displayItems.add(display);
+            displayItems.add(withLore(expired.getItemStack(), template,
+                    "{item}", itemLabel(expired.getItemStack()),
+                    // The price is not kept with these items. The line used to read "N/A"; now it is left out.
+                    "{price}", null,
+                    "{reason}", plugin.getLangManager().getRaw(
+                            "expired-reason." + expired.getReason().toLowerCase(Locale.ROOT).replace('_', '-')),
+                    "{date}", dateFormat.format(new Date(expired.getCreatedAt()))));
         }
-
         return displayItems;
     }
 
     @Override
     protected void onItemClick(InventoryClickEvent event, int itemIndex) {
         if (itemIndex >= expiredItems.size()) return;
-
-        ExpiredItem expired = expiredItems.get(itemIndex);
-        collectItem(expired);
+        if (collect(expiredItems.get(itemIndex)) == Result.NO_SPACE) message("auction.inventory-full");
         refresh();
     }
 
-    private void collectItem(ExpiredItem expired) {
+    private enum Result { COLLECTED, NO_SPACE, GONE }
+
+    private Result collect(ExpiredItem expired) {
+        // Checked first: claiming and storing again gave the item a new date with every click.
+        if (!hasRoomFor(expired.getItemStack())) return Result.NO_SPACE;
+
         AuctionDAO dao = plugin.getAuctionManager().getDao();
-        if (!dao.claimExpiredItem(expired.getId(), viewer.getUniqueId())) {
-            return;
-        }
+        if (!dao.claimExpiredItem(expired.getId(), viewer.getUniqueId())) return Result.GONE;
 
         var leftovers = viewer.getInventory().addItem(expired.getItemStack().clone());
         for (ItemStack leftover : leftovers.values()) {
             dao.insertExpiredItem(viewer.getUniqueId(), viewer.getName(), leftover, expired.getReason());
         }
-        if (!leftovers.isEmpty()) {
-            viewer.sendMessage(plugin.getLangManager().prefixed("auction.inventory-full"));
+        return Result.COLLECTED;
+    }
+
+    private boolean hasRoomFor(ItemStack item) {
+        int room = 0;
+        for (ItemStack content : viewer.getInventory().getStorageContents()) {
+            if (content == null || content.getType().isAir()) return true;
+            if (content.isSimilar(item)) room += content.getMaxStackSize() - content.getAmount();
         }
+        return room >= item.getAmount();
+    }
+
+    private void collectAll() {
+        int collected = 0;
+        boolean noSpace = false;
+        for (ExpiredItem expired : new ArrayList<>(expiredItems)) {
+            switch (collect(expired)) {
+                case COLLECTED -> collected++;
+                case NO_SPACE -> noSpace = true;
+                case GONE -> { }
+            }
+        }
+        if (collected > 0) message("auction.collected", "{amount}", String.valueOf(collected));
+        if (noSpace) message("auction.inventory-full");
     }
 
     @Override
-    protected void addExtraButtons(FileConfiguration cfg) {
-        ConfigurationSection buttons = cfg.getConfigurationSection("buttons");
-        if (buttons == null) return;
-
-        if (buttons.contains("collect-all")) {
-            collectAllSlot = buttons.getInt("collect-all.slot", -1);
-            if (collectAllSlot >= 0) {
-                inventory.setItem(collectAllSlot, createButton(buttons.getConfigurationSection("collect-all")));
-            }
-        }
-
-        if (buttons.contains("back")) {
-            backSlot = buttons.getInt("back.slot", -1);
-            if (backSlot >= 0) {
-                inventory.setItem(backSlot, createButton(buttons.getConfigurationSection("back")));
-            }
-        }
-
-        if (buttons.contains("close")) {
-            closeSlot = buttons.getInt("close.slot", -1);
-            if (closeSlot >= 0) {
-                inventory.setItem(closeSlot, createButton(buttons.getConfigurationSection("close")));
-            }
-        }
+    protected void addExtraButtons(ConfigurationSection buttons) {
+        collectAllSlot = placeButton(buttons, "collect-all", "{count}", String.valueOf(expiredItems.size()));
+        backSlot = placeButton(buttons, "back");
+        closeSlot = placeButton(buttons, "close");
     }
 
     @Override
@@ -127,35 +118,9 @@ public class ExpiredGui extends PaginatedGui {
             collectAll();
             refresh();
         } else if (slot == backSlot) {
-            new MainMenu(plugin, viewer).open();
+            backAction.run();
         } else if (slot == closeSlot) {
             viewer.closeInventory();
-        }
-    }
-
-    private void collectAll() {
-        int collected = 0;
-
-        for (ExpiredItem expired : new ArrayList<>(expiredItems)) {
-            AuctionDAO dao = plugin.getAuctionManager().getDao();
-            if (!dao.claimExpiredItem(expired.getId(), viewer.getUniqueId())) {
-                continue;
-            }
-
-            var leftovers = viewer.getInventory().addItem(expired.getItemStack().clone());
-            for (ItemStack leftover : leftovers.values()) {
-                dao.insertExpiredItem(viewer.getUniqueId(), viewer.getName(), leftover, expired.getReason());
-            }
-            collected++;
-
-            if (!leftovers.isEmpty()) {
-                break;
-            }
-        }
-
-        if (collected > 0) {
-            viewer.sendMessage(plugin.getLangManager().prefixed("auction.collected",
-                    "{amount}", String.valueOf(collected)));
         }
     }
 }

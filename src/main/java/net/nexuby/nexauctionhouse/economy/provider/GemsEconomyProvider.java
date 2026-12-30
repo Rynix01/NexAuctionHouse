@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.economy.provider;
 
+import net.nexuby.nexauctionhouse.util.Numbers;
 import net.nexuby.nexauctionhouse.economy.EconomyProvider;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -130,7 +131,7 @@ public class GemsEconomyProvider implements EconomyProvider {
             Object result = formatMethod.invoke(currencyObj, amount);
             return result.toString();
         } catch (Exception e) {
-            return String.format("%,.2f %s", amount, displayName);
+            return Numbers.format(amount) + " " + displayName;
         }
     }
 }

@@ -29,4 +29,12 @@ public enum SortType {
         SortType[] values = values();
         return values[(ordinal() + 1) % values.length];
     }
+
+    /**
+     * Returns the previous sort type in the cycle.
+     */
+    public SortType previous() {
+        SortType[] values = values();
+        return values[(ordinal() + values.length - 1) % values.length];
+    }
 }

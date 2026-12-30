@@ -1,6 +1,7 @@
 package net.nexuby.nexauctionhouse.listener;
 
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -26,8 +27,37 @@ public class ChatInputListener implements Listener {
     }
 
     /**
+     * Asks the player a question and waits for the answer in chat. The answer is handled on
+     * the main thread and is null when the player cancelled. A question nobody answers ends
+     * by itself; it used to wait forever and swallow the player's next normal message.
+     */
+    public static void ask(NexAuctionHouse plugin, Player player, String questionKey,
+                           Consumer<String> answer, String... replacements) {
+        String cancelWord = plugin.getLangManager().getRaw("input.cancel-word");
+        player.closeInventory();
+        player.sendMessage(plugin.getLangManager().prefixed(questionKey, replacements));
+        player.sendMessage(plugin.getLangManager().prefixed("auction.type-cancel", "{cancel}", cancelWord));
+
+        Consumer<String> pending = input -> Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!player.isOnline()) return;
+            String text = input.trim();
+            boolean cancelled = text.equalsIgnoreCase("cancel") || text.equalsIgnoreCase(cancelWord);
+            answer.accept(cancelled ? null : text);
+        });
+        pendingInputs.put(player.getUniqueId(), pending);
+
+        long timeout = plugin.getConfigManager().getChatInputTimeoutSeconds();
+        if (timeout <= 0) return;
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (pendingInputs.remove(player.getUniqueId(), pending) && player.isOnline()) {
+                player.sendMessage(plugin.getLangManager().prefixed("input.timed-out"));
+            }
+        }, timeout * 20L);
+    }
+
+    /**
      * Registers a callback for the next chat message from a player.
-     * The callback receives the raw message string.
+     * The callback receives the raw message string on the chat thread.
      */
     public static void awaitInput(Player player, Consumer<String> callback) {
         pendingInputs.put(player.getUniqueId(), callback);

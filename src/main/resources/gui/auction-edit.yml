@@ -1,0 +1,103 @@
+# NexAuctionHouse - Manage Listing GUI (opened from My Auctions)
+#
+# Placeholders: {id} {item} {amount} {price} {current_bid} {bidder} {time} {tax} {receive}
+
+title: "Manage: <white>{item}"
+size: 27
+
+# Where the listed item is shown
+item-slot: 4
+
+buttons:
+  edit-price:
+    slot: 11
+    material: NAME_TAG
+    name: "<yellow>Edit Price"
+    lore:
+      - "<gray>Current: <green>{price}"
+      - ""
+      - "<gray>Click to type a new price"
+      - "<gray>in the chat."
+
+  # Shown instead of edit-price for bid auctions
+  edit-price-locked:
+    slot: 11
+    material: NAME_TAG
+    name: "<red>Edit Price"
+    lore:
+      - "<red>Cannot edit the starting price"
+      - "<red>of a bid auction."
+
+  cancel:
+    slot: 16
+    # The icon follows the player's theme (buttons.cancel in themes/). Remove this line to
+    # always use the material below.
+    theme-button: cancel
+    material: RED_STAINED_GLASS_PANE
+    name: "<red>Cancel Listing"
+    lore:
+      - "<gray>Remove this listing and"
+      - "<gray>get your item back."
+
+  # Shown instead of cancel once somebody has bid
+  cancel-locked:
+    slot: 16
+    material: BARRIER
+    name: "<dark_red>Cancel Listing"
+    lore:
+      - "<red>Cannot cancel an auction"
+      - "<red>with active bids."
+
+  back:
+    slot: 22
+    material: DARK_OAK_DOOR
+    name: "<yellow>Back"
+    lore:
+      - "<gray>Return to your auctions."
+
+# Buttons that extend the listing. The key is the number of hours, the value is the slot.
+# Add, change or remove as many as you like.
+extend:
+  slots:
+    1: 13
+    6: 14
+    12: 15
+  available:
+    material: CLOCK
+    name: "<green>Extend by {hours}h"
+    lore:
+      - "<gray>Keep this listing up for"
+      - "<yellow>{hours} <gray>more hour(s)."
+      - ""
+      - "<gray>Maximum duration: <white>{max}h"
+  limit-reached:
+    material: CLOCK
+    name: "<red>Extend by {hours}h"
+    lore:
+      - "<red>Maximum duration reached."
+
+auction-item-lore:
+  - ""
+  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+  - "<gray>Price: <green>{price}"
+  - "<gray>You receive: <green>{receive}"
+  - "<gray>Tax rate: <red>{tax}"
+  - "<gray>Expires in: <yellow>{time}"
+  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+bid-item-lore:
+  - ""
+  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+  - "<gold>[AUCTION]"
+  - "<gray>Starting Price: <green>{price}"
+  - "<gray>Current Bid: <yellow>{current_bid}"
+  - "<gray>Highest Bidder: <white>{bidder}"
+  - "<gray>Tax rate: <red>{tax}"
+  - "<gray>Expires in: <yellow>{time}"
+  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+filler:
+  enabled: true
+  use-theme: true
+  material: BLACK_STAINED_GLASS_PANE
+  name: " "

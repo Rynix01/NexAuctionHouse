@@ -1,6 +1,8 @@
 package net.nexuby.nexauctionhouse.manager;
-
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
+import net.nexuby.nexauctionhouse.api.event.*;
 import net.nexuby.nexauctionhouse.config.ConfigManager;
 import net.nexuby.nexauctionhouse.database.AuctionDAO;
 import net.nexuby.nexauctionhouse.database.MongoAuctionDAO;
@@ -9,18 +11,29 @@ import net.nexuby.nexauctionhouse.model.AuctionItem;
 import net.nexuby.nexauctionhouse.model.AuctionStatus;
 import net.nexuby.nexauctionhouse.model.AuctionType;
 import net.nexuby.nexauctionhouse.model.Bid;
+import net.nexuby.nexauctionhouse.redis.CrossServerManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.block.Container;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.BlockStateMeta;
+import org.bukkit.inventory.meta.BundleMeta;
+import org.bukkit.inventory.meta.EnchantmentStorageMeta;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.permissions.PermissionAttachmentInfo;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
-import net.nexuby.nexauctionhouse.api.event.*;
-import net.nexuby.nexauctionhouse.redis.CrossServerManager;
-
+import java.io.File;
+import java.io.IOException;
 import java.util.*;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -75,6 +88,37 @@ public class AuctionManager {
     }
 
     /**
+     * Applies general.expired-item-keep-days. The setting had no effect in earlier versions,
+     * so nothing is deleted until it has been active for that many days: nobody loses an
+     * item on the day of an update. Bought, won and rescued items are never deleted.
+     */
+    private void deleteForgottenItems() {
+        int days = plugin.getConfigManager().getExpiredItemKeepDays();
+        if (days <= 0) return;
+
+        long now = System.currentTimeMillis();
+        long keep = days * 86_400_000L;
+        File file = new File(plugin.getDataFolder(), "retention.yml");
+        YamlConfiguration state = YamlConfiguration.loadConfiguration(file);
+        if (!state.contains("active-since")) {
+            state.set("active-since", now);
+            try {
+                state.save(file);
+            } catch (IOException exception) {
+                plugin.getLogger().warning("Could not write retention.yml: " + exception.getMessage());
+            }
+            return;
+        }
+        if (now - state.getLong("active-since") < keep) return;
+
+        int deleted = dao.deleteOldExpiredItems(now - keep);
+        if (deleted > 0) {
+            plugin.getLogger().info("Deleted " + deleted + " returned items nobody collected for " + days
+                    + " days (general.expired-item-keep-days).");
+        }
+    }
+
+    /**
      * Periodically checks for expired auctions every minute.
      */
     private void startExpirationTask() {
@@ -96,6 +140,9 @@ public class AuctionManager {
                 }
             }
         }.runTaskTimer(plugin, 20L * 60, 20L * 60); // every 60 seconds
+
+        Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, this::deleteForgottenItems,
+                20L * 90, 20L * 3600); // every hour
     }
 
     public int listItem(Player seller, ItemStack itemStack, double price, String currency) {
@@ -149,7 +196,7 @@ public class AuctionManager {
             activeAuctions.put(id, withId);
 
             // Log the listing
-            dao.logTransaction(id, seller.getUniqueId(), null, itemStack, price, 0, "LIST");
+            dao.logTransaction(id, seller.getUniqueId(), null, itemStack, price, 0, "LIST", currency);
 
             // Cross-server sync
             publishCrossServer("CREATE", id);
@@ -162,6 +209,51 @@ public class AuctionManager {
         }
 
         return id;
+    }
+
+    /**
+     * Lists the item in one inventory slot and tells the player how it went. The item leaves
+     * the slot only for the moment of listing and comes back when the listing fails.
+     */
+    public boolean sellFromSlot(Player seller, int slot, double price, String currency,
+                                boolean bidAuction, boolean autoRelist) {
+        ItemStack inSlot = seller.getInventory().getItem(slot);
+        if (inSlot == null || inSlot.getType().isAir()) {
+            seller.sendMessage(plugin.getLangManager().prefixed("auction.no-item-in-hand"));
+            return false;
+        }
+
+        ItemStack toSell = inSlot.clone();
+        seller.getInventory().setItem(slot, null);
+        int id = bidAuction
+                ? listBidItem(seller, toSell, price, currency, autoRelist)
+                : listItem(seller, toSell, price, currency, autoRelist);
+        if (id <= 0) {
+            giveBack(seller, slot, toSell);
+            seller.sendMessage(plugin.getLangManager().prefixed("auction.list-failed"));
+            return false;
+        }
+
+        seller.sendMessage(plugin.getLangManager().prefixed(bidAuction ? "bid.listed" : "auction.listed",
+                "{item}", getItemLabel(toSell),
+                "{price}", plugin.getEconomyManager().format(price, currency)));
+        if (autoRelist) {
+            seller.sendMessage(plugin.getLangManager().prefixed("auto-relist.enabled",
+                    "{max}", String.valueOf(plugin.getConfigManager().getMaxAutoRelists())));
+        }
+        return true;
+    }
+
+    /** Returns an item to its slot, or anywhere else when the slot was filled in the meantime. */
+    private void giveBack(Player player, int slot, ItemStack item) {
+        ItemStack occupied = player.getInventory().getItem(slot);
+        if (occupied == null || occupied.getType().isAir()) {
+            player.getInventory().setItem(slot, item);
+            return;
+        }
+        for (ItemStack leftover : player.getInventory().addItem(item).values()) {
+            player.getWorld().dropItem(player.getLocation(), leftover);
+        }
     }
 
     public int listBidItem(Player seller, ItemStack itemStack, double startingPrice, String currency) {
@@ -210,7 +302,7 @@ public class AuctionManager {
                 withId.setMaxRelists(auctionItem.getMaxRelists());
             }
             activeAuctions.put(id, withId);
-            dao.logTransaction(id, seller.getUniqueId(), null, itemStack, startingPrice, 0, "LIST_AUCTION");
+            dao.logTransaction(id, seller.getUniqueId(), null, itemStack, startingPrice, 0, "LIST_AUCTION", currency);
 
             // Cross-server sync
             publishCrossServer("CREATE", id);
@@ -264,7 +356,7 @@ public class AuctionManager {
             withId.setBundle(true);
             withId.setBundleItems(items);
             activeAuctions.put(id, withId);
-            dao.logTransaction(id, seller.getUniqueId(), null, displayItem, price, 0, "LIST_BUNDLE");
+            dao.logTransaction(id, seller.getUniqueId(), null, displayItem, price, 0, "LIST_BUNDLE", currency);
 
             // Cross-server sync
             publishCrossServer("CREATE", id);
@@ -376,13 +468,13 @@ public class AuctionManager {
                     + " was settled but its database status could not be finalized.");
         }
         dao.logTransaction(auctionId, item.getSellerUuid(), buyer.getUniqueId(),
-                item.getItemStack(), item.getPrice(), taxAmount, "SALE");
+                item.getItemStack(), item.getPrice(), taxAmount, "SALE", item.getCurrency());
 
         // Notify seller if online (local or cross-server)
         if (seller != null && seller.isOnline()) {
             if (plugin.getNotificationManager().canReceiveSaleNotification(seller.getUniqueId())) {
                 seller.sendMessage(plugin.getLangManager().prefixed("auction.sold",
-                        "{item}", getItemName(item.getItemStack()),
+                        "{item}", getItemLabel(item.getItemStack()),
                         "{price}", plugin.getEconomyManager().format(item.getPrice(), currency),
                         "{tax}", plugin.getEconomyManager().format(taxAmount, currency)));
                 plugin.getNotificationManager().playSaleSound(seller);
@@ -390,7 +482,7 @@ public class AuctionManager {
         } else if (plugin.getCrossServerManager() != null) {
             plugin.getCrossServerManager().publishNotificationWithSound(
                     item.getSellerUuid(), "auction.sold", "ENTITY_EXPERIENCE_ORB_PICKUP",
-                    "{item}", getItemName(item.getItemStack()),
+                    "{item}", getItemLabel(item.getItemStack()),
                     "{price}", plugin.getEconomyManager().format(item.getPrice(), currency),
                     "{tax}", plugin.getEconomyManager().format(taxAmount, currency));
         }
@@ -417,7 +509,7 @@ public class AuctionManager {
                 || !isValidSettlementAmount(amount, item.getTaxRate(), item.getCurrency())) {
             return false;
         }
-        if (item == null || item.isExpired() || !item.isBidAuction()) {
+        if (item.isExpired() || !item.isBidAuction()) {
             return false;
         }
 
@@ -433,16 +525,8 @@ public class AuctionManager {
 
         String currency = item.getCurrency();
 
-        // Calculate minimum bid
-        double minBid;
-        double incrementPercent = plugin.getConfigManager().getBidMinIncrementPercent();
-        if (item.getHighestBid() > 0) {
-            minBid = item.getHighestBid() * (1 + incrementPercent / 100.0);
-        } else {
-            minBid = item.getPrice(); // starting price
-        }
-
-        if (amount < minBid) {
+        // Same rounding as the minimum shown to the player
+        if (amount < getMinBid(item)) {
             return false;
         }
 
@@ -486,25 +570,25 @@ public class AuctionManager {
             if (previousBidder != null && previousBidder.isOnline()) {
                 if (!plugin.getEconomyManager().deposit(previousBidder, previousBidAmount, currency)) {
                     queueRevenue(previousBidderUuid, item.getHighestBidderName(), previousBidAmount,
-                            currency, auctionId, item.getItemStack(), bidder.getName());
+                            currency, auctionId, item.getItemStack(), "REFUND");
                 }
                 if (plugin.getNotificationManager().canReceiveBidNotification(previousBidderUuid)) {
                     previousBidder.sendMessage(plugin.getLangManager().prefixed("bid.outbid",
-                            "{item}", getItemName(item.getItemStack()),
+                            "{item}", getItemLabel(item.getItemStack()),
                             "{amount}", plugin.getEconomyManager().format(amount, currency),
                             "{bidder}", bidder.getName()));
                     plugin.getNotificationManager().playBidSound(previousBidder);
                 }
             } else {
                 // Queue refund for offline player
-                dao.insertPendingRevenue(previousBidderUuid, item.getHighestBidderName(), previousBidAmount,
-                        currency, auctionId, getItemName(item.getItemStack()), bidder.getName());
+                queueRevenue(previousBidderUuid, item.getHighestBidderName(), previousBidAmount,
+                        currency, auctionId, item.getItemStack(), "REFUND");
 
                 // Cross-server outbid notification
                 if (plugin.getCrossServerManager() != null) {
                     plugin.getCrossServerManager().publishNotificationWithSound(
                             previousBidderUuid, "bid.outbid", "ENTITY_ARROW_HIT_PLAYER",
-                            "{item}", getItemName(item.getItemStack()),
+                            "{item}", getItemLabel(item.getItemStack()),
                             "{amount}", plugin.getEconomyManager().format(amount, currency),
                             "{bidder}", bidder.getName());
                 }
@@ -517,7 +601,7 @@ public class AuctionManager {
         item.setHighestBidderName(bidder.getName());
         dao.insertBid(auctionId, bidder.getUniqueId(), bidder.getName(), amount);
         dao.logTransaction(auctionId, item.getSellerUuid(), bidder.getUniqueId(),
-                item.getItemStack(), amount, 0, "BID");
+                item.getItemStack(), amount, 0, "BID", item.getCurrency());
 
         // Anti-snipe: extend if bid is within the last X seconds before expiry
         int antiSnipeSeconds = plugin.getConfigManager().getAntiSnipeSeconds();
@@ -536,7 +620,7 @@ public class AuctionManager {
         if (seller != null && seller.isOnline()) {
             if (plugin.getNotificationManager().canReceiveBidNotification(seller.getUniqueId())) {
                 seller.sendMessage(plugin.getLangManager().prefixed("bid.new-bid-seller",
-                        "{item}", getItemName(item.getItemStack()),
+                        "{item}", getItemLabel(item.getItemStack()),
                         "{bidder}", bidder.getName(),
                         "{amount}", plugin.getEconomyManager().format(amount, currency)));
                 plugin.getNotificationManager().playBidSound(seller);
@@ -544,7 +628,7 @@ public class AuctionManager {
         } else if (plugin.getCrossServerManager() != null) {
             plugin.getCrossServerManager().publishNotificationWithSound(
                     item.getSellerUuid(), "bid.new-bid-seller", "ENTITY_ARROW_HIT_PLAYER",
-                    "{item}", getItemName(item.getItemStack()),
+                    "{item}", getItemLabel(item.getItemStack()),
                     "{bidder}", bidder.getName(),
                     "{amount}", plugin.getEconomyManager().format(amount, currency));
         }
@@ -576,9 +660,13 @@ public class AuctionManager {
             return false;
         }
 
+        // Another server may have sold or cancelled it in the meantime; only one of them may
+        // hand out the item.
         activeAuctions.remove(auctionId);
+        if (!dao.transitionAuctionStatus(auctionId, AuctionStatus.ACTIVE, AuctionStatus.CANCELLED)) {
+            return false;
+        }
         item.setStatus(AuctionStatus.CANCELLED);
-        dao.updateAuctionStatus(auctionId, AuctionStatus.CANCELLED);
 
         // Fire API event (informational, not cancellable)
         Bukkit.getPluginManager().callEvent(new AuctionCancelEvent(item, requester, isAdmin));
@@ -586,7 +674,7 @@ public class AuctionManager {
         // Cross-server sync
         publishCrossServer("REMOVE", auctionId);
         dao.logTransaction(auctionId, item.getSellerUuid(), null,
-                item.getItemStack(), item.getPrice(), 0, isAdmin ? "ADMIN_CANCEL" : "CANCEL");
+                item.getItemStack(), item.getPrice(), 0, isAdmin ? "ADMIN_CANCEL" : "CANCEL", item.getCurrency());
 
         // Refund highest bidder if this was a bid auction
         if (item.isBidAuction() && item.getHighestBidderUuid() != null && item.getHighestBid() > 0) {
@@ -661,8 +749,8 @@ public class AuctionManager {
             return false;
         }
 
-        ConfigManager config = plugin.getConfigManager();
-        if (newPrice < config.getMinPrice() || newPrice > config.getMaxPrice()) {
+        double[] limits = getPriceLimits(item);
+        if (newPrice < limits[0] || newPrice > limits[1]) {
             return false;
         }
 
@@ -671,7 +759,7 @@ public class AuctionManager {
 
         if (dao.updateAuctionPrice(auctionId, newPrice)) {
             dao.logTransaction(auctionId, seller.getUniqueId(), null,
-                    item.getItemStack(), newPrice, 0, "PRICE_UPDATE");
+                    item.getItemStack(), newPrice, 0, "PRICE_UPDATE", item.getCurrency());
 
             // Cross-server sync
             publishCrossServer("UPDATE", auctionId);
@@ -719,7 +807,7 @@ public class AuctionManager {
 
         if (dao.updateAuctionExpiry(auctionId, newExpiresAt)) {
             dao.logTransaction(auctionId, seller.getUniqueId(), null,
-                    item.getItemStack(), item.getPrice(), 0, "EXTEND");
+                    item.getItemStack(), item.getPrice(), 0, "EXTEND", item.getCurrency());
 
             // Cross-server sync
             publishCrossServer("UPDATE", auctionId);
@@ -769,8 +857,10 @@ public class AuctionManager {
             }
 
             // BIN auction expired with no buyer, or bid auction with no bids
+            if (!dao.transitionAuctionStatus(item.getId(), AuctionStatus.ACTIVE, AuctionStatus.EXPIRED)) {
+                return;
+            }
             item.setStatus(AuctionStatus.EXPIRED);
-            dao.updateAuctionStatus(item.getId(), AuctionStatus.EXPIRED);
             if (item.isBundle()) {
                 for (ItemStack bundleItem : item.getBundleItems()) {
                     dao.insertExpiredItem(item.getSellerUuid(), item.getSellerName(), bundleItem, "EXPIRED");
@@ -779,7 +869,7 @@ public class AuctionManager {
                 dao.insertExpiredItem(item.getSellerUuid(), item.getSellerName(), item.getItemStack(), "EXPIRED");
             }
             dao.logTransaction(item.getId(), item.getSellerUuid(), null,
-                    item.getItemStack(), item.getPrice(), 0, "EXPIRE");
+                    item.getItemStack(), item.getPrice(), 0, "EXPIRE", item.getCurrency());
 
             // Clean up bids if it was a bid auction with no bids
             if (item.isBidAuction()) {
@@ -790,7 +880,7 @@ public class AuctionManager {
             Player seller = Bukkit.getPlayer(item.getSellerUuid());
             if (seller != null && seller.isOnline() && item.isAutoRelist()) {
                 seller.sendMessage(plugin.getLangManager().prefixed("auto-relist.limit-reached",
-                        "{item}", getItemName(item.getItemStack())));
+                        "{item}", getItemLabel(item.getItemStack())));
             }
 
             // Notify favorite watchers
@@ -815,7 +905,7 @@ public class AuctionManager {
             if (seller == null || !seller.isOnline()) return false;
             if (!plugin.getEconomyManager().has(seller, cost, item.getCurrency())) {
                 seller.sendMessage(plugin.getLangManager().prefixed("auto-relist.failed-balance",
-                        "{item}", getItemName(item.getItemStack()),
+                        "{item}", getItemLabel(item.getItemStack()),
                         "{cost}", plugin.getEconomyManager().format(cost, item.getCurrency())));
                 return false;
             }
@@ -827,7 +917,9 @@ public class AuctionManager {
         int newRelistCount = item.getRelistCount() + 1;
         item.setRelistCount(newRelistCount);
 
-        int durationHours = plugin.getConfigManager().getDefaultAuctionDuration();
+        int durationHours = item.isBidAuction()
+                ? plugin.getConfigManager().getBidDefaultDuration()
+                : plugin.getConfigManager().getDefaultAuctionDuration();
         long previousExpiresAt = item.getExpiresAt();
         long newExpiresAt = System.currentTimeMillis() + (durationHours * 3600000L);
         item.setExpiresAt(newExpiresAt);
@@ -861,7 +953,7 @@ public class AuctionManager {
         publishCrossServer("CREATE", item.getId());
 
         dao.logTransaction(item.getId(), item.getSellerUuid(), null,
-                item.getItemStack(), item.getPrice(), cost, "AUTO_RELIST");
+                item.getItemStack(), item.getPrice(), cost, "AUTO_RELIST", item.getCurrency());
 
         // Discord notification
         discordWebhook.sendAutoRelistNotification(item.getSellerName(), item.getItemStack(),
@@ -872,7 +964,7 @@ public class AuctionManager {
         if (seller != null && seller.isOnline()) {
             if (plugin.getNotificationManager().canReceiveSaleNotification(seller.getUniqueId())) {
                 seller.sendMessage(plugin.getLangManager().prefixed("auto-relist.relisted",
-                        "{item}", getItemName(item.getItemStack()),
+                        "{item}", getItemLabel(item.getItemStack()),
                         "{count}", String.valueOf(newRelistCount)));
                 plugin.getNotificationManager().playSaleSound(seller);
             }
@@ -885,8 +977,10 @@ public class AuctionManager {
      * Completes a bid auction: gives the item to the winner and pays the seller.
      */
     private void completeAuction(AuctionItem item) {
+        if (!dao.transitionAuctionStatus(item.getId(), AuctionStatus.ACTIVE, AuctionStatus.SOLD)) {
+            return;
+        }
         item.setStatus(AuctionStatus.SOLD);
-        dao.updateAuctionStatus(item.getId(), AuctionStatus.SOLD);
 
         double salePrice = item.getHighestBid();
         double taxAmount = salePrice * (item.getTaxRate() / 100.0);
@@ -902,7 +996,7 @@ public class AuctionManager {
             }
             if (plugin.getNotificationManager().canReceiveSaleNotification(seller.getUniqueId())) {
                 seller.sendMessage(plugin.getLangManager().prefixed("bid.auction-won-seller",
-                        "{item}", getItemName(item.getItemStack()),
+                        "{item}", getItemLabel(item.getItemStack()),
                         "{winner}", item.getHighestBidderName(),
                         "{price}", plugin.getEconomyManager().format(salePrice, currency),
                         "{tax}", plugin.getEconomyManager().format(taxAmount, currency)));
@@ -910,13 +1004,13 @@ public class AuctionManager {
             }
         } else {
             dao.insertPendingRevenue(item.getSellerUuid(), item.getSellerName(), sellerReceives,
-                    currency, item.getId(), getItemName(item.getItemStack()), item.getHighestBidderName());
+                    currency, item.getId(), getItemLabel(item.getItemStack()), item.getHighestBidderName());
 
             // Cross-server seller notification
             if (plugin.getCrossServerManager() != null) {
                 plugin.getCrossServerManager().publishNotificationWithSound(
                         item.getSellerUuid(), "bid.auction-won-seller", "ENTITY_EXPERIENCE_ORB_PICKUP",
-                        "{item}", getItemName(item.getItemStack()),
+                        "{item}", getItemLabel(item.getItemStack()),
                         "{winner}", item.getHighestBidderName(),
                         "{price}", plugin.getEconomyManager().format(salePrice, currency),
                         "{tax}", plugin.getEconomyManager().format(taxAmount, currency));
@@ -937,7 +1031,7 @@ public class AuctionManager {
                     }
                     if (plugin.getNotificationManager().canReceiveSaleNotification(winner.getUniqueId())) {
                         winner.sendMessage(plugin.getLangManager().prefixed("bid.auction-won-buyer",
-                                "{item}", getItemName(item.getItemStack()),
+                                "{item}", getItemLabel(item.getItemStack()),
                                 "{price}", plugin.getEconomyManager().format(salePrice, currency)));
                         plugin.getNotificationManager().playSaleSound(winner);
                     }
@@ -958,7 +1052,7 @@ public class AuctionManager {
                 deliverOrStore(winner, item.getItemStack(), "AUCTION_WON");
                 if (plugin.getNotificationManager().canReceiveSaleNotification(winner.getUniqueId())) {
                     winner.sendMessage(plugin.getLangManager().prefixed("bid.auction-won-buyer",
-                            "{item}", getItemName(item.getItemStack()),
+                            "{item}", getItemLabel(item.getItemStack()),
                             "{price}", plugin.getEconomyManager().format(salePrice, currency)));
                     plugin.getNotificationManager().playSaleSound(winner);
                 }
@@ -970,7 +1064,7 @@ public class AuctionManager {
         }
 
         dao.logTransaction(item.getId(), item.getSellerUuid(), item.getHighestBidderUuid(),
-                item.getItemStack(), salePrice, taxAmount, "AUCTION_COMPLETE");
+                item.getItemStack(), salePrice, taxAmount, "AUCTION_COMPLETE", item.getCurrency());
 
         // Clean up bids
         dao.deleteBidsByAuction(item.getId());
@@ -995,12 +1089,12 @@ public class AuctionManager {
                         item.getHighestBid(), currency, item.getId(), item.getItemStack(), "REFUND");
             }
             bidder.sendMessage(plugin.getLangManager().prefixed("bid.refund",
-                    "{item}", getItemName(item.getItemStack()),
+                    "{item}", getItemLabel(item.getItemStack()),
                     "{amount}", plugin.getEconomyManager().format(item.getHighestBid(), currency)));
         } else {
             dao.insertPendingRevenue(item.getHighestBidderUuid(), item.getHighestBidderName(),
                     item.getHighestBid(), currency, item.getId(),
-                    getItemName(item.getItemStack()), "REFUND");
+                    getItemLabel(item.getItemStack()), "REFUND");
         }
     }
 
@@ -1084,69 +1178,77 @@ public class AuctionManager {
     // -- Blacklist check --
 
     public boolean isBlacklisted(ItemStack itemStack) {
+        return isBlacklisted(itemStack, 0);
+    }
+
+    private boolean isBlacklisted(ItemStack itemStack, int depth) {
+        if (itemStack == null || itemStack.getType().isAir()) return false;
         ConfigManager config = plugin.getConfigManager();
+        String material = itemStack.getType().name();
 
-        // Whitelist mode: only allow explicitly listed materials
-        if (config.isWhitelistMode()) {
-            List<String> whitelistMaterials = config.getWhitelistMaterials();
-            if (!whitelistMaterials.isEmpty()) {
-                return !whitelistMaterials.contains(itemStack.getType().name());
-            }
-        }
+        // Whitelist mode: only listed materials, and the other rules still apply to those
+        List<String> allowed = config.isWhitelistMode() ? config.getWhitelistMaterials() : List.of();
+        if (!allowed.isEmpty() && !allowed.contains(material)) return true;
+        if (config.getBlacklistedMaterials().contains(material)) return true;
 
-        // Check material blacklist
-        String materialName = itemStack.getType().name();
-        if (config.getBlacklistedMaterials().contains(materialName)) {
-            return true;
-        }
-
-        // Check custom item ID blacklist (e.g. "itemsadder:custom_sword")
+        // Custom item ID (e.g. "itemsadder:custom_sword")
         if (plugin.getItemHookManager() != null) {
             String customId = plugin.getItemHookManager().getCustomItemId(itemStack);
-            if (customId != null && config.getBlacklistedCustomItems().contains(customId)) {
-                return true;
-            }
+            if (customId != null && config.getBlacklistedCustomItems().contains(customId)) return true;
         }
 
-        // Check lore keywords
-        if (itemStack.hasItemMeta() && itemStack.getItemMeta().hasLore()) {
-            List<String> keywords = config.getBlacklistedLoreKeywords();
-            for (net.kyori.adventure.text.Component loreLine : itemStack.getItemMeta().lore()) {
-                String plainLore = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(loreLine);
-                for (String keyword : keywords) {
-                    if (plainLore.toLowerCase().contains(keyword.toLowerCase())) {
-                        return true;
-                    }
-                }
-            }
-        }
+        if (!itemStack.hasItemMeta()) return false;
+        ItemMeta meta = itemStack.getItemMeta();
+        if (hasBlockedLore(meta) || hasBlockedEnchantment(meta) || hasBlockedTag(meta)) return true;
 
-        // Check enchantment blacklist
-        List<String> blockedEnchants = config.getBlacklistedEnchantments();
-        if (!blockedEnchants.isEmpty() && itemStack.hasItemMeta()) {
-            for (org.bukkit.enchantments.Enchantment ench : itemStack.getItemMeta().getEnchants().keySet()) {
-                if (blockedEnchants.contains(ench.getKey().getKey().toUpperCase())) {
-                    return true;
-                }
-            }
+        // A blocked item must not pass inside a shulker box or a bundle
+        if (depth >= 4) return false;
+        for (ItemStack content : contentsOf(meta)) {
+            if (isBlacklisted(content, depth + 1)) return true;
         }
-
-        // Check NBT tag blacklist (PersistentDataContainer)
-        List<String> blockedNbtTags = config.getBlacklistedNbtTags();
-        if (!blockedNbtTags.isEmpty() && itemStack.hasItemMeta()) {
-            org.bukkit.persistence.PersistentDataContainer pdc = itemStack.getItemMeta().getPersistentDataContainer();
-            for (String tagStr : blockedNbtTags) {
-                String[] parts = tagStr.split(":", 2);
-                if (parts.length == 2) {
-                    org.bukkit.NamespacedKey key = new org.bukkit.NamespacedKey(parts[0], parts[1]);
-                    if (pdc.has(key)) {
-                        return true;
-                    }
-                }
-            }
-        }
-
         return false;
+    }
+
+    private boolean hasBlockedLore(ItemMeta meta) {
+        List<Component> lore = meta.lore();
+        List<String> keywords = plugin.getConfigManager().getBlacklistedLoreKeywords();
+        if (lore == null || keywords.isEmpty()) return false;
+        for (Component line : lore) {
+            String plain = PlainTextComponentSerializer.plainText().serialize(line).toLowerCase(Locale.ROOT);
+            for (String keyword : keywords) {
+                if (!keyword.isBlank() && plain.contains(keyword.toLowerCase(Locale.ROOT))) return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hasBlockedEnchantment(ItemMeta meta) {
+        List<String> blocked = plugin.getConfigManager().getBlacklistedEnchantments();
+        if (blocked.isEmpty()) return false;
+        Set<Enchantment> enchantments = new HashSet<>(meta.getEnchants().keySet());
+        if (meta instanceof EnchantmentStorageMeta book) enchantments.addAll(book.getStoredEnchants().keySet());
+        for (Enchantment enchantment : enchantments) {
+            if (blocked.contains(enchantment.getKey().getKey().toUpperCase(Locale.ROOT))) return true;
+        }
+        return false;
+    }
+
+    private boolean hasBlockedTag(ItemMeta meta) {
+        for (String tag : plugin.getConfigManager().getBlacklistedNbtTags()) {
+            // A tag that is not written as "plugin:key" cannot exist on an item
+            NamespacedKey key = tag.contains(":") ? NamespacedKey.fromString(tag.toLowerCase(Locale.ROOT)) : null;
+            if (key != null && meta.getPersistentDataContainer().has(key)) return true;
+        }
+        return false;
+    }
+
+    private static List<ItemStack> contentsOf(ItemMeta meta) {
+        if (meta instanceof BundleMeta bundle) return bundle.getItems();
+        if (meta instanceof BlockStateMeta block && block.hasBlockState()
+                && block.getBlockState() instanceof Container container) {
+            return Arrays.asList(container.getSnapshotInventory().getContents());
+        }
+        return List.of();
     }
 
     /**
@@ -1161,7 +1263,17 @@ public class AuctionManager {
      * Returns per-material price limits for the given material, or null if none configured.
      */
     public double[] getMaterialPriceLimits(String materialName) {
-        return plugin.getConfigManager().getMaterialPriceLimits().get(materialName.toUpperCase());
+        return plugin.getConfigManager().getMaterialPriceLimits().get(materialName.toUpperCase(Locale.ROOT));
+    }
+
+    /** The lowest and highest price this listing may have, for its material and in general. */
+    public double[] getPriceLimits(AuctionItem item) {
+        double min = plugin.getConfigManager().getMinPrice();
+        double max = plugin.getConfigManager().getMaxPrice();
+        double[] material = item.isBundle() ? null : getMaterialPriceLimits(item.getItemStack().getType().name());
+        return material == null
+                ? new double[]{min, max}
+                : new double[]{Math.max(min, material[0]), Math.min(max, material[1])};
     }
 
     // -- Utility --
@@ -1222,7 +1334,7 @@ public class AuctionManager {
         for (int id : ids) {
             AuctionItem item = activeAuctions.get(id);
             if (item != null && !item.isExpired()) {
-                favorites.add(item);
+                favorites.add(item.snapshot());
             }
         }
         return favorites;
@@ -1252,13 +1364,13 @@ public class AuctionManager {
             Player watcher = Bukkit.getPlayer(watcherUuid);
             if (watcher != null && watcher.isOnline()) {
                 watcher.sendMessage(plugin.getLangManager().prefixed(langKey,
-                        "{item}", getItemName(item.getItemStack()),
+                        "{item}", getItemLabel(item.getItemStack()),
                         "{seller}", item.getSellerName()));
                 plugin.getNotificationManager().playFavoriteSound(watcher);
             } else if (plugin.getCrossServerManager() != null) {
                 plugin.getCrossServerManager().publishNotificationWithSound(
                         watcherUuid, langKey, "BLOCK_NOTE_BLOCK_CHIME",
-                        "{item}", getItemName(item.getItemStack()),
+                        "{item}", getItemLabel(item.getItemStack()),
                         "{seller}", item.getSellerName());
             }
         }
@@ -1283,9 +1395,21 @@ public class AuctionManager {
         StringBuilder formatted = new StringBuilder();
         for (String word : name.split(" ")) {
             if (!formatted.isEmpty()) formatted.append(" ");
-            formatted.append(word.charAt(0)).append(word.substring(1).toLowerCase());
+            formatted.append(word.charAt(0)).append(word.substring(1).toLowerCase(Locale.ROOT));
         }
         return formatted.toString();
+    }
+
+    /**
+     * The item's name for chat and menus. An item without a name of its own is written as a
+     * translation tag, so every player reads it in the language of their game.
+     */
+    public static String getItemLabel(ItemStack itemStack) {
+        NexAuctionHouse instance = NexAuctionHouse.getInstance();
+        boolean named = itemStack.hasItemMeta() && itemStack.getItemMeta().hasDisplayName()
+                || instance != null && instance.getItemHookManager() != null
+                && instance.getItemHookManager().getCustomItemName(itemStack) != null;
+        return named ? getItemName(itemStack) : "<lang:" + itemStack.translationKey() + ">";
     }
 
     private void deliverOrStore(Player recipient, ItemStack itemStack, String reason) {
@@ -1298,7 +1422,7 @@ public class AuctionManager {
     private void queueRevenue(UUID playerUuid, String playerName, double amount, String currency,
                               int auctionId, ItemStack itemStack, String counterparty) {
         dao.insertPendingRevenue(playerUuid, playerName, amount, currency, auctionId,
-                getItemName(itemStack), counterparty);
+                getItemLabel(itemStack), counterparty);
     }
 
     private boolean isValidAuctionAmount(double amount, String currency) {
@@ -1325,7 +1449,7 @@ public class AuctionManager {
      */
     public double getAveragePrice(String materialName) {
         refreshStatsCacheIfNeeded();
-        return avgPriceCache.getOrDefault(materialName.toUpperCase(), 0.0);
+        return avgPriceCache.getOrDefault(materialName.toUpperCase(Locale.ROOT), 0.0);
     }
 
     /**
@@ -1364,7 +1488,7 @@ public class AuctionManager {
      */
     private void broadcastNewListing(Player seller, ItemStack itemStack, double price, String currency, boolean isBid) {
         if (!plugin.getConfigManager().areNewListingBroadcastsEnabled()) return;
-        String itemName = getItemName(itemStack);
+        String itemName = getItemLabel(itemStack);
         String priceStr = plugin.getEconomyManager().format(price, currency);
         String langKey = isBid ? "auction.broadcast-bid" : "auction.broadcast";
 

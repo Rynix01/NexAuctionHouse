@@ -1,6 +1,6 @@
 # NexAuctionHouse - Sell Confirmation GUI Configuration
 
-title: "<dark_gray>Confirm Listing"
+title: "Confirm Listing"
 size: 27
 
 buttons:

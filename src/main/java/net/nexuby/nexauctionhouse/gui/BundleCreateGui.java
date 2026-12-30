@@ -45,8 +45,7 @@ public class BundleCreateGui extends AbstractGui {
 
         int size = gui.getInt("size", 54);
         if (inventory == null || inventory.getSize() != size) {
-            inventory = Bukkit.createInventory(this, size,
-                    text(gui.getString("title", "<dark_gray>Create Bundle")));
+            inventory = createInventory(gui, "bundle-create", 54);
         } else {
             inventory.clear();
         }
@@ -75,7 +74,7 @@ public class BundleCreateGui extends AbstractGui {
                     : selectedSlots.size() < maxItems ? "available" : "full";
             if (itemLore != null) {
                 for (String line : itemLore.getStringList(loreKey)) {
-                    lore.add(text(replace(line,
+                    lore.add(text(fill(line,
                             "{selected}", String.valueOf(selectedSlots.size()),
                             "{max}", String.valueOf(maxItems))));
                 }
@@ -87,48 +86,20 @@ public class BundleCreateGui extends AbstractGui {
 
         ConfigurationSection buttons = gui.getConfigurationSection("buttons");
         if (buttons != null) {
-            confirmSlot = placeButton(buttons.getConfigurationSection("confirm"),
+            confirmSlot = placeButton(buttons, "confirm",
                     "{selected}", String.valueOf(selectedSlots.size()),
                     "{max}", String.valueOf(maxItems),
                     "{price}", plugin.getEconomyManager().format(price, currency),
                     "{min}", String.valueOf(config.getBundleMinItems()));
-            placeButton(buttons.getConfigurationSection("info"),
+            placeButton(buttons, "info",
                     "{selected}", String.valueOf(selectedSlots.size()),
                     "{max}", String.valueOf(maxItems),
                     "{price}", plugin.getEconomyManager().format(price, currency),
                     "{min}", String.valueOf(config.getBundleMinItems()));
-            cancelSlot = placeButton(buttons.getConfigurationSection("cancel"));
+            cancelSlot = placeButton(buttons, "cancel");
         }
 
         applyFiller(gui);
-    }
-
-    private int placeButton(ConfigurationSection section, String... replacements) {
-        if (section == null) return -1;
-        int slot = section.getInt("slot", -1);
-        if (slot < 0 || slot >= inventory.getSize()) return -1;
-
-        Material material = Material.matchMaterial(section.getString("material", "STONE"));
-        if (material == null) material = Material.STONE;
-        ItemStack item = new ItemStack(material);
-        ItemMeta meta = item.getItemMeta();
-        meta.displayName(text(replace(section.getString("name", " "), replacements)));
-        List<Component> lore = new ArrayList<>();
-        for (String line : section.getStringList("lore")) {
-            lore.add(text(replace(line, replacements)));
-        }
-        meta.lore(lore);
-        item.setItemMeta(meta);
-        inventory.setItem(slot, item);
-        return slot;
-    }
-
-    private static String replace(String value, String... replacements) {
-        String result = value;
-        for (int i = 0; i + 1 < replacements.length; i += 2) {
-            result = result.replace(replacements[i], replacements[i + 1]);
-        }
-        return result;
     }
 
     @Override
@@ -194,7 +165,7 @@ public class BundleCreateGui extends AbstractGui {
             if (item == null || item.getType() == Material.AIR) continue;
             if (!viewer.hasPermission("nexauctions.bypass.blacklist") && auctionManager.isBlacklisted(item)) {
                 viewer.sendMessage(plugin.getLangManager().prefixed("bundle.contains-blacklisted",
-                        "{item}", AuctionManager.getItemName(item)));
+                        "{item}", AuctionManager.getItemLabel(item)));
                 return;
             }
             bundleItems.add(item.clone());
@@ -218,7 +189,10 @@ public class BundleCreateGui extends AbstractGui {
                     "{count}", String.valueOf(bundleItems.size()),
                     "{price}", plugin.getEconomyManager().format(price, currency)));
         } else {
-            for (ItemStack item : bundleItems) viewer.getInventory().addItem(item);
+            for (ItemStack item : bundleItems) {
+                viewer.getInventory().addItem(item).values().forEach(leftover ->
+                        viewer.getWorld().dropItem(viewer.getLocation(), leftover));
+            }
             viewer.sendMessage(plugin.getLangManager().prefixed("bundle.create-failed"));
         }
     }

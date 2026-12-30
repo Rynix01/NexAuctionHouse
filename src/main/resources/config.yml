@@ -20,17 +20,32 @@ general:
   # Override with permission: nexauctions.limit.<number>
   default-listing-limit: 5
 
-  # Days to keep expired items before permanent deletion
+  # Days to keep expired and cancelled items nobody collects before they are deleted for good.
+  # 0 = keep them forever. Items that were bought, won or rescued are never deleted.
+  # The first deletion happens this many days after the setting becomes active.
   expired-item-keep-days: 7
 
   # Show a confirmation GUI before listing an item for sale
   confirm-sell-gui: true
+
+  # How numbers are written: "en-US" = 1,000.50 / "tr-TR" or "de-DE" = 1.000,50
+  # Empty = follow the language above. Prices of Vault are written by your economy plugin
+  # unless you set a format for the currency below.
+  number-locale: ""
+
+  # How dates are written in menus
+  date-format: "dd/MM/yyyy HH:mm"
+
+  # Seconds a player has to answer a question in chat (search, new price, bid).
+  # After that their next message is a normal message again. 0 = no limit.
+  chat-input-timeout-seconds: 60
 
 # Economy providers configuration
 # Multiple economies can be active simultaneously.
 # Players choose currency when listing: /ah sell <price> <currency>
 # For multi-currency plugins (CoinsEngine, GemsEconomy, EcoBits, UltraEconomy),
 # set 'plugin-currency' to the currency ID defined in that plugin.
+# Any currency can have its own way of writing prices, e.g. format: "{amount} coins"
 economy:
   providers:
     vault:
@@ -153,7 +168,9 @@ blacklist:
   #  - "MENDING"
   #  - "SILK_TOUCH"
 
-  # NBT tag blacklist - items containing any of these NBT keys cannot be listed
+  # NBT tag blacklist - items containing any of these NBT keys cannot be listed,
+  # not even inside a shulker box or a bundle. Use it to keep items of other plugins
+  # (soulbound gear, server pickaxes) out of the auction house.
   # Checks in the item's PersistentDataContainer using NamespacedKeys (format: "namespace:key")
   nbt-tags: []
   #  - "myplugin:soulbound"

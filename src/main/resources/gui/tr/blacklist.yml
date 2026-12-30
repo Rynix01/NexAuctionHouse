@@ -1,0 +1,142 @@
+# NexAuctionHouse - Listing Rules GUI (/ah admin blacklist)
+#
+# Changes made here are written to the blacklist section of config.yml.
+
+title: "<dark_red>Satış Kuralları"
+size: 54
+
+buttons:
+  # One of these two is shown, depending on the current mode
+  mode-blacklist:
+    slot: 4
+    material: RED_WOOL
+    name: "<red>Kara Liste Modu"
+    lore:
+      - "<gray>Aşağıda yazanlar dışında"
+      - "<gray>her şey satılabilir."
+      - ""
+      - "<yellow>Beyaz listeye geçmek için tıkla."
+  mode-whitelist:
+    slot: 4
+    material: WHITE_WOOL
+    name: "<white>Beyaz Liste Modu"
+    lore:
+      - "<gray>Yalnızca beyaz listedekiler satılır,"
+      - "<gray>diğer kurallar yine geçerlidir."
+      - ""
+      - "<yellow>Kara listeye geçmek için tıkla."
+  back:
+    slot: 49
+    material: ARROW
+    name: "<yellow>Geri"
+    lore:
+      - "<gray>Menüden çık."
+
+# The line with {entries} is repeated for every entry of the list.
+lists:
+  materials:
+    slot: 19
+    material: IRON_PICKAXE
+    name: "<red>Yasak Eşyalar"
+    lore:
+      - "<gray>Bu eşyalar satılamaz."
+      - ""
+      - "<dark_gray>- <white>{entries}"
+      - ""
+      - "<gray>Toplam: <yellow>{count}"
+      - "<yellow>Eklemek için tıkla."
+      - "<red>Sağ tık: Sonuncuyu çıkar"
+  enchantments:
+    slot: 20
+    material: ENCHANTED_BOOK
+    name: "<light_purple>Yasak Büyüler"
+    lore:
+      - "<gray>Bu büyüleri taşıyan eşya"
+      - "<gray>ve kitaplar satılamaz."
+      - ""
+      - "<dark_gray>- <white>{entries}"
+      - ""
+      - "<gray>Toplam: <yellow>{count}"
+      - "<yellow>Eklemek için tıkla."
+      - "<red>Sağ tık: Sonuncuyu çıkar"
+  lore-keywords:
+    slot: 21
+    material: WRITABLE_BOOK
+    name: "<yellow>Yasak Açıklama Kelimeleri"
+    lore:
+      - "<gray>Açıklamasında bu kelimeler"
+      - "<gray>geçen eşyalar satılamaz."
+      - ""
+      - "<dark_gray>- <white>{entries}"
+      - ""
+      - "<gray>Toplam: <yellow>{count}"
+      - "<yellow>Eklemek için tıkla."
+      - "<red>Sağ tık: Sonuncuyu çıkar"
+  nbt-tags:
+    slot: 22
+    material: NAME_TAG
+    name: "<aqua>Yasak Eşya Etiketleri"
+    lore:
+      - "<gray>Başka bir eklentinin bu etiketle"
+      - "<gray>işaretlediği eşyalar satılamaz."
+      - ""
+      - "<dark_gray>- <white>{entries}"
+      - ""
+      - "<gray>Toplam: <yellow>{count}"
+      - "<yellow>Eklemek için tıkla."
+      - "<red>Sağ tık: Sonuncuyu çıkar"
+  custom-items:
+    slot: 23
+    material: DIAMOND_SWORD
+    name: "<blue>Yasak Özel Eşyalar"
+    lore:
+      - "<gray>ItemsAdder, Nexo gibi eklentilerin"
+      - "<gray>eşyaları, kimliğine göre."
+      - ""
+      - "<dark_gray>- <white>{entries}"
+      - ""
+      - "<gray>Toplam: <yellow>{count}"
+      - "<yellow>Eklemek için tıkla."
+      - "<red>Sağ tık: Sonuncuyu çıkar"
+  disabled-worlds:
+    slot: 24
+    material: GRASS_BLOCK
+    name: "<green>Kapalı Dünyalar"
+    lore:
+      - "<gray>Müzayede bu dünyalarda"
+      - "<gray>kullanılamaz."
+      - ""
+      - "<dark_gray>- <white>{entries}"
+      - ""
+      - "<gray>Toplam: <yellow>{count}"
+      - "<yellow>Eklemek için tıkla."
+      - "<red>Sağ tık: Sonuncuyu çıkar"
+  whitelist-materials:
+    slot: 25
+    material: WHITE_STAINED_GLASS
+    name: "<white>Beyaz Listedeki Eşyalar"
+    lore:
+      - "<gray>Yalnızca beyaz liste modunda geçerli."
+      - ""
+      - "<dark_gray>- <white>{entries}"
+      - ""
+      - "<gray>Toplam: <yellow>{count}"
+      - "<yellow>Eklemek için tıkla."
+      - "<red>Sağ tık: Sonuncuyu çıkar"
+  price-limits:
+    slot: 31
+    material: GOLD_INGOT
+    name: "<gold>Fiyat Sınırları"
+    lore:
+      - "<gray>Eşya başına en düşük ve en yüksek"
+      - "<gray>fiyat. config.yml'den değiştirilir."
+      - ""
+      - "<dark_gray>- <white>{entries}"
+      - ""
+      - "<gray>Toplam: <yellow>{count}"
+
+filler:
+  enabled: true
+  use-theme: true
+  material: BLACK_STAINED_GLASS_PANE
+  name: " "

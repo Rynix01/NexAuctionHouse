@@ -1,6 +1,6 @@
 # NexAuctionHouse - Favorites GUI Configuration
 
-title: "<dark_gray>Favorites"
+title: "Favorites"
 size: 54
 
 # Slot layout for favorite items
@@ -34,14 +34,14 @@ buttons:
     material: ARROW
     name: "<yellow>Previous Page"
     lore:
-      - "<gray>Click to go back."
+      - "<gray>Page {page}/{pages}"
 
   next-page:
     slot: 50
     material: ARROW
     name: "<yellow>Next Page"
     lore:
-      - "<gray>Click to go forward."
+      - "<gray>Page {page}/{pages}"
 
   back:
     slot: 49

@@ -1,6 +1,6 @@
 # NexAuctionHouse - Expired Items GUI Configuration
 
-title: "<dark_gray>Expired Items"
+title: "Items to Collect"
 size: 54
 
 # Slots where expired items will be displayed
@@ -33,14 +33,14 @@ buttons:
     material: ARROW
     name: "<yellow>Previous Page"
     lore:
-      - "<gray>Click to go back."
+      - "<gray>Page {page}/{pages}"
 
   next-page:
     slot: 50
     material: ARROW
     name: "<yellow>Next Page"
     lore:
-      - "<gray>Click to go forward."
+      - "<gray>Page {page}/{pages}"
 
   collect-all:
     slot: 49
@@ -102,8 +102,8 @@ filler:
 expired-item-lore:
   - ""
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
-  - "<gray>Original Price: <green>{price}"
-  - "<gray>Expired: <red>{date}"
+  - "<gray>Reason: <yellow>{reason}"
+  - "<gray>Since: <red>{date}"
   - ""
   - "<yellow>Click to collect!"
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"

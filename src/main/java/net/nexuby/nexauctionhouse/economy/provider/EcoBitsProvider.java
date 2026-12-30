@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.economy.provider;
 
+import net.nexuby.nexauctionhouse.util.Numbers;
 import net.nexuby.nexauctionhouse.economy.EconomyProvider;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -117,6 +118,6 @@ public class EcoBitsProvider implements EconomyProvider {
 
     @Override
     public String format(double amount) {
-        return String.format("%,.2f %s", amount, displayName);
+        return Numbers.format(amount) + " " + displayName;
     }
 }

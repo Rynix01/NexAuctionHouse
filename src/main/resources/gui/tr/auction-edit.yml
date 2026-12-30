@@ -1,0 +1,103 @@
+# NexAuctionHouse - Manage Listing GUI (opened from My Auctions)
+#
+# Placeholders: {id} {item} {amount} {price} {current_bid} {bidder} {time} {tax} {receive}
+
+title: "İlan: <white>{item}"
+size: 27
+
+# Where the listed item is shown
+item-slot: 4
+
+buttons:
+  edit-price:
+    slot: 11
+    material: NAME_TAG
+    name: "<yellow>Fiyatı Değiştir"
+    lore:
+      - "<gray>Şu anki: <green>{price}"
+      - ""
+      - "<gray>Yeni fiyatı sohbete"
+      - "<gray>yazmak için tıkla."
+
+  # Shown instead of edit-price for bid auctions
+  edit-price-locked:
+    slot: 11
+    material: NAME_TAG
+    name: "<red>Fiyatı Değiştir"
+    lore:
+      - "<red>Açık artırmanın başlangıç"
+      - "<red>fiyatı değiştirilemez."
+
+  cancel:
+    slot: 16
+    # The icon follows the player's theme (buttons.cancel in themes/). Remove this line to
+    # always use the material below.
+    theme-button: cancel
+    material: RED_STAINED_GLASS_PANE
+    name: "<red>İlanı Kaldır"
+    lore:
+      - "<gray>İlanı kaldır ve"
+      - "<gray>eşyanı geri al."
+
+  # Shown instead of cancel once somebody has bid
+  cancel-locked:
+    slot: 16
+    material: BARRIER
+    name: "<dark_red>İlanı Kaldır"
+    lore:
+      - "<red>Teklif gelen açık artırma"
+      - "<red>kaldırılamaz."
+
+  back:
+    slot: 22
+    material: DARK_OAK_DOOR
+    name: "<yellow>Geri"
+    lore:
+      - "<gray>İlanlarına dön."
+
+# Buttons that extend the listing. The key is the number of hours, the value is the slot.
+# Add, change or remove as many as you like.
+extend:
+  slots:
+    1: 13
+    6: 14
+    12: 15
+  available:
+    material: CLOCK
+    name: "<green>Süreyi Uzat: {hours} Saat"
+    lore:
+      - "<gray>İlan yayında"
+      - "<yellow>{hours} saat <gray>daha kalsın."
+      - ""
+      - "<gray>En uzun süre: <white>{max} saat"
+  limit-reached:
+    material: CLOCK
+    name: "<red>Süreyi Uzat: {hours} Saat"
+    lore:
+      - "<red>En uzun süreye ulaşıldı."
+
+auction-item-lore:
+  - ""
+  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+  - "<gray>Fiyat: <green>{price}"
+  - "<gray>Eline geçecek: <green>{receive}"
+  - "<gray>Vergi: <red>{tax}"
+  - "<gray>Kalan süre: <yellow>{time}"
+  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+bid-item-lore:
+  - ""
+  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+  - "<gold>[AÇIK ARTIRMA]"
+  - "<gray>Başlangıç fiyatı: <green>{price}"
+  - "<gray>Son teklif: <yellow>{current_bid}"
+  - "<gray>Teklif veren: <white>{bidder}"
+  - "<gray>Vergi: <red>{tax}"
+  - "<gray>Kalan süre: <yellow>{time}"
+  - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+
+filler:
+  enabled: true
+  use-theme: true
+  material: BLACK_STAINED_GLASS_PANE
+  name: " "

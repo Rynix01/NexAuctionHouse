@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Level;
+import java.util.Locale;
 
 public class AuctionDAO {
 
@@ -231,7 +232,7 @@ public class AuctionDAO {
     }
 
     public int deleteOldExpiredItems(long olderThan) {
-        String sql = "DELETE FROM expired_items WHERE created_at < ?";
+        String sql = "DELETE FROM expired_items WHERE created_at < ? AND reason IN ('EXPIRED', 'CANCELLED')";
 
         try (PreparedStatement stmt = conn().prepareStatement(sql)) {
             stmt.setLong(1, olderThan);
@@ -246,8 +247,14 @@ public class AuctionDAO {
 
     public void logTransaction(int auctionId, UUID sellerUuid, UUID buyerUuid,
                                ItemStack itemStack, double price, double taxAmount, String action) {
-        String sql = "INSERT INTO transaction_logs (auction_id, seller_uuid, buyer_uuid, item_data, material_name, price, tax_amount, action, timestamp) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        logTransaction(auctionId, sellerUuid, buyerUuid, itemStack, price, taxAmount, action, "");
+    }
+
+    /** The currency is needed later: a history that shows 50 gems as 50 dollars is wrong. */
+    public void logTransaction(int auctionId, UUID sellerUuid, UUID buyerUuid, ItemStack itemStack,
+                               double price, double taxAmount, String action, String currency) {
+        String sql = "INSERT INTO transaction_logs (auction_id, seller_uuid, buyer_uuid, item_data, material_name, price, tax_amount, action, timestamp, currency, amount) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (PreparedStatement stmt = conn().prepareStatement(sql)) {
             stmt.setInt(1, auctionId);
@@ -259,6 +266,8 @@ public class AuctionDAO {
             stmt.setDouble(7, taxAmount);
             stmt.setString(8, action);
             stmt.setLong(9, System.currentTimeMillis());
+            stmt.setString(10, currency);
+            stmt.setInt(11, itemStack.getAmount());
             stmt.executeUpdate();
         } catch (SQLException e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to log transaction", e);
@@ -814,10 +823,12 @@ public class AuctionDAO {
      * Gets the total revenue earned by a player from sales.
      */
     public double getPlayerTotalRevenue(UUID playerUuid) {
-        String sql = "SELECT COALESCE(SUM(price - tax_amount), 0) FROM transaction_logs WHERE seller_uuid = ? AND action IN ('SALE', 'AUCTION_COMPLETE')";
+        String sql = "SELECT COALESCE(SUM(price - tax_amount), 0) FROM transaction_logs WHERE seller_uuid = ? AND action IN ('SALE', 'AUCTION_COMPLETE')"
+                + DEFAULT_CURRENCY;
 
         try (PreparedStatement stmt = conn().prepareStatement(sql)) {
             stmt.setString(1, playerUuid.toString());
+            stmt.setString(2, defaultCurrency());
             ResultSet rs = stmt.executeQuery();
             if (rs.next()) return rs.getDouble(1);
         } catch (SQLException e) {
@@ -843,16 +854,17 @@ public class AuctionDAO {
     }
 
     /**
-     * Gets the average sale price for a specific material over the last N days.
+     * Gets the average price of a single item of the material over the last N days.
      */
     public double getAveragePrice(String materialName, int days) {
         long since = System.currentTimeMillis() - (days * 86400000L);
-        String sql = "SELECT AVG(price) FROM transaction_logs "
-                + "WHERE action IN ('SALE', 'AUCTION_COMPLETE') AND timestamp > ? AND material_name = ?";
+        String sql = "SELECT AVG(price / amount) FROM transaction_logs "
+                + "WHERE action IN ('SALE', 'AUCTION_COMPLETE') AND timestamp > ? AND material_name = ?" + DEFAULT_CURRENCY;
 
         try (PreparedStatement stmt = conn().prepareStatement(sql)) {
             stmt.setLong(1, since);
-            stmt.setString(2, materialName.toUpperCase());
+            stmt.setString(2, materialName.toUpperCase(Locale.ROOT));
+            stmt.setString(3, defaultCurrency());
             ResultSet rs = stmt.executeQuery();
             return rs.next() ? Math.round(rs.getDouble(1) * 100.0) / 100.0 : 0;
         } catch (SQLException e) {
@@ -868,24 +880,35 @@ public class AuctionDAO {
     public Map<String, Double> getAllAveragePrices(int days) {
         Map<String, Double> result = new HashMap<>();
         long since = System.currentTimeMillis() - (days * 86400000L);
-        String sql = "SELECT material_name, AVG(price) AS average_price FROM transaction_logs "
-                + "WHERE action IN ('SALE', 'AUCTION_COMPLETE') AND timestamp > ? AND material_name <> '' "
-                + "GROUP BY material_name";
+        String sql = "SELECT material_name, AVG(price / amount) AS average_price FROM transaction_logs "
+                + "WHERE action IN ('SALE', 'AUCTION_COMPLETE') AND timestamp > ? AND material_name <> ''"
+                + DEFAULT_CURRENCY + " GROUP BY material_name";
 
         try (PreparedStatement stmt = conn().prepareStatement(sql)) {
             stmt.setLong(1, since);
+            stmt.setString(2, defaultCurrency());
             ResultSet rs = stmt.executeQuery();
 
             while (rs.next()) {
                 double avg = Math.round(rs.getDouble("average_price") * 100.0) / 100.0;
                 if (avg > 0) {
-                    result.put(rs.getString("material_name").toUpperCase(), avg);
+                    result.put(rs.getString("material_name").toUpperCase(Locale.ROOT), avg);
                 }
             }
         } catch (SQLException e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to calculate all average prices", e);
         }
         return result;
+    }
+
+    /**
+     * Sums and averages only make sense within one currency. Rows from before the currency
+     * was recorded have an empty one and count as the default currency.
+     */
+    private static final String DEFAULT_CURRENCY = " AND currency IN (?, '')";
+
+    protected String defaultCurrency() {
+        return plugin.getEconomyManager().getDefaultProvider().getCurrencyName();
     }
 
     // -- Admin statistics queries --
@@ -910,10 +933,12 @@ public class AuctionDAO {
      * Gets total revenue volume since a given timestamp.
      */
     public double getTotalVolumeSince(long since) {
-        String sql = "SELECT COALESCE(SUM(price), 0) FROM transaction_logs WHERE action IN ('SALE', 'AUCTION_COMPLETE') AND timestamp > ?";
+        String sql = "SELECT COALESCE(SUM(price), 0) FROM transaction_logs WHERE action IN ('SALE', 'AUCTION_COMPLETE') AND timestamp > ?"
+                + DEFAULT_CURRENCY;
 
         try (PreparedStatement stmt = conn().prepareStatement(sql)) {
             stmt.setLong(1, since);
+            stmt.setString(2, defaultCurrency());
             ResultSet rs = stmt.executeQuery();
             if (rs.next()) return rs.getDouble(1);
         } catch (SQLException e) {
@@ -926,10 +951,12 @@ public class AuctionDAO {
      * Gets the most expensive sale ever recorded.
      */
     public TransactionLog getMostExpensiveSale() {
-        String sql = "SELECT * FROM transaction_logs WHERE action IN ('SALE', 'AUCTION_COMPLETE') ORDER BY price DESC LIMIT 1";
+        String sql = "SELECT * FROM transaction_logs WHERE action IN ('SALE', 'AUCTION_COMPLETE')"
+                + DEFAULT_CURRENCY + " ORDER BY price DESC LIMIT 1";
 
-        try (PreparedStatement stmt = conn().prepareStatement(sql);
-             ResultSet rs = stmt.executeQuery()) {
+        try (PreparedStatement stmt = conn().prepareStatement(sql)) {
+            stmt.setString(1, defaultCurrency());
+            ResultSet rs = stmt.executeQuery();
             if (rs.next()) return parseTransactionLog(rs);
         } catch (SQLException e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to get most expensive sale", e);
@@ -943,11 +970,12 @@ public class AuctionDAO {
     public List<String[]> getTopSellers(int limit) {
         List<String[]> results = new ArrayList<>();
         String sql = "SELECT seller_uuid, COUNT(*) as sale_count, SUM(price) as total_value "
-                + "FROM transaction_logs WHERE action IN ('SALE', 'AUCTION_COMPLETE') "
-                + "GROUP BY seller_uuid ORDER BY sale_count DESC LIMIT ?";
+                + "FROM transaction_logs WHERE action IN ('SALE', 'AUCTION_COMPLETE')"
+                + DEFAULT_CURRENCY + " GROUP BY seller_uuid ORDER BY sale_count DESC LIMIT ?";
 
         try (PreparedStatement stmt = conn().prepareStatement(sql)) {
-            stmt.setInt(1, limit);
+            stmt.setString(1, defaultCurrency());
+            stmt.setInt(2, limit);
             ResultSet rs = stmt.executeQuery();
 
             while (rs.next()) {
@@ -980,7 +1008,8 @@ public class AuctionDAO {
                 return null;
             }
 
-            return new TransactionLog(id, auctionId, sellerUuid, buyerUuid, itemStack, price, taxAmount, action, timestamp);
+            return new TransactionLog(id, auctionId, sellerUuid, buyerUuid, itemStack, price, taxAmount, action, timestamp,
+                    rs.getString("currency"));
         } catch (IllegalArgumentException e) {
             plugin.getLogger().warning("Skipping transaction log - invalid data: " + e.getMessage());
             return null;

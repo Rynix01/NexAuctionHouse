@@ -2,10 +2,12 @@ package net.nexuby.nexauctionhouse.hook;
 
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
+import net.nexuby.nexauctionhouse.util.Numbers;
 import net.nexuby.nexauctionhouse.manager.AuctionManager;
 import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import java.util.Locale;
 
 /**
  * PlaceholderAPI expansion for NexAuctionHouse.
@@ -59,8 +61,8 @@ public class AuctionPlaceholders extends PlaceholderExpansion {
         }
 
         // Average price by material: avg_price_DIAMOND_SWORD
-        if (params.toLowerCase().startsWith("avg_price_")) {
-            String material = params.substring("avg_price_".length()).toUpperCase();
+        if (params.toLowerCase(Locale.ROOT).startsWith("avg_price_")) {
+            String material = params.substring("avg_price_".length()).toUpperCase(Locale.ROOT);
             double avg = manager.getAveragePrice(material);
             return avg > 0 ? plugin.getEconomyManager().format(avg) : "0";
         }
@@ -68,7 +70,7 @@ public class AuctionPlaceholders extends PlaceholderExpansion {
         // Player-specific placeholders require a valid player
         if (player == null) return null;
 
-        switch (params.toLowerCase()) {
+        switch (params.toLowerCase(Locale.ROOT)) {
             case "player_listings":
                 return String.valueOf(manager.getPlayerActiveListings(player.getUniqueId()));
 
@@ -84,9 +86,9 @@ public class AuctionPlaceholders extends PlaceholderExpansion {
 
             case "player_tax":
                 if (player.isOnline()) {
-                    return String.format("%.1f%%", manager.getPlayerTaxRate(player.getPlayer()));
+                    return Numbers.percent(manager.getPlayerTaxRate(player.getPlayer()));
                 }
-                return String.format("%.1f%%", plugin.getConfigManager().getDefaultTaxRate());
+                return Numbers.percent(plugin.getConfigManager().getDefaultTaxRate());
 
             case "player_total_sales":
                 return String.valueOf(manager.getDao().getPlayerTotalSales(player.getUniqueId()));

@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Level;
+import java.util.Locale;
 
 /**
  * MongoDB implementation of the auction data access layer.
@@ -226,8 +227,9 @@ public class MongoAuctionDAO extends AuctionDAO {
     @Override
     public int deleteOldExpiredItems(long olderThan) {
         try {
-            return (int) mongo.expiredItems().deleteMany(
-                    Filters.lt("created_at", olderThan)
+            return (int) mongo.expiredItems().deleteMany(Filters.and(
+                    Filters.lt("created_at", olderThan),
+                    Filters.in("reason", "EXPIRED", "CANCELLED"))
             ).getDeletedCount();
         } catch (Exception e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to clean old expired items (MongoDB)", e);
@@ -238,8 +240,8 @@ public class MongoAuctionDAO extends AuctionDAO {
     // -- Transaction logs --
 
     @Override
-    public void logTransaction(int auctionId, UUID sellerUuid, UUID buyerUuid,
-                               ItemStack itemStack, double price, double taxAmount, String action) {
+    public void logTransaction(int auctionId, UUID sellerUuid, UUID buyerUuid, ItemStack itemStack,
+                               double price, double taxAmount, String action, String currency) {
         try {
             int id = mongo.getNextId("transaction_logs");
             Document doc = new Document("_id", id)
@@ -251,6 +253,8 @@ public class MongoAuctionDAO extends AuctionDAO {
                     .append("price", price)
                     .append("tax_amount", taxAmount)
                     .append("action", action)
+                    .append("currency", currency)
+                    .append("amount", itemStack.getAmount())
                     .append("timestamp", System.currentTimeMillis());
             mongo.transactionLogs().insertOne(doc);
         } catch (Exception e) {
@@ -666,6 +670,7 @@ public class MongoAuctionDAO extends AuctionDAO {
             List<Bson> pipeline = Arrays.asList(
                     Aggregates.match(Filters.and(
                             Filters.eq("seller_uuid", playerUuid.toString()),
+                            inDefaultCurrency(),
                             Filters.in("action", "SALE", "AUCTION_COMPLETE"))),
                     Aggregates.group(null,
                             Accumulators.sum("total", new Document("$subtract", Arrays.asList("$price", "$tax_amount"))))
@@ -699,8 +704,9 @@ public class MongoAuctionDAO extends AuctionDAO {
                     Aggregates.match(Filters.and(
                             Filters.in("action", "SALE", "AUCTION_COMPLETE"),
                             Filters.gt("timestamp", since),
-                            Filters.eq("material_name", materialName.toUpperCase()))),
-                    Aggregates.group(null, Accumulators.avg("average_price", "$price"))
+                            inDefaultCurrency(),
+                            Filters.eq("material_name", materialName.toUpperCase(Locale.ROOT)))),
+                    Aggregates.group(null, Accumulators.avg("average_price", UNIT_PRICE))
             );
             Document result = mongo.transactionLogs().aggregate(pipeline).first();
             return result != null ? Math.round(result.getDouble("average_price") * 100.0) / 100.0 : 0;
@@ -719,18 +725,28 @@ public class MongoAuctionDAO extends AuctionDAO {
                     Aggregates.match(Filters.and(
                             Filters.in("action", "SALE", "AUCTION_COMPLETE"),
                             Filters.gt("timestamp", since),
+                            inDefaultCurrency(),
                             Filters.ne("material_name", null))),
-                    Aggregates.group("$material_name", Accumulators.avg("average_price", "$price"))
+                    Aggregates.group("$material_name", Accumulators.avg("average_price", UNIT_PRICE))
             );
             for (Document doc : mongo.transactionLogs().aggregate(pipeline)) {
                 double avg = Math.round(doc.getDouble("average_price") * 100.0) / 100.0;
-                if (avg > 0) result.put(doc.getString("_id").toUpperCase(), avg);
+                if (avg > 0) result.put(doc.getString("_id").toUpperCase(Locale.ROOT), avg);
             }
         } catch (Exception e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to calculate all average prices (MongoDB)", e);
         }
         return result;
     }
+
+    /** Sales in the default currency, including those from before the currency was recorded. */
+    private Bson inDefaultCurrency() {
+        return Filters.in("currency", defaultCurrency(), "", null);
+    }
+
+    /** Price of one item; old entries have no amount. */
+    private static final Document UNIT_PRICE = new Document("$divide", Arrays.asList("$price",
+            new Document("$ifNull", Arrays.asList("$amount", 1))));
 
     // -- Admin statistics queries --
 
@@ -753,6 +769,7 @@ public class MongoAuctionDAO extends AuctionDAO {
             List<Bson> pipeline = Arrays.asList(
                     Aggregates.match(Filters.and(
                             Filters.in("action", "SALE", "AUCTION_COMPLETE"),
+                            inDefaultCurrency(),
                             Filters.gt("timestamp", since))),
                     Aggregates.group(null, Accumulators.sum("total", "$price"))
             );
@@ -768,7 +785,7 @@ public class MongoAuctionDAO extends AuctionDAO {
     public TransactionLog getMostExpensiveSale() {
         try {
             Document doc = mongo.transactionLogs()
-                    .find(Filters.in("action", "SALE", "AUCTION_COMPLETE"))
+                    .find(Filters.and(Filters.in("action", "SALE", "AUCTION_COMPLETE"), inDefaultCurrency()))
                     .sort(Sorts.descending("price"))
                     .first();
             if (doc != null) return parseTransactionLog(doc);
@@ -783,7 +800,7 @@ public class MongoAuctionDAO extends AuctionDAO {
         List<String[]> results = new ArrayList<>();
         try {
             List<Bson> pipeline = Arrays.asList(
-                    Aggregates.match(Filters.in("action", "SALE", "AUCTION_COMPLETE")),
+                    Aggregates.match(Filters.and(Filters.in("action", "SALE", "AUCTION_COMPLETE"), inDefaultCurrency())),
                     Aggregates.group("$seller_uuid",
                             Accumulators.sum("sale_count", 1),
                             Accumulators.sum("total_value", "$price")),
@@ -1005,7 +1022,8 @@ public class MongoAuctionDAO extends AuctionDAO {
                 return null;
             }
 
-            return new TransactionLog(id, auctionId, sellerUuid, buyerUuid, itemStack, price, taxAmount, action, timestamp);
+            return new TransactionLog(id, auctionId, sellerUuid, buyerUuid, itemStack, price, taxAmount, action, timestamp,
+                    doc.getString("currency"));
         } catch (IllegalArgumentException e) {
             plugin.getLogger().warning("Skipping transaction log - invalid data: " + e.getMessage());
             return null;

@@ -1,0 +1,94 @@
+# NexAuctionHouse - Bulk Sell GUI
+#
+# Placeholders: {selected} {price} {total}
+
+title: "Bulk Sell"
+size: 54
+
+# Each entry maps, in order, to player storage slots 0-35.
+player-slots:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  - 8
+  - 9
+  - 10
+  - 11
+  - 12
+  - 13
+  - 14
+  - 15
+  - 16
+  - 17
+  - 18
+  - 19
+  - 20
+  - 21
+  - 22
+  - 23
+  - 24
+  - 25
+  - 26
+  - 27
+  - 28
+  - 29
+  - 30
+  - 31
+  - 32
+  - 33
+  - 34
+  - 35
+
+# Added below the lore of the player's items
+item-lore:
+  selected:
+    - ""
+    - "<green>✔ Selected"
+    - "<gray>Price: <yellow>{price}"
+    - "<yellow>Click to deselect."
+  available:
+    - ""
+    - "<gray>Click to select."
+
+buttons:
+  confirm:
+    slot: 48
+    # The icon follows the player's theme (buttons.confirm in themes/). Remove this line to
+    # always use the material below.
+    theme-button: confirm
+    material: LIME_STAINED_GLASS_PANE
+    name: "<green>List Selected Items"
+    lore:
+      - "<gray>Selected: <yellow>{selected}"
+      - "<gray>Price each: <yellow>{price}"
+      - "<gray>Total: <yellow>{total}"
+      - ""
+      - "<yellow>Click to list them."
+  info:
+    slot: 49
+    material: PAPER
+    name: "<gold>How It Works"
+    lore:
+      - "<gray>Click items above to select them."
+      - "<gray>Each one becomes its own listing"
+      - "<gray>at the price you entered."
+  cancel:
+    slot: 50
+    # The icon follows the player's theme (buttons.cancel in themes/). Remove this line to
+    # always use the material below.
+    theme-button: cancel
+    material: RED_STAINED_GLASS_PANE
+    name: "<red>Cancel"
+    lore:
+      - "<gray>Close without listing anything."
+
+filler:
+  enabled: true
+  use-theme: true
+  material: BLACK_STAINED_GLASS_PANE
+  name: " "

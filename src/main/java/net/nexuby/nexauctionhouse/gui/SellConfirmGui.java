@@ -1,28 +1,26 @@
 package net.nexuby.nexauctionhouse.gui;
 
-import net.kyori.adventure.text.Component;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.manager.AuctionManager;
+import net.nexuby.nexauctionhouse.util.Numbers;
 import net.nexuby.nexauctionhouse.util.TimeUtil;
-import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
- * Confirmation dialog before listing an item for sale.
- * Shows the item, price, duration, and tax info.
- * On confirm, calls the listing logic and gives feedback.
+ * Confirmation dialog before listing an item for sale. Shows the item, price, duration and tax.
+ *
+ * The item stays in the player's inventory until they confirm. It used to be taken when the
+ * menu opened and put back into the main hand afterwards, which destroyed whatever had been
+ * picked up into that slot in the meantime and lost the item when the server stopped.
  */
 public class SellConfirmGui extends AbstractGui {
 
     private final ItemStack itemToSell;
+    private final int inventorySlot;
     private final double price;
     private final String currency;
     private final boolean isBidAuction;
@@ -30,13 +28,14 @@ public class SellConfirmGui extends AbstractGui {
 
     private int confirmSlot = -1;
     private int cancelSlot = -1;
-    private int displaySlot = -1;
-    private boolean confirmed;
+    private boolean answered;
 
-    public SellConfirmGui(NexAuctionHouse plugin, Player viewer, ItemStack itemToSell,
-                          double price, String currency, boolean isBidAuction, boolean isAutoRelist) {
+    /** Offers the item the player holds in the main hand. */
+    public SellConfirmGui(NexAuctionHouse plugin, Player viewer, double price, String currency,
+                          boolean isBidAuction, boolean isAutoRelist) {
         super(plugin, viewer);
-        this.itemToSell = itemToSell;
+        this.inventorySlot = viewer.getInventory().getHeldItemSlot();
+        this.itemToSell = viewer.getInventory().getItemInMainHand().clone();
         this.price = price;
         this.currency = currency;
         this.isBidAuction = isBidAuction;
@@ -45,127 +44,71 @@ public class SellConfirmGui extends AbstractGui {
 
     @Override
     protected void build() {
-        FileConfiguration cfg = plugin.getGuiConfig().getGui("sell-confirm");
-        if (cfg == null) {
-            plugin.getLogger().warning("GUI config 'sell-confirm' not found!");
-            return;
-        }
-
-        String title = cfg.getString("title", "<dark_gray>Confirm Listing");
-        int size = cfg.getInt("size", 27);
-        inventory = Bukkit.createInventory(this, size, text(title));
+        FileConfiguration cfg = guiConfig("sell-confirm");
+        if (cfg == null) return;
 
         AuctionManager manager = plugin.getAuctionManager();
-        int durationHours = manager.getPlayerAuctionDuration(viewer);
-        if (isBidAuction) {
-            durationHours = plugin.getConfigManager().getBidDefaultDuration();
-        }
+        int durationHours = isBidAuction
+                ? plugin.getConfigManager().getBidDefaultDuration() : manager.getPlayerAuctionDuration(viewer);
         double taxRate = manager.getPlayerTaxRate(viewer);
 
-        String priceStr = plugin.getEconomyManager().format(price, currency);
-        String durationStr = TimeUtil.formatDuration(durationHours * 3_600_000L);
-        String taxStr = String.format("%.1f", taxRate);
+        String[] placeholders = {
+                "{item}", itemLabel(itemToSell),
+                "{amount}", String.valueOf(itemToSell.getAmount()),
+                "{price}", plugin.getEconomyManager().format(price, currency),
+                "{receive}", plugin.getEconomyManager().format(price - price * taxRate / 100.0, currency),
+                "{duration}", TimeUtil.formatDuration(durationHours * 3_600_000L),
+                "{tax}", Numbers.format(taxRate),
+                "{type}", plugin.getLangManager().getRaw(isBidAuction ? "listing.type-bid" : "listing.type-bin")
+        };
+        inventory = createInventory(cfg, "sell-confirm", 27, placeholders);
 
         ConfigurationSection buttons = cfg.getConfigurationSection("buttons");
-        if (buttons != null) {
-            if (buttons.contains("confirm")) {
-                confirmSlot = buttons.getInt("confirm.slot", 11);
-                ItemStack confirmItem = createButton(buttons.getConfigurationSection("confirm"));
-                if (confirmItem.hasItemMeta()) {
-                    ItemMeta meta = confirmItem.getItemMeta();
-                    ConfigurationSection confirmCfg = buttons.getConfigurationSection("confirm");
-                    if (confirmCfg != null && confirmCfg.contains("lore")) {
-                        List<Component> lore = new ArrayList<>();
-                        for (String line : confirmCfg.getStringList("lore")) {
-                            lore.add(text(line
-                                    .replace("{price}", priceStr)
-                                    .replace("{duration}", durationStr)
-                                    .replace("{tax}", taxStr)));
-                        }
-                        meta.lore(lore);
-                        confirmItem.setItemMeta(meta);
-                    }
-                }
-                inventory.setItem(confirmSlot, confirmItem);
-            }
-
-            if (buttons.contains("cancel")) {
-                cancelSlot = buttons.getInt("cancel.slot", 15);
-                inventory.setItem(cancelSlot, createButton(buttons.getConfigurationSection("cancel")));
-            }
-
-            if (buttons.contains("display-item")) {
-                displaySlot = buttons.getInt("display-item.slot", 13);
-                inventory.setItem(displaySlot, itemToSell.clone());
-            }
+        confirmSlot = placeButton(buttons, "confirm", placeholders);
+        cancelSlot = placeButton(buttons, "cancel", placeholders);
+        if (buttons != null && buttons.contains("display-item")) {
+            place(buttons.getInt("display-item.slot", 13), itemToSell.clone());
         }
-
         applyFiller(cfg);
     }
 
     @Override
     public void handleClick(InventoryClickEvent event) {
         event.setCancelled(true);
-
-        if (!checkCooldown((Player) event.getWhoClicked())) {
-            return;
-        }
-
         int slot = event.getRawSlot();
-        if (slot < 0 || slot >= inventory.getSize()) return;
+        if (slot < 0 || slot >= inventory.getSize() || !checkCooldown(viewer)) return;
 
         if (slot == confirmSlot) {
+            answered = true;
+            viewer.closeInventory();
             confirmListing();
         } else if (slot == cancelSlot) {
-            cancelListing();
+            viewer.closeInventory();
         }
     }
 
     private void confirmListing() {
-        confirmed = true;
-        viewer.closeInventory();
-
-        AuctionManager auctionManager = plugin.getAuctionManager();
-
-        int auctionId;
-        if (isBidAuction) {
-            auctionId = auctionManager.listBidItem(viewer, itemToSell, price, currency, isAutoRelist);
-        } else {
-            auctionId = auctionManager.listItem(viewer, itemToSell, price, currency, isAutoRelist);
+        ItemStack current = viewer.getInventory().getItem(inventorySlot);
+        if (!itemToSell.equals(current)) {
+            message("auction.item-changed");
+            return;
         }
 
-        if (auctionId > 0) {
-            if (isBidAuction) {
-                viewer.sendMessage(plugin.getLangManager().prefixed("bid.listed",
-                        "{price}", plugin.getEconomyManager().format(price, currency)));
-            } else {
-                viewer.sendMessage(plugin.getLangManager().prefixed("auction.listed",
-                        "{price}", plugin.getEconomyManager().format(price, currency)));
-            }
-            if (isAutoRelist) {
-                viewer.sendMessage(plugin.getLangManager().prefixed("auto-relist.enabled",
-                        "{max}", String.valueOf(plugin.getConfigManager().getMaxAutoRelists())));
-            }
-        } else {
-            // Failed - give item back
-            viewer.getInventory().setItemInMainHand(itemToSell);
-            viewer.sendMessage(plugin.getLangManager().prefixed("auction.auction-not-found"));
+        AuctionManager manager = plugin.getAuctionManager();
+        int limit = manager.getPlayerListingLimit(viewer);
+        if (manager.getPlayerActiveListings(viewer.getUniqueId()) >= limit) {
+            message("auction.listing-limit-reached", "{limit}", String.valueOf(limit));
+            return;
         }
-    }
-
-    private void cancelListing() {
-        confirmed = true;
-        viewer.closeInventory();
-        viewer.getInventory().setItemInMainHand(itemToSell);
-        viewer.sendMessage(plugin.getLangManager().prefixed("auction.listing-cancelled"));
+        manager.sellFromSlot(viewer, inventorySlot, price, currency, isBidAuction, isAutoRelist);
     }
 
     @Override
     public void onClose() {
         super.onClose();
-        if (!confirmed) {
-            viewer.getInventory().setItemInMainHand(itemToSell);
-            viewer.sendMessage(plugin.getLangManager().prefixed("auction.listing-cancelled"));
+        if (!answered) {
+            answered = true;
+            message("auction.listing-cancelled");
         }
     }
 }

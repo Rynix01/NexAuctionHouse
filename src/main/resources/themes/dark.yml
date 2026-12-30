@@ -8,10 +8,10 @@ icon: GRAY_STAINED_GLASS
 filler:
   material: GRAY_STAINED_GLASS_PANE
 
-# Title color prefix applied to GUI titles
-title-color: "<dark_gray>"
+# Colour of menu titles that do not set a colour of their own in gui/
+title-color: "<black>"
 
-# Aesthetic button material overrides
+# Icons for buttons with a theme-button line in gui/. You can add your own names here.
 buttons:
   confirm: LIME_STAINED_GLASS_PANE
   cancel: RED_STAINED_GLASS_PANE

@@ -1,15 +1,16 @@
 package net.nexuby.nexauctionhouse.config;
 
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
+import net.nexuby.nexauctionhouse.util.Numbers;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
-import org.bukkit.configuration.file.YamlConfiguration;
 
-import java.io.File;
+import java.text.SimpleDateFormat;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 public class ConfigManager {
 
@@ -100,6 +101,32 @@ public class ConfigManager {
         return config.getInt("general.expired-item-keep-days", 7);
     }
 
+    /** Language whose number style is used ("en-US": 1,000.50 / "tr-TR": 1.000,50); empty = general.language. */
+    public String getNumberLocale() {
+        String locale = config.getString("general.number-locale", "");
+        return locale == null || locale.isBlank() ? getDefaultLanguage() : locale;
+    }
+
+    public SimpleDateFormat getDateFormat() {
+        String pattern = config.getString("general.date-format", "dd/MM/yyyy HH:mm");
+        try {
+            return new SimpleDateFormat(pattern, Numbers.locale());
+        } catch (IllegalArgumentException exception) {
+            plugin.getLogger().warning("general.date-format '" + pattern + "' is not a valid date format.");
+            return new SimpleDateFormat("dd/MM/yyyy HH:mm", Numbers.locale());
+        }
+    }
+
+    /** How long a "type it in chat" question stays open; 0 = until it is answered. */
+    public int getChatInputTimeoutSeconds() {
+        return config.getInt("general.chat-input-timeout-seconds", 60);
+    }
+
+    /** Material and enchantment names are compared in capitals, so "diamond" in the file works too. */
+    private static List<String> upperCase(List<String> names) {
+        return names.stream().map(name -> name.trim().toUpperCase(Locale.ROOT)).toList();
+    }
+
     // -- Tax settings --
 
     public double getDefaultTaxRate() {
@@ -167,7 +194,7 @@ public class ConfigManager {
     }
 
     public List<String> getBlacklistedMaterials() {
-        return config.getStringList("blacklist.materials");
+        return upperCase(config.getStringList("blacklist.materials"));
     }
 
     public List<String> getBlacklistedLoreKeywords() {
@@ -179,7 +206,7 @@ public class ConfigManager {
     }
 
     public List<String> getBlacklistedEnchantments() {
-        return config.getStringList("blacklist.enchantments");
+        return upperCase(config.getStringList("blacklist.enchantments"));
     }
 
     public List<String> getBlacklistedNbtTags() {
@@ -191,7 +218,7 @@ public class ConfigManager {
     }
 
     public List<String> getWhitelistMaterials() {
-        return config.getStringList("blacklist.whitelist-materials");
+        return upperCase(config.getStringList("blacklist.whitelist-materials"));
     }
 
     /**
@@ -205,7 +232,7 @@ public class ConfigManager {
         for (String material : section.getKeys(false)) {
             double min = section.getDouble(material + ".min", getMinPrice());
             double max = section.getDouble(material + ".max", getMaxPrice());
-            limits.put(material.toUpperCase(), new double[]{min, max});
+            limits.put(material.toUpperCase(Locale.ROOT), new double[]{min, max});
         }
         return limits;
     }

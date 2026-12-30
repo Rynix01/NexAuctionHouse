@@ -1,0 +1,104 @@
+# NexAuctionHouse - Categories GUI Configuration
+
+title: "Kategoriler"
+size: 36
+
+categories:
+  swords:
+    slot: 10
+    material: DIAMOND_SWORD
+    name: "<red>Kılıçlar"
+    lore:
+      - "<gray>Bütün kılıçlar."
+    filter:
+      - "_SWORD"
+
+  armor:
+    slot: 11
+    material: DIAMOND_CHESTPLATE
+    name: "<blue>Zırhlar"
+    lore:
+      - "<gray>Bütün zırh parçaları."
+    filter:
+      - "_HELMET"
+      - "_CHESTPLATE"
+      - "_LEGGINGS"
+      - "_BOOTS"
+
+  tools:
+    slot: 12
+    material: DIAMOND_PICKAXE
+    name: "<aqua>Aletler"
+    lore:
+      - "<gray>Bütün aletler."
+    filter:
+      - "_PICKAXE"
+      - "_AXE"
+      - "_SHOVEL"
+      - "_HOE"
+      - "SHEARS"
+      - "FLINT_AND_STEEL"
+      - "FISHING_ROD"
+
+  bows:
+    slot: 13
+    material: BOW
+    name: "<yellow>Menzilli Silahlar"
+    lore:
+      - "<gray>Yaylar, arbaletler ve üç çatallı mızrak."
+    filter:
+      - "BOW"
+      - "CROSSBOW"
+      - "TRIDENT"
+
+  blocks:
+    slot: 14
+    material: GRASS_BLOCK
+    name: "<green>Bloklar"
+    lore:
+      - "<gray>Bütün bloklar."
+    # Blocks will use a special filter that checks Material.isBlock()
+    filter-type: "block"
+
+  potions:
+    slot: 15
+    material: POTION
+    name: "<light_purple>İksirler"
+    lore:
+      - "<gray>İksirler ve iksirli oklar."
+    filter:
+      - "POTION"
+      - "SPLASH_POTION"
+      - "LINGERING_POTION"
+      - "TIPPED_ARROW"
+
+  food:
+    slot: 16
+    material: GOLDEN_APPLE
+    name: "<gold>Yiyecekler"
+    lore:
+      - "<gray>Bütün yiyecekler."
+    # Food will use a special filter that checks Material.isEdible()
+    filter-type: "food"
+
+  misc:
+    slot: 22
+    material: ENDER_PEARL
+    name: "<white>Diğer"
+    lore:
+      - "<gray>Geri kalan her şey."
+    filter-type: "misc"
+
+buttons:
+  back:
+    slot: 31
+    material: DARK_OAK_DOOR
+    name: "<red>Geri"
+    lore:
+      - "<gray>Ana menüye dön."
+
+filler:
+  enabled: true
+  use-theme: true
+  material: BLACK_STAINED_GLASS_PANE
+  name: " "

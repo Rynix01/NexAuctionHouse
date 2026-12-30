@@ -37,8 +37,7 @@ public class BundlePreviewGui extends AbstractGui {
             return;
         }
 
-        inventory = Bukkit.createInventory(this, gui.getInt("size", 54),
-                text(gui.getString("title", "<dark_gray>Bundle Preview")));
+        inventory = createInventory(gui, "bundle-preview", 54);
 
         List<Integer> itemSlots = gui.getIntegerList("item-slots");
         List<ItemStack> items = auctionItem.getBundleItems();
@@ -49,41 +48,14 @@ public class BundlePreviewGui extends AbstractGui {
 
         ConfigurationSection buttons = gui.getConfigurationSection("buttons");
         if (buttons != null) {
-            placeButton(buttons.getConfigurationSection("info"),
+            placeButton(buttons, "info",
                     "{seller}", escapeMiniMessage(auctionItem.getSellerName()),
                     "{count}", String.valueOf(items.size()),
                     "{price}", plugin.getEconomyManager().format(auctionItem.getPrice(), auctionItem.getCurrency()),
                     "{time}", TimeUtil.formatDuration(auctionItem.getRemainingTime()));
-            backSlot = placeButton(buttons.getConfigurationSection("back"));
+            backSlot = placeButton(buttons, "back");
         }
         applyFiller(gui);
-    }
-
-    private int placeButton(ConfigurationSection section, String... replacements) {
-        if (section == null) return -1;
-        int slot = section.getInt("slot", -1);
-        if (slot < 0 || slot >= inventory.getSize()) return -1;
-        Material material = Material.matchMaterial(section.getString("material", "STONE"));
-        if (material == null) material = Material.STONE;
-        ItemStack item = new ItemStack(material);
-        ItemMeta meta = item.getItemMeta();
-        meta.displayName(text(replace(section.getString("name", " "), replacements)));
-        List<Component> lore = new ArrayList<>();
-        for (String line : section.getStringList("lore")) {
-            lore.add(text(replace(line, replacements)));
-        }
-        meta.lore(lore);
-        item.setItemMeta(meta);
-        inventory.setItem(slot, item);
-        return slot;
-    }
-
-    private static String replace(String value, String... replacements) {
-        String result = value;
-        for (int i = 0; i + 1 < replacements.length; i += 2) {
-            result = result.replace(replacements[i], replacements[i + 1]);
-        }
-        return result;
     }
 
     @Override

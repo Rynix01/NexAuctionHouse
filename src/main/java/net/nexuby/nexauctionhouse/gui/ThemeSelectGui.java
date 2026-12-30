@@ -1,25 +1,26 @@
 package net.nexuby.nexauctionhouse.gui;
 
-import net.kyori.adventure.text.Component;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.manager.ThemeManager;
 import org.bukkit.Bukkit;
-import org.bukkit.Material;
 import org.bukkit.Sound;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+/** Theme picker, laid out by gui/theme-select.yml. The themes themselves are files in themes/. */
 public class ThemeSelectGui extends AbstractGui {
 
-    private static final int BACK_SLOT = 49;
-
     private final Runnable backAction;
-    private final List<String> themeIds = new ArrayList<>();
+    private final Map<Integer, String> themeSlots = new HashMap<>();
+    private int backSlot = -1;
 
     public ThemeSelectGui(NexAuctionHouse plugin, Player viewer, Runnable backAction) {
         super(plugin, viewer);
@@ -28,211 +29,76 @@ public class ThemeSelectGui extends AbstractGui {
 
     @Override
     protected void build() {
-        ThemeManager tm = plugin.getThemeManager();
-        String currentTheme = tm.getPlayerTheme(viewer.getUniqueId());
+        FileConfiguration cfg = guiConfig("theme-select");
+        if (cfg == null) return;
 
-        inventory = Bukkit.createInventory(this, 54, text("<dark_gray>Select Theme"));
+        ThemeManager themes = plugin.getThemeManager();
+        String currentTheme = themes.getPlayerTheme(viewer.getUniqueId());
+        inventory = createInventory(cfg, "theme-select", 54);
+        themeSlots.clear();
 
-        // Fill background with player's current theme filler
-        Material fillerMat = tm.getFillerMaterial(viewer.getUniqueId());
-        ItemStack filler = new ItemStack(fillerMat);
-        ItemMeta fillerMeta = filler.getItemMeta();
-        fillerMeta.displayName(text(" "));
-        filler.setItemMeta(fillerMeta);
-        for (int i = 0; i < inventory.getSize(); i++) {
-            inventory.setItem(i, filler);
-        }
-
-        // Title item
-        ItemStack titleItem = new ItemStack(Material.PAINTING);
-        ItemMeta titleMeta = titleItem.getItemMeta();
-        titleMeta.displayName(text("<gold>GUI Themes"));
-        titleMeta.lore(List.of(
-                text("<gray>Select a theme to customize"),
-                text("<gray>the look of your menus."),
-                text(""),
-                text("<gray>Current: <yellow>" + tm.getThemeName(currentTheme))
-        ));
-        titleItem.setItemMeta(titleMeta);
-        inventory.setItem(4, titleItem);
-
-        // Place theme items starting at slot 20
-        themeIds.clear();
-        int[] slots = {20, 22, 24};
+        List<Integer> slots = cfg.getIntegerList("theme-slots");
         int index = 0;
-
-        for (String themeId : tm.getThemeIds()) {
-            if (index >= slots.length) break;
-
-            themeIds.add(themeId);
+        for (String themeId : themes.getThemeIds()) {
+            if (index >= slots.size()) {
+                report("gui/theme-select.yml has fewer theme-slots than there are themes; some themes are not shown.");
+                break;
+            }
+            int slot = slots.get(index++);
             boolean selected = themeId.equalsIgnoreCase(currentTheme);
-
-            Material icon = tm.getThemeIcon(themeId);
-            ItemStack item = new ItemStack(icon);
-            ItemMeta meta = item.getItemMeta();
-
-            String themeName = tm.getThemeName(themeId);
-            String desc = tm.getThemeDescription(themeId);
-
-            if (selected) {
-                meta.displayName(text("<green>" + themeName + " <gray>(Selected)"));
-                meta.setEnchantmentGlintOverride(true);
-            } else {
-                meta.displayName(text("<yellow>" + themeName));
-            }
-
-            List<Component> lore = new ArrayList<>();
-            lore.add(text("<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"));
-            if (!desc.isEmpty()) {
-                lore.add(text("<gray>" + desc));
-                lore.add(text(""));
-            }
-
-            // Show preview of filler material
-            Material previewMat = Material.matchMaterial(
-                    tm.getTheme(themeId).getString("filler.material", "BLACK_STAINED_GLASS_PANE"));
-            if (previewMat != null) {
-                lore.add(text("<gray>Background: <white>" + formatMaterial(previewMat)));
-            }
-
-            lore.add(text("<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"));
-
-            if (selected) {
-                lore.add(text("<green>Currently selected!"));
-            } else {
-                lore.add(text("<yellow>Click to select this theme."));
-            }
-
-            meta.lore(lore);
-            item.setItemMeta(meta);
-            inventory.setItem(slots[index], item);
-            index++;
+            place(slot, themeIcon(cfg.getConfigurationSection(selected ? "selected-theme" : "theme"), themeId));
+            themeSlots.put(slot, themeId);
         }
 
-        // If there are more than 3 themes, place them in the next row
-        if (tm.getThemeIds().size() > 3) {
-            int[] extraSlots = {29, 30, 31, 32, 33};
-            int extraIndex = 0;
-            int totalIndex = 0;
+        ConfigurationSection buttons = cfg.getConfigurationSection("buttons");
+        placeButton(buttons, "header", "{theme}", themes.getThemeName(currentTheme));
+        backSlot = placeButton(buttons, "back");
+        applyFiller(cfg);
+    }
 
-            for (String themeId : tm.getThemeIds()) {
-                totalIndex++;
-                if (totalIndex <= 3) continue; // Already placed above
-                if (extraIndex >= extraSlots.length) break;
+    private ItemStack themeIcon(ConfigurationSection template, String themeId) {
+        ThemeManager themes = plugin.getThemeManager();
+        String description = themes.getThemeDescription(themeId);
+        ItemStack styled = createButton(template,
+                "{theme}", themes.getThemeName(themeId),
+                "{description}", description.isEmpty() ? null : description);
 
-                themeIds.add(themeId);
-                boolean selected = themeId.equalsIgnoreCase(currentTheme);
-
-                Material icon = tm.getThemeIcon(themeId);
-                ItemStack item = new ItemStack(icon);
-                ItemMeta meta = item.getItemMeta();
-
-                String themeName = tm.getThemeName(themeId);
-
-                if (selected) {
-                    meta.displayName(text("<green>" + themeName + " <gray>(Selected)"));
-                    meta.setEnchantmentGlintOverride(true);
-                } else {
-                    meta.displayName(text("<yellow>" + themeName));
-                }
-
-                List<Component> lore = new ArrayList<>();
-                lore.add(text("<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"));
-                String desc = tm.getThemeDescription(themeId);
-                if (!desc.isEmpty()) {
-                    lore.add(text("<gray>" + desc));
-                }
-                lore.add(text("<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"));
-
-                if (selected) {
-                    lore.add(text("<green>Currently selected!"));
-                } else {
-                    lore.add(text("<yellow>Click to select this theme."));
-                }
-
-                meta.lore(lore);
-                item.setItemMeta(meta);
-                inventory.setItem(extraSlots[extraIndex], item);
-                extraIndex++;
-            }
-        }
-
-        // Back button
-        ItemStack back = new ItemStack(Material.ARROW);
-        ItemMeta backMeta = back.getItemMeta();
-        backMeta.displayName(text("<yellow>Back"));
-        backMeta.lore(List.of(text("<gray>Return to previous menu.")));
-        back.setItemMeta(backMeta);
-        inventory.setItem(BACK_SLOT, back);
+        // The look comes from the template, the material from the theme itself
+        ItemStack icon = new ItemStack(themes.getThemeIcon(themeId));
+        ItemMeta look = styled.getItemMeta();
+        ItemMeta meta = icon.getItemMeta();
+        if (look == null || meta == null) return styled;
+        meta.displayName(look.displayName());
+        meta.lore(look.lore());
+        if (look.hasEnchantmentGlintOverride()) meta.setEnchantmentGlintOverride(look.getEnchantmentGlintOverride());
+        icon.setItemMeta(meta);
+        return icon;
     }
 
     @Override
     public void handleClick(InventoryClickEvent event) {
         event.setCancelled(true);
-
-        if (!checkCooldown(viewer)) return;
-
         int slot = event.getRawSlot();
-        if (slot < 0 || slot >= inventory.getSize()) return;
+        if (slot < 0 || slot >= inventory.getSize() || !checkCooldown(viewer)) return;
 
-        if (slot == BACK_SLOT) {
-            if (backAction != null) {
-                backAction.run();
-            } else {
-                viewer.closeInventory();
-            }
+        if (slot == backSlot) {
+            if (backAction != null) backAction.run();
+            else viewer.closeInventory();
             return;
         }
 
-        // Check if a theme slot was clicked
-        ThemeManager tm = plugin.getThemeManager();
-        int[] firstRowSlots = {20, 22, 24};
-        int[] secondRowSlots = {29, 30, 31, 32, 33};
+        String theme = themeSlots.get(slot);
+        ThemeManager themes = plugin.getThemeManager();
+        if (theme == null || theme.equalsIgnoreCase(themes.getPlayerTheme(viewer.getUniqueId()))) return;
 
-        String clickedTheme = null;
+        // Used at once by the menu below, written to the database in the background
+        themes.setPlayerTheme(viewer.getUniqueId(), theme);
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> themes.savePlayerTheme(viewer.getUniqueId(), theme));
 
-        for (int i = 0; i < firstRowSlots.length; i++) {
-            if (slot == firstRowSlots[i] && i < themeIds.size()) {
-                clickedTheme = themeIds.get(i);
-                break;
-            }
-        }
-
-        if (clickedTheme == null) {
-            for (int i = 0; i < secondRowSlots.length; i++) {
-                int themeIndex = 3 + i;
-                if (slot == secondRowSlots[i] && themeIndex < themeIds.size()) {
-                    clickedTheme = themeIds.get(themeIndex);
-                    break;
-                }
-            }
-        }
-
-        if (clickedTheme != null) {
-            String current = tm.getPlayerTheme(viewer.getUniqueId());
-            if (clickedTheme.equalsIgnoreCase(current)) return; // Already selected
-
-            final String theme = clickedTheme;
-            Bukkit.getScheduler().runTaskAsynchronously(plugin, () ->
-                    tm.savePlayerTheme(viewer.getUniqueId(), theme));
-
+        if (plugin.getNotificationManager().hasSoundEnabled(viewer.getUniqueId())) {
             viewer.playSound(viewer.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.2f);
-            viewer.sendMessage(plugin.getLangManager().prefixed("theme.selected",
-                    "{theme}", tm.getThemeName(clickedTheme)));
-
-            // Rebuild to reflect new theme immediately
-            build();
-            viewer.openInventory(inventory);
         }
-    }
-
-    private String formatMaterial(Material material) {
-        String name = material.name().replace("_", " ");
-        StringBuilder formatted = new StringBuilder();
-        for (String word : name.split(" ")) {
-            if (!formatted.isEmpty()) formatted.append(" ");
-            formatted.append(word.charAt(0)).append(word.substring(1).toLowerCase());
-        }
-        return formatted.toString();
+        message("theme.selected", "{theme}", themes.getThemeName(theme));
+        open();
     }
 }

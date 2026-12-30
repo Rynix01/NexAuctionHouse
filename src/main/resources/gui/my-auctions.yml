@@ -1,6 +1,6 @@
 # NexAuctionHouse - My Auctions GUI Configuration
 
-title: "<dark_gray>My Auctions"
+title: "My Auctions"
 size: 54
 
 item-slots:
@@ -32,13 +32,13 @@ buttons:
     material: ARROW
     name: "<yellow>Previous Page"
     lore:
-      - "<gray>Click to go back."
+      - "<gray>Page {page}/{pages}"
   next-page:
     slot: 50
     material: ARROW
     name: "<yellow>Next Page"
     lore:
-      - "<gray>Click to go forward."
+      - "<gray>Page {page}/{pages}"
   expired-items:
     slot: 49
     material: HOPPER

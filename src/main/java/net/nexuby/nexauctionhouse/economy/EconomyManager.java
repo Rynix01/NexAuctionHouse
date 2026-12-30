@@ -1,6 +1,7 @@
 package net.nexuby.nexauctionhouse.economy;
 
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
+import net.nexuby.nexauctionhouse.util.Numbers;
 import net.nexuby.nexauctionhouse.economy.provider.*;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.configuration.ConfigurationSection;
@@ -22,6 +23,9 @@ public class EconomyManager {
     // Also keyed by provider id (e.g. "vault", "playerpoints", "tokenmanager")
     private final Map<String, EconomyProvider> providersById = new LinkedHashMap<>();
 
+    // How prices are written, per currency (economy.providers.<id>.format), e.g. "{amount} coins"
+    private final Map<String, String> formats = new HashMap<>();
+
     // The default provider (first enabled one)
     private EconomyProvider defaultProvider;
 
@@ -36,6 +40,7 @@ public class EconomyManager {
     public boolean setup() {
         providersByCurrency.clear();
         providersById.clear();
+        formats.clear();
         defaultProvider = null;
 
         FileConfiguration config = plugin.getConfigManager().getConfig();
@@ -59,7 +64,7 @@ public class EconomyManager {
             if (!enabled) continue;
 
             String displayName = providerSection.getString("display-name", key);
-            String currencyName = providerSection.getString("currency-name", key).toLowerCase();
+            String currencyName = providerSection.getString("currency-name", key).toLowerCase(Locale.ROOT);
             String pluginCurrency = providerSection.getString("plugin-currency", "");
 
             EconomyProvider provider = createProvider(key, displayName, currencyName, pluginCurrency);
@@ -70,6 +75,8 @@ public class EconomyManager {
 
             if (provider.isAvailable()) {
                 registerProvider(provider);
+                String format = providerSection.getString("format", "");
+                if (format.contains("{amount}")) formats.put(currencyName, format);
                 plugin.getLogger().info("Economy provider registered: " + provider.getDisplayName()
                         + " (currency: " + provider.getCurrencyName() + ")");
             } else {
@@ -80,8 +87,23 @@ public class EconomyManager {
         return defaultProvider != null;
     }
 
+    /** Applies changed economy settings. If they name no working economy, the old ones stay. */
+    public void reload() {
+        Map<String, EconomyProvider> currencies = new LinkedHashMap<>(providersByCurrency);
+        Map<String, EconomyProvider> ids = new LinkedHashMap<>(providersById);
+        Map<String, String> oldFormats = new HashMap<>(formats);
+        EconomyProvider oldDefault = defaultProvider;
+        if (setup()) return;
+
+        providersByCurrency.putAll(currencies);
+        providersById.putAll(ids);
+        formats.putAll(oldFormats);
+        defaultProvider = oldDefault;
+        plugin.getLogger().warning("No economy in config.yml is available, the previous one stays in use.");
+    }
+
     private EconomyProvider createProvider(String type, String displayName, String currencyName, String pluginCurrency) {
-        return switch (type.toLowerCase()) {
+        return switch (type.toLowerCase(Locale.ROOT)) {
             case "vault" -> new VaultProvider(displayName, currencyName);
             case "playerpoints" -> new PlayerPointsProvider(displayName, currencyName);
             case "tokenmanager" -> new TokenManagerProvider(displayName, currencyName);
@@ -107,7 +129,7 @@ public class EconomyManager {
         if (currency == null || currency.isEmpty()) {
             return defaultProvider;
         }
-        EconomyProvider provider = providersByCurrency.get(currency.toLowerCase());
+        EconomyProvider provider = providersByCurrency.get(currency.toLowerCase(Locale.ROOT));
         return provider != null ? provider : defaultProvider;
     }
 
@@ -128,7 +150,7 @@ public class EconomyManager {
     }
 
     public boolean isValidCurrency(String currency) {
-        return currency != null && providersByCurrency.containsKey(currency.toLowerCase());
+        return currency != null && providersByCurrency.containsKey(currency.toLowerCase(Locale.ROOT));
     }
 
     public boolean supportsAmount(double amount, String currency) {
@@ -159,7 +181,10 @@ public class EconomyManager {
     }
 
     public String format(double amount, String currency) {
-        return getProvider(currency).format(amount);
+        EconomyProvider provider = getProvider(currency);
+        String format = formats.get(provider.getCurrencyName());
+        return format == null
+                ? provider.format(amount) : format.replace("{amount}", Numbers.money(amount));
     }
 
     // -- Legacy convenience methods using default provider --
@@ -184,7 +209,7 @@ public class EconomyManager {
     }
 
     public String format(double amount) {
-        return defaultProvider.format(amount);
+        return format(amount, defaultProvider.getCurrencyName());
     }
 
     private boolean isValidAmount(double amount) {

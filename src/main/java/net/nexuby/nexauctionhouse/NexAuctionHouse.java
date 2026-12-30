@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse;
 
+import net.nexuby.nexauctionhouse.gui.AbstractGui;
 import net.nexuby.nexauctionhouse.command.AuctionCommand;
 import net.nexuby.nexauctionhouse.config.ConfigManager;
 import net.nexuby.nexauctionhouse.config.GuiConfig;
@@ -82,12 +83,13 @@ public class NexAuctionHouse extends JavaPlugin {
         // Initialize cursor protection
         this.cursorProtectionManager = new CursorProtectionManager(this);
 
+        // Needed by the auction manager: a favourite listing that ran out while the server was
+        // off is announced to its watchers as soon as the auctions are loaded.
+        this.notificationManager = new NotificationManager(this);
+
         // Initialize auction manager
         this.auctionManager = new AuctionManager(this);
         auctionManager.loadActiveAuctions();
-
-        // Initialize notification manager
-        this.notificationManager = new NotificationManager(this);
 
         // Initialize theme manager
         this.themeManager = new ThemeManager(this);
@@ -242,6 +244,8 @@ public class NexAuctionHouse extends JavaPlugin {
         langManager.load();
         guiConfig.load();
         themeManager.load();
+        economyManager.reload();
+        AbstractGui.clearReports();
         getLogger().info("All configurations have been reloaded.");
     }
 }

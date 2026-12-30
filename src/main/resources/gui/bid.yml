@@ -1,6 +1,6 @@
 # NexAuctionHouse - Bid Placement GUI Configuration
 
-title: "<dark_gray>Place Bid"
+title: "Place Bid"
 size: 27
 
 buttons:

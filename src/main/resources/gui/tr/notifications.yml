@@ -1,0 +1,95 @@
+# NexAuctionHouse - Notification Settings GUI
+
+title: "Bildirim Ayarları"
+size: 54
+
+buttons:
+  header:
+    slot: 4
+    material: BELL
+    name: "<gold>Bildirim Tercihleri"
+    lore:
+      - "<gray>Hangi bildirimleri alacağını seç."
+      - "<gray>Komutla: /ah notifications on|off"
+  sale:
+    slot: 20
+    enabled-material: GOLD_INGOT
+    disabled-material: GRAY_DYE
+    name: "<yellow>Satış Bildirimleri"
+    lore:
+      - "<gray>Eşyan satılınca haber verir."
+      - ""
+      - "<gray>Durum: {status}"
+      - "<yellow>Değiştirmek için tıkla."
+  bid:
+    slot: 22
+    enabled-material: DIAMOND
+    disabled-material: GRAY_DYE
+    name: "<aqua>Teklif Bildirimleri"
+    lore:
+      - "<gray>Teklif gelince veya geçilince haber verir."
+      - ""
+      - "<gray>Durum: {status}"
+      - "<yellow>Değiştirmek için tıkla."
+  sound:
+    slot: 24
+    enabled-material: NOTE_BLOCK
+    disabled-material: GRAY_DYE
+    name: "<green>Ses Efektleri"
+    lore:
+      - "<gray>Müzayede olaylarında ses çalar."
+      - ""
+      - "<gray>Durum: {status}"
+      - "<yellow>Değiştirmek için tıkla."
+  login:
+    slot: 29
+    enabled-material: OAK_DOOR
+    disabled-material: GRAY_DYE
+    name: "<white>Giriş Bildirimleri"
+    lore:
+      - "<gray>Girişte bekleyen para ve eşyaları gösterir."
+      - ""
+      - "<gray>Durum: {status}"
+      - "<yellow>Değiştirmek için tıkla."
+  favorite:
+    slot: 31
+    enabled-material: NETHER_STAR
+    disabled-material: GRAY_DYE
+    name: "<light_purple>Favori Bildirimleri"
+    lore:
+      - "<gray>Favori ilanın satılınca veya kalkınca haber verir."
+      - ""
+      - "<gray>Durum: {status}"
+      - "<yellow>Değiştirmek için tıkla."
+  all:
+    slot: 33
+    enabled-material: LIME_DYE
+    disabled-material: RED_DYE
+    name: "<gold>Tüm Bildirimler"
+    lore:
+      - "<gray>Hepsini tek seferde aç veya kapat."
+      - ""
+      - "<gray>Durum: {status}"
+      - "<yellow>Hepsini değiştirmek için tıkla."
+  theme:
+    slot: 40
+    material: PAINTING
+    name: "<gold>Menü Teması"
+    lore:
+      - "<gray>Menülerinin görünümünü değiştir."
+      - ""
+      - "<gray>Seçili: <yellow>{theme}"
+      - "<yellow>Temaları görmek için tıkla."
+  back:
+    slot: 49
+    material: ARROW
+    name: "<yellow>Geri"
+    lore:
+      - "<gray>Önceki menüye dön."
+
+filler:
+  enabled: true
+  # false = use the material below instead of the player's selected theme.
+  use-theme: true
+  material: BLACK_STAINED_GLASS_PANE
+  name: " "

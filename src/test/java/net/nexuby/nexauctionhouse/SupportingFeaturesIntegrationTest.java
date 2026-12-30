@@ -131,7 +131,9 @@ class SupportingFeaturesIntegrationTest extends MockPluginTestSupport {
     void timeFormattingUsesLanguageResources() {
         assertEquals("Expired", TimeUtil.formatDuration(0));
         assertEquals("1h 5m", TimeUtil.formatDuration(3_900_000));
-        assertEquals("0m", TimeUtil.formatDuration(30_000));
+        assertEquals("30s", TimeUtil.formatDuration(30_000));
+        assertEquals("48h", TimeUtil.formatDuration(172_800_000));
+        assertEquals("7d", TimeUtil.formatDuration(604_800_000));
     }
 
     @Test

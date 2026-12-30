@@ -6,6 +6,9 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -36,7 +39,7 @@ public class ThemeManager {
         File[] files = themesFolder.listFiles((dir, name) -> name.endsWith(".yml"));
         if (files != null) {
             for (File file : files) {
-                String id = file.getName().replace(".yml", "").toLowerCase();
+                String id = file.getName().replace(".yml", "").toLowerCase(Locale.ROOT);
                 themes.put(id, YamlConfiguration.loadConfiguration(file));
             }
         }
@@ -46,8 +49,14 @@ public class ThemeManager {
 
     private void saveDefault(String fileName) {
         File file = new File(plugin.getDataFolder(), "themes/" + fileName);
-        if (!file.exists()) {
-            plugin.saveResource("themes/" + fileName, false);
+        if (file.exists()) return;
+        String translated = "themes/" + plugin.getConfigManager().getDefaultLanguage() + "/" + fileName;
+        InputStream stream = plugin.getResource(translated);
+        if (stream == null) stream = plugin.getResource("themes/" + fileName);
+        try (InputStream source = stream) {
+            if (source != null) Files.copy(source, file.toPath());
+        } catch (IOException exception) {
+            plugin.getLogger().warning("Could not create themes/" + fileName + ": " + exception.getMessage());
         }
     }
 
@@ -80,7 +89,7 @@ public class ThemeManager {
     // -- Theme data access --
 
     public FileConfiguration getTheme(String id) {
-        return themes.get(id.toLowerCase());
+        return themes.get(id.toLowerCase(Locale.ROOT));
     }
 
     public Set<String> getThemeIds() {
@@ -88,26 +97,26 @@ public class ThemeManager {
     }
 
     public String getThemeName(String id) {
-        FileConfiguration cfg = themes.get(id.toLowerCase());
+        FileConfiguration cfg = themes.get(id.toLowerCase(Locale.ROOT));
         if (cfg == null) return id;
         return cfg.getString("name", id);
     }
 
     public String getThemeDescription(String id) {
-        FileConfiguration cfg = themes.get(id.toLowerCase());
+        FileConfiguration cfg = themes.get(id.toLowerCase(Locale.ROOT));
         if (cfg == null) return "";
         return cfg.getString("description", "");
     }
 
     public Material getThemeIcon(String id) {
-        FileConfiguration cfg = themes.get(id.toLowerCase());
+        FileConfiguration cfg = themes.get(id.toLowerCase(Locale.ROOT));
         if (cfg == null) return Material.PAINTING;
         Material mat = Material.matchMaterial(cfg.getString("icon", "PAINTING"));
         return mat != null ? mat : Material.PAINTING;
     }
 
     public boolean isValidTheme(String id) {
-        return themes.containsKey(id.toLowerCase());
+        return themes.containsKey(id.toLowerCase(Locale.ROOT));
     }
 
     // -- Theme resolution helpers --

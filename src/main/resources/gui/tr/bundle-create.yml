@@ -1,0 +1,105 @@
+# NexAuctionHouse - Bundle Creation GUI
+
+title: "Paket Oluştur"
+size: 54
+
+# Each entry maps, in order, to player storage slots 0-35.
+player-slots:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  - 8
+  - 9
+  - 10
+  - 11
+  - 12
+  - 13
+  - 14
+  - 15
+  - 16
+  - 17
+  - 18
+  - 19
+  - 20
+  - 21
+  - 22
+  - 23
+  - 24
+  - 25
+  - 26
+  - 27
+  - 28
+  - 29
+  - 30
+  - 31
+  - 32
+  - 33
+  - 34
+  - 35
+
+item-lore:
+  selected:
+    - ""
+    - "<green>✔ Pakette"
+    - "<yellow>Paketten çıkarmak için tıkla."
+  available:
+    - ""
+    - "<gray>Pakete eklemek için tıkla."
+  full:
+    - ""
+    - "<red>Paket dolu! (en çok {max} eşya)"
+
+buttons:
+  confirm:
+    slot: 48
+    material: LIME_STAINED_GLASS_PANE
+    name: "<green>Paket Oluştur"
+    lore:
+      - "<gray>Eşya: <yellow>{selected}/{max}"
+      - "<gray>Paket fiyatı: <yellow>{price}"
+      - ""
+      - "<yellow>Paketi satışa koymak için tıkla."
+  info:
+    slot: 49
+    material: CHEST
+    name: "<gold>Paket Nedir?"
+    lore:
+      - "<gray>Yukarıdan eşyalarını seç."
+      - "<gray>Seçtiklerin tek ilanda satılır."
+      - ""
+      - "<gray>Seçilen: <yellow>{selected}/{max}"
+      - "<gray>En az eşya: <yellow>{min}"
+  cancel:
+    slot: 50
+    material: RED_STAINED_GLASS_PANE
+    name: "<red>Vazgeç"
+    lore:
+      - "<gray>Paket oluşturmadan dön."
+
+filler:
+  enabled: true
+  use-theme: true
+  material: BLACK_STAINED_GLASS_PANE
+  name: " "
+  slots:
+    - 36
+    - 37
+    - 38
+    - 39
+    - 40
+    - 41
+    - 42
+    - 43
+    - 44
+    - 45
+    - 46
+    - 47
+    - 51
+    - 52
+    - 53
+

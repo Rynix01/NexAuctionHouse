@@ -1,0 +1,129 @@
+# NexAuctionHouse - Item Preview GUI
+# All positions, icons and player-facing panel text can be changed here.
+
+title: "Eşya İnceleme"
+size: 54
+
+slots:
+  item: 13
+  enchantments: 29
+  attributes: 31
+  details: 33
+  shulker-info: 22
+  book-page: 22
+  book-previous: 29
+  book-next: 33
+  book-details: 40
+  armor-info: 22
+  armor-helmet: 10
+  armor-chestplate: 19
+  armor-leggings: 28
+  armor-boots: 37
+
+shulker-item-slots:
+  - 28
+  - 29
+  - 30
+  - 31
+  - 32
+  - 33
+  - 34
+  - 37
+  - 38
+  - 39
+  - 40
+  - 41
+  - 42
+  - 43
+  - 46
+  - 47
+  - 48
+  - 49
+  - 50
+  - 51
+  - 52
+
+panels:
+  enchantments:
+    material: ENCHANTED_BOOK
+    name: "<aqua>Büyüler"
+    separator: "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+    empty: "<gray>Büyü yok."
+    entry: "{color}{name} {level}"
+    # {color} for enchantments below and at (or above) their normal maximum level
+    level-color: "<green>"
+    max-level-color: "<gold>"
+  attributes:
+    material: IRON_SWORD
+    name: "<yellow>Özellikler"
+    separator: "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+    empty: "<gray>Özel özellik yok."
+    entry: "<green>{amount} <gray>{attribute}"
+  details:
+    material: NAME_TAG
+    name: "<light_purple>Eşya Bilgisi"
+    separator: "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+    type: "<gray>Tür: <white>{type}"
+    amount: "<gray>Adet: <white>{amount}"
+    durability: "<gray>Dayanıklılık: <white>{remaining}/{max}"
+    unbreakable: "<aqua>Kırılmaz"
+    custom-model: "<gray>Özel model: <white>#{model}"
+    plugin-item: "<gray>Eklenti eşyası: <yellow>{id}"
+    average-price: "<gray>Ortalama fiyat: <aqua>{price}"
+    average-source: "<dark_gray>Son {days} günün satışları"
+  shulker:
+    material: CHEST
+    name: "<gold>Shulker Kutusunun İçi"
+    lore:
+      - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+      - "<gray>Kutunun içindeki eşyalar."
+      - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+  book-page:
+    material: WRITABLE_BOOK
+    name: "<gold>Sayfa {page}/{pages}"
+    text-color: "<white>"
+    separator: "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+  book-details:
+    material: NAME_TAG
+    name: "<light_purple>Kitap Bilgisi"
+    separator: "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+    title: "<gray>Başlık: <white>{title}"
+    author: "<gray>Yazar: <white>{author}"
+    pages: "<gray>Sayfa: <white>{pages}"
+  armor:
+    material: ARMOR_STAND
+    name: "<gold>Zırh Parçası"
+    lore:
+      - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+      - "<gray>Bu bir zırh parçası."
+      - "<gray>Yeri: <white>{slot}"
+      - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
+  empty-armor:
+    material: LIGHT_GRAY_STAINED_GLASS_PANE
+    name: "<gray>{slot}"
+
+buttons:
+  book-previous:
+    material: ARROW
+    name: "<yellow>Önceki Sayfa"
+  book-next:
+    material: ARROW
+    name: "<yellow>Sonraki Sayfa"
+  back:
+    slot: 45
+    material: DARK_OAK_DOOR
+    name: "<yellow>Geri"
+    lore:
+      - "<gray>Önceki menüye dön."
+  close:
+    slot: 53
+    material: BARRIER
+    name: "<red>Kapat"
+    lore:
+      - "<gray>Menüyü kapat."
+
+filler:
+  enabled: true
+  use-theme: true
+  material: BLACK_STAINED_GLASS_PANE
+  name: " "

@@ -10,25 +10,25 @@ Paper 1.21.4 and Paper 26.2, with performance and player experience in mind.
 - **Full Auction System** — List, browse, buy, and cancel auctions through an intuitive GUI
 - **Bid / Auction System** — Create auctions with `--bid` flag. Players bid in real-time with anti-snipe protection. Automatic winner determination and loser refunds on expiry
 - **Favorites / Watchlist** — Shift+click any listing to add it to your favorites. Get notified when favorited items are sold, cancelled, or expire. Configurable per-player favorite limit
-- **Price History & Statistics** — View personal buy/sell history with `/ah history`. Average market price is calculated from completed sales in a configurable rolling window and displayed in item tooltips. Admin stats GUI includes top sellers, most expensive sales, and daily volume
+- **Price History & Statistics** — View personal buy/sell history with `/ah history`. Average market price per item is calculated from completed sales in a configurable rolling window and displayed in item tooltips. Admin stats GUI includes top sellers, most expensive sales, and daily volume
 - **Item Preview System** — Right-click any listing to open a detailed preview GUI. Shows full enchantment list, attribute modifiers, durability, custom item info, and average market price. Shulker box contents are displayed in-GUI. Written book pages can be browsed. Armor pieces show their slot position visually. Preview works from all GUIs (main menu, favorites, admin, history)
 - **Notification Preferences** — Per-player notification settings stored in database. Toggle individual settings in the configurable GUI or use `/ah notifications on|off|toggle`. The complete notification system also has a global master switch
 - **Auto-Relist** — Automatically relist expired auctions with `--autorelist` flag. Configurable max relist count and optional cost percentage. Relist counter displayed in item lore. Discord webhook notification on auto-relist. Falls back to normal expired flow when relist limit is reached or seller has insufficient balance. Permission-gated with `nexauctions.autorelist`
 - **Bulk Operations** — Select multiple inventory items for listing at once via `/ah sell-all <price>` or the GUI "Bulk Sell" button. Listing limit enforced per batch. Admin clear operations support `--player=<name>` and `--all` flags for targeted or global auction removal
-- **Advanced Blacklist** — Enchantment-based blacklist blocks items with specific enchantments. NBT tag blacklist blocks items with specific PersistentDataContainer keys. Per-material price limits enforce min/max price overrides per material. World-based blacklist disables the auction house in specific worlds. Whitelist mode only allows explicitly listed materials. Admin Blacklist GUI (`/ah admin blacklist`) for visual management of all blacklist settings
+- **Advanced Blacklist** — Enchantment-based blacklist blocks items and books with specific enchantments. NBT tag blacklist blocks items with specific PersistentDataContainer keys, for example gear another plugin marked as its own. Blocked items are also found inside shulker boxes and bundles. Per-material price limits enforce min/max price overrides per material. World-based blacklist disables the auction house in specific worlds. Whitelist mode only allows explicitly listed materials. Admin Blacklist GUI (`/ah admin blacklist`) for visual management of all blacklist settings
 - **Bundle System** — Create bundle listings containing multiple items for a single price via `/ah bundle <price>`. Creation and preview layouts are configurable, and bundle listings use a distinct chest symbol
 - **Migration Tool** — Seamlessly migrate data from other auction house plugins via `/ah admin migrate <plugin>`. Supports AuctionHouse (klip), CrazyAuctions, zAuctionHouse, and AuctionMaster. Transfers active listings, expired items, and transaction logs. Automatic database backup before migration. Detailed migration report with counts and error tracking. Confirmation prompt prevents accidental data imports
 - **Search & Sort** — Search auctions by item name, material, or seller. Sort by price, date, or name with a single click
 - **Multi-Economy Support** — 7 economy providers: Vault, PlayerPoints, TokenManager, CoinsEngine, GemsEconomy, EcoBits, UltraEconomy. Multiple economies active simultaneously with per-listing currency selection
 - **Offline Player Sync** — Queued revenue delivery and item returns when players log in. No money or items lost while offline
-- **Configurable GUI** — Core player auction menus are driven by YAML configs (slot layout, buttons, filler, lore templates)
+- **Configurable GUI** — Every menu, including the admin menus, is a YAML file: title, size, slots, buttons, lore, filler. Buttons support glow, amount, item flags, custom model data and item models. A mistake in a file is reported in the console and never keeps a menu from opening
 - **Category Filtering** — Browse auctions by material type (Blocks, Food, Weapons, Armor, etc.)
 - **Pagination** — Smooth page navigation for large auction lists
 - **Anti-Dupe Protection** — Click cooldowns, cursor protection, and shadow GUI logic mitigate common duplication and double-click exploits
 - **Tax System** — Configurable sale tax with per-permission overrides (`nexauctions.tax.<rate>`)
 - **VIP Permissions** — Per-group listing limits (`nexauctions.limit.<count>`) and auction duration (`nexauctions.time.<hours>`)
 - **Blacklist** — Block specific materials and lore keywords from being listed
-- **Multi-Language** — Ships with English and Turkish; add your own by dropping a YAML file in `lang/`
+- **Multi-Language** — Ships with English and Turkish texts and menus; add your own by dropping a YAML file in `lang/`. Items without a custom name are shown in the language of each player's game
 - **Dual Database** — SQLite out of the box, MySQL/MariaDB for networks
 - **Expired Item Recovery** — Expired and cancelled items are stored and can be collected later
 - **Offline Notifications** — Players are notified on join about pending revenue and uncollected items
@@ -80,6 +80,7 @@ Paper 1.21.4 and Paper 26.2, with performance and player experience in mind.
 | Command | Description | Permission |
 |---|---|---|
 | `/ah` | Open the auction house | `nexauctions.use` |
+| `/ah help` | List the commands you may use | — |
 | `/ah search <keyword>` | Search auctions by keyword | `nexauctions.use` |
 | `/ah sell <price>` | List the item in your hand | `nexauctions.sell` |
 | `/ah sell <price> <currency>` | List with a specific currency | `nexauctions.sell` |
@@ -93,11 +94,16 @@ Paper 1.21.4 and Paper 26.2, with performance and player experience in mind.
 | `/ah expired` | View & collect expired items (also available inside My Listings) | `nexauctions.use` |
 | `/ah notifications [on\|off\|toggle]` | Open preferences or toggle all notifications | `nexauctions.use` |
 | `/ah admin` | Open admin panel | `nexauctions.admin` |
+| `/ah admin search <player>` | Admin panel with one player's listings | `nexauctions.admin` |
+| `/ah admin remove <id>` | Remove one auction | `nexauctions.admin` |
+| `/ah admin stats` | Market statistics | `nexauctions.admin` |
 | `/ah admin clear --all` | Clear all auctions | `nexauctions.admin` |
 | `/ah admin clear --player=<name>` | Clear a player's auctions | `nexauctions.admin` |
 | `/ah admin blacklist` | Manage blacklist settings GUI | `nexauctions.admin` |
 | `/ah admin migrate <plugin>` | Migrate data from another AH plugin | `nexauctions.admin` |
 | `/ah reload` | Reload all configs | `nexauctions.reload` |
+
+Prices can be typed as `1500`, `1,500.50`, `1.500,50`, `2k` or `1.5m`.
 
 **Aliases:** `/auctionhouse`, `/nexah`
 
@@ -160,6 +166,9 @@ Supported providers: `vault`, `playerpoints`, `tokenmanager`, `coinsengine`, `ge
 
 For multi-currency plugins (CoinsEngine, GemsEconomy, EcoBits, UltraEconomy), set `plugin-currency` to match the currency ID in that plugin's config.
 
+Add `format: "{amount} coins"` to any provider to choose how its prices are written. The number
+style (`1,000.50` or `1.000,50`) follows `general.number-locale`.
+
 ### Database (MySQL)
 
 ```yaml
@@ -197,12 +206,32 @@ Webhook titles, descriptions, field labels, and placeholders are editable under
 
 ### GUI customization
 
-Player-facing layouts include dedicated files such as `my-auctions.yml`, `preview.yml`,
-`notifications.yml`, `bundle-create.yml`, and `bundle-preview.yml`. For every configured
+Every menu has its own file in `plugins/NexAuctionHouse/gui/`. On the first start they are
+created in the language set by `general.language` (English or Turkish). To get the bundled
+version of a menu again, delete its file and run `/ah reload`.
+
+A button can have these keys:
+
+```yaml
+refresh:
+  slot: 49
+  material: SUNFLOWER
+  amount: 1
+  name: "<green>Refresh"
+  lore:
+    - "<gray>Refresh the auction list."
+  glow: true                       # enchantment glint
+  custom-model-data: 1001          # a number, or a list of texts for 1.21.4+ item models
+  item-model: "myserver:refresh"   # 1.21.4+
+  flags: [HIDE_ATTRIBUTES]
+  theme-button: confirm            # takes the icon from the player's theme instead
+```
+
+Texts use [MiniMessage](https://docs.advntr.dev/minimessage/format.html). For every configured
 `filler` section, `use-theme: true` follows the player's selected theme. Set it to `false`
 to force that GUI's configured `material`. If a button is removed, omit its section and
 either leave `filler.slots` unset (all empty slots are filled) or add the vacated slot to
-`filler.slots`.
+`filler.slots`. A menu title without a colour of its own takes `title-color` from the theme.
 
 Average market price is based only on completed `SALE` transactions. Configure its lookback
 with `stats.average-price-window-days`; active listings do not influence the value.
@@ -216,6 +245,17 @@ tax:
 ```
 
 Override per-group with the permission `nexauctions.tax.<rate>` (e.g. `nexauctions.tax.5` for 5%).
+
+## Upgrading to 1.1.0
+
+Existing configuration, language, theme and menu files keep working and are not overwritten; new
+messages use the bundled texts until you add them to your file. Things that behave differently:
+
+- `/ah sell` leaves the item in the player's inventory until the sale is confirmed.
+- `general.expired-item-keep-days` had no effect before. It now deletes expired and cancelled
+  items nobody collected, starting that many days after the update. Set it to `0` to keep them.
+- The database gets two new columns (`currency` and `amount` in `transaction_logs`) by itself.
+- The admin, bulk sell, theme, listing management and blacklist menus have files in `gui/` now.
 
 ## Building from Source
 

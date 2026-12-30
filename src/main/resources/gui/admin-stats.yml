@@ -1,0 +1,71 @@
+# NexAuctionHouse - Market Statistics GUI
+#
+# Money amounts cover sales in the default currency (the first enabled economy).
+
+title: "<dark_red>Market Statistics"
+size: 54
+
+buttons:
+  overview:
+    slot: 13
+    material: GOLD_BLOCK
+    name: "<gold>Market Overview"
+    lore:
+      - "<gray>Active Listings: <white>{active}"
+      - ""
+      - "<yellow>Last 24 Hours"
+      - "<gray>Sales: <green>{sales_day}"
+      - "<gray>Volume: <green>{volume_day}"
+      - ""
+      - "<yellow>Last 7 Days"
+      - "<gray>Sales: <green>{sales_week}"
+      - "<gray>Volume: <green>{volume_week}"
+  top-sellers:
+    slot: 31
+    material: DIAMOND
+    name: "<aqua>Top Sellers"
+    lore:
+      - "<gray>Ranked by number of sales."
+  # Shown when the menu was opened from the admin menu
+  back:
+    slot: 49
+    material: ARROW
+    name: "<yellow>Back"
+    lore:
+      - "<gray>Return to the admin menu."
+  # Shown when the menu was opened with /ah admin stats
+  close:
+    slot: 49
+    material: BARRIER
+    name: "<red>Close"
+    lore:
+      - "<gray>Close the menu."
+
+most-expensive-sale:
+  slot: 22
+  lore:
+    - ""
+    - "<light_purple>Most Expensive Sale"
+    - "<gray>Price: <green>{price}"
+    - "<gray>Seller: <white>{seller}"
+    - "<gray>Buyer: <white>{buyer}"
+
+# One slot per seller; the number of slots decides how many are shown.
+seller-slots:
+  - 38
+  - 39
+  - 40
+  - 41
+  - 42
+
+seller:
+  name: "<gold>#{rank} <white>{player}"
+  lore:
+    - "<gray>Sales: <green>{sales}"
+    - "<gray>Total: <green>{total}"
+
+filler:
+  enabled: true
+  use-theme: true
+  material: BLACK_STAINED_GLASS_PANE
+  name: " "

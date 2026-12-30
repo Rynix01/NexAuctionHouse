@@ -1,0 +1,71 @@
+# NexAuctionHouse - Market Statistics GUI
+#
+# Money amounts cover sales in the default currency (the first enabled economy).
+
+title: "<dark_red>Pazar İstatistikleri"
+size: 54
+
+buttons:
+  overview:
+    slot: 13
+    material: GOLD_BLOCK
+    name: "<gold>Pazar Özeti"
+    lore:
+      - "<gray>Yayındaki ilan: <white>{active}"
+      - ""
+      - "<yellow>Son 24 Saat"
+      - "<gray>Satış: <green>{sales_day}"
+      - "<gray>Ciro: <green>{volume_day}"
+      - ""
+      - "<yellow>Son 7 Gün"
+      - "<gray>Satış: <green>{sales_week}"
+      - "<gray>Ciro: <green>{volume_week}"
+  top-sellers:
+    slot: 31
+    material: DIAMOND
+    name: "<aqua>En Çok Satanlar"
+    lore:
+      - "<gray>Satış sayısına göre."
+  # Shown when the menu was opened from the admin menu
+  back:
+    slot: 49
+    material: ARROW
+    name: "<yellow>Geri"
+    lore:
+      - "<gray>Yönetim menüsüne dön."
+  # Shown when the menu was opened with /ah admin stats
+  close:
+    slot: 49
+    material: BARRIER
+    name: "<red>Kapat"
+    lore:
+      - "<gray>Menüyü kapat."
+
+most-expensive-sale:
+  slot: 22
+  lore:
+    - ""
+    - "<light_purple>En Pahalı Satış"
+    - "<gray>Fiyat: <green>{price}"
+    - "<gray>Satıcı: <white>{seller}"
+    - "<gray>Alıcı: <white>{buyer}"
+
+# One slot per seller; the number of slots decides how many are shown.
+seller-slots:
+  - 38
+  - 39
+  - 40
+  - 41
+  - 42
+
+seller:
+  name: "<gold>#{rank} <white>{player}"
+  lore:
+    - "<gray>Satış: <green>{sales}"
+    - "<gray>Toplam: <green>{total}"
+
+filler:
+  enabled: true
+  use-theme: true
+  material: BLACK_STAINED_GLASS_PANE
+  name: " "

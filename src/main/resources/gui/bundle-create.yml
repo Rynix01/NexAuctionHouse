@@ -1,6 +1,6 @@
 # NexAuctionHouse - Bundle Creation GUI
 
-title: "<dark_gray>Create Bundle"
+title: "Create Bundle"
 size: 54
 
 # Each entry maps, in order, to player storage slots 0-35.

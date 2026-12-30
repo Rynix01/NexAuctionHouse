@@ -15,10 +15,11 @@ public class TransactionLog {
     private final double taxAmount;
     private final String action;
     private final long timestamp;
+    private final String currency;
 
     public TransactionLog(int id, int auctionId, UUID sellerUuid, UUID buyerUuid,
                           ItemStack itemStack, double price, double taxAmount,
-                          String action, long timestamp) {
+                          String action, long timestamp, String currency) {
         this.id = id;
         this.auctionId = auctionId;
         this.sellerUuid = sellerUuid;
@@ -28,6 +29,7 @@ public class TransactionLog {
         this.taxAmount = taxAmount;
         this.action = action;
         this.timestamp = timestamp;
+        this.currency = currency;
     }
 
     public int getId() { return id; }
@@ -39,6 +41,9 @@ public class TransactionLog {
     public double getTaxAmount() { return taxAmount; }
     public String getAction() { return action; }
     public long getTimestamp() { return timestamp; }
+
+    /** The currency's name, or an empty text for entries from before 1.1.0. */
+    public String getCurrency() { return currency; }
 
     /**
      * Returns true if this player was involved (as seller or buyer).

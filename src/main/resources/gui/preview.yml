@@ -1,7 +1,7 @@
 # NexAuctionHouse - Item Preview GUI
 # All positions, icons and player-facing panel text can be changed here.
 
-title: "<dark_gray>Item Preview"
+title: "Item Preview"
 size: 54
 
 slots:
@@ -15,10 +15,10 @@ slots:
   book-next: 33
   book-details: 40
   armor-info: 22
-  armor-helmet: 20
-  armor-chestplate: 29
-  armor-leggings: 38
-  armor-boots: 47
+  armor-helmet: 10
+  armor-chestplate: 19
+  armor-leggings: 28
+  armor-boots: 37
 
 shulker-item-slots:
   - 28
@@ -50,6 +50,9 @@ panels:
     separator: "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
     empty: "<gray>No enchantments."
     entry: "{color}{name} {level}"
+    # {color} for enchantments below and at (or above) their normal maximum level
+    level-color: "<green>"
+    max-level-color: "<gold>"
   attributes:
     material: IRON_SWORD
     name: "<yellow>Attributes"
@@ -78,6 +81,7 @@ panels:
   book-page:
     material: WRITABLE_BOOK
     name: "<gold>Page {page}/{pages}"
+    text-color: "<white>"
     separator: "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
   book-details:
     material: NAME_TAG

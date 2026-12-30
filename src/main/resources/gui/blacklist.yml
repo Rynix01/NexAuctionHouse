@@ -1,0 +1,142 @@
+# NexAuctionHouse - Listing Rules GUI (/ah admin blacklist)
+#
+# Changes made here are written to the blacklist section of config.yml.
+
+title: "<dark_red>Listing Rules"
+size: 54
+
+buttons:
+  # One of these two is shown, depending on the current mode
+  mode-blacklist:
+    slot: 4
+    material: RED_WOOL
+    name: "<red>Blacklist Mode"
+    lore:
+      - "<gray>Everything can be sold except"
+      - "<gray>what is listed below."
+      - ""
+      - "<yellow>Click to switch to the whitelist."
+  mode-whitelist:
+    slot: 4
+    material: WHITE_WOOL
+    name: "<white>Whitelist Mode"
+    lore:
+      - "<gray>Only whitelisted materials can be"
+      - "<gray>sold; the other rules still apply."
+      - ""
+      - "<yellow>Click to switch to the blacklist."
+  back:
+    slot: 49
+    material: ARROW
+    name: "<yellow>Back"
+    lore:
+      - "<gray>Leave this menu."
+
+# The line with {entries} is repeated for every entry of the list.
+lists:
+  materials:
+    slot: 19
+    material: IRON_PICKAXE
+    name: "<red>Blocked Materials"
+    lore:
+      - "<gray>These items cannot be sold."
+      - ""
+      - "<dark_gray>- <white>{entries}"
+      - ""
+      - "<gray>Total: <yellow>{count}"
+      - "<yellow>Click to add."
+      - "<red>Right-click to remove the last one."
+  enchantments:
+    slot: 20
+    material: ENCHANTED_BOOK
+    name: "<light_purple>Blocked Enchantments"
+    lore:
+      - "<gray>Items and books with these"
+      - "<gray>enchantments cannot be sold."
+      - ""
+      - "<dark_gray>- <white>{entries}"
+      - ""
+      - "<gray>Total: <yellow>{count}"
+      - "<yellow>Click to add."
+      - "<red>Right-click to remove the last one."
+  lore-keywords:
+    slot: 21
+    material: WRITABLE_BOOK
+    name: "<yellow>Blocked Lore Words"
+    lore:
+      - "<gray>Items with one of these words"
+      - "<gray>in their lore cannot be sold."
+      - ""
+      - "<dark_gray>- <white>{entries}"
+      - ""
+      - "<gray>Total: <yellow>{count}"
+      - "<yellow>Click to add."
+      - "<red>Right-click to remove the last one."
+  nbt-tags:
+    slot: 22
+    material: NAME_TAG
+    name: "<aqua>Blocked Item Tags"
+    lore:
+      - "<gray>Items another plugin has marked"
+      - "<gray>with these tags cannot be sold."
+      - ""
+      - "<dark_gray>- <white>{entries}"
+      - ""
+      - "<gray>Total: <yellow>{count}"
+      - "<yellow>Click to add."
+      - "<red>Right-click to remove the last one."
+  custom-items:
+    slot: 23
+    material: DIAMOND_SWORD
+    name: "<blue>Blocked Custom Items"
+    lore:
+      - "<gray>Items of ItemsAdder, Nexo and"
+      - "<gray>similar plugins, by their ID."
+      - ""
+      - "<dark_gray>- <white>{entries}"
+      - ""
+      - "<gray>Total: <yellow>{count}"
+      - "<yellow>Click to add."
+      - "<red>Right-click to remove the last one."
+  disabled-worlds:
+    slot: 24
+    material: GRASS_BLOCK
+    name: "<green>Disabled Worlds"
+    lore:
+      - "<gray>The auction house cannot be"
+      - "<gray>used in these worlds."
+      - ""
+      - "<dark_gray>- <white>{entries}"
+      - ""
+      - "<gray>Total: <yellow>{count}"
+      - "<yellow>Click to add."
+      - "<red>Right-click to remove the last one."
+  whitelist-materials:
+    slot: 25
+    material: WHITE_STAINED_GLASS
+    name: "<white>Whitelisted Materials"
+    lore:
+      - "<gray>Used in whitelist mode only."
+      - ""
+      - "<dark_gray>- <white>{entries}"
+      - ""
+      - "<gray>Total: <yellow>{count}"
+      - "<yellow>Click to add."
+      - "<red>Right-click to remove the last one."
+  price-limits:
+    slot: 31
+    material: GOLD_INGOT
+    name: "<gold>Price Limits"
+    lore:
+      - "<gray>Lowest and highest price per"
+      - "<gray>material. Edit in config.yml."
+      - ""
+      - "<dark_gray>- <white>{entries}"
+      - ""
+      - "<gray>Total: <yellow>{count}"
+
+filler:
+  enabled: true
+  use-theme: true
+  material: BLACK_STAINED_GLASS_PANE
+  name: " "

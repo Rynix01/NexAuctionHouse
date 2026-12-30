@@ -1,10 +1,10 @@
 package net.nexuby.nexauctionhouse.gui;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
-import net.nexuby.nexauctionhouse.manager.AuctionManager;
-import org.bukkit.Bukkit;
+import net.nexuby.nexauctionhouse.util.Numbers;
 import org.bukkit.Material;
 import org.bukkit.Registry;
 import org.bukkit.attribute.Attribute;
@@ -59,17 +59,12 @@ public class PreviewGui extends AbstractGui {
 
     @Override
     protected void build() {
-        gui = plugin.getGuiConfig().getGui("preview");
-        if (gui == null) {
-            plugin.getLogger().warning("GUI config 'preview' not found!");
-            return;
-        }
+        gui = guiConfig("preview");
+        if (gui == null) return;
         loadLayout();
-        inventory = Bukkit.createInventory(this, gui.getInt("size", 54),
-                text(gui.getString("title", "<dark_gray>Item Preview")));
-        applyFiller(gui);
+        inventory = createInventory(gui, "preview", 54, "{item}", itemLabel(previewItem));
 
-        inventory.setItem(itemSlot, previewItem.clone());
+        place(itemSlot, previewItem.clone());
 
         // Decide layout based on item type
         if (isShulkerBox(previewItem)) {
@@ -83,10 +78,9 @@ public class PreviewGui extends AbstractGui {
         }
 
         ConfigurationSection buttons = gui.getConfigurationSection("buttons");
-        if (buttons != null) {
-            if (backSlot >= 0) inventory.setItem(backSlot, createButton(buttons.getConfigurationSection("back")));
-            if (closeSlot >= 0) inventory.setItem(closeSlot, createButton(buttons.getConfigurationSection("close")));
-        }
+        backSlot = placeButton(buttons, "back");
+        closeSlot = placeButton(buttons, "close");
+        applyFiller(gui);
     }
 
     private void loadLayout() {
@@ -102,21 +96,19 @@ public class PreviewGui extends AbstractGui {
         armorLegsSlot = gui.getInt("slots.armor-leggings", 38);
         armorBootsSlot = gui.getInt("slots.armor-boots", 47);
         shulkerSlots = gui.getIntegerList("shulker-item-slots");
-        backSlot = gui.getInt("buttons.back.slot", 45);
-        closeSlot = gui.getInt("buttons.close.slot", 53);
     }
 
     // -- Standard Preview (enchants, attributes, custom item info) --
 
     private void buildStandardPreview() {
         // Enchantments panel
-        inventory.setItem(enchantSlot, buildEnchantmentPanel());
+        place(enchantSlot, buildEnchantmentPanel());
 
         // Attributes panel
-        inventory.setItem(attributeSlot, buildAttributePanel());
+        place(attributeSlot, buildAttributePanel());
 
         // Custom item info panel
-        inventory.setItem(customSlot, buildCustomItemPanel());
+        place(customSlot, buildCustomItemPanel());
     }
 
     private ItemStack buildEnchantmentPanel() {
@@ -140,12 +132,13 @@ public class PreviewGui extends AbstractGui {
             lore.add(text(value(section, "empty", "<gray>No enchantments.")));
         } else {
             for (Map.Entry<Enchantment, Integer> entry : enchants.entrySet()) {
-                String name = formatEnchantmentName(entry.getKey());
+                String name = MiniMessage.miniMessage().serialize(entry.getKey().description());
                 int level = entry.getValue();
                 String levelStr = toRoman(level);
                 boolean maxed = level >= entry.getKey().getMaxLevel();
-                String color = maxed ? "<gold>" : "<green>";
-                lore.add(text(replace(value(section, "entry", "{color}{name} {level}"),
+                String color = maxed
+                        ? value(section, "max-level-color", "<gold>") : value(section, "level-color", "<green>");
+                lore.add(text(fill(value(section, "entry", "{color}{name} {level}"),
                         "{color}", color, "{name}", name, "{level}", levelStr)));
             }
         }
@@ -175,18 +168,18 @@ public class PreviewGui extends AbstractGui {
 
                 for (AttributeModifier mod : modifiers) {
                     hasAttributes = true;
-                    String attrName = formatAttributeName(attr.key().value());
+                    String attrName = "<lang:" + attr.translationKey() + ">";
                     double amount = mod.getAmount();
                     String sign = amount >= 0 ? "+" : "";
                     String formatted;
 
                     if (mod.getOperation() == AttributeModifier.Operation.ADD_NUMBER) {
-                        formatted = sign + String.format("%.1f", amount);
+                        formatted = sign + Numbers.format(amount);
                     } else {
-                        formatted = sign + String.format("%.0f%%", amount * 100);
+                        formatted = sign + Numbers.percent(amount * 100);
                     }
 
-                    lore.add(text(replace(value(section, "entry", "<green>{amount} <gray>{attribute}"),
+                    lore.add(text(fill(value(section, "entry", "<green>{amount} <gray>{attribute}"),
                             "{amount}", formatted, "{attribute}", attrName)));
                 }
             }
@@ -212,12 +205,12 @@ public class PreviewGui extends AbstractGui {
         lore.add(text(value(section, "separator", "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━")));
 
         // Material type
-        lore.add(text(replace(value(section, "type", "<gray>Type: <white>{type}"),
-                "{type}", formatMaterialName(previewItem.getType().name()))));
+        lore.add(text(fill(value(section, "type", "<gray>Type: <white>{type}"),
+                "{type}", "<lang:" + previewItem.getType().translationKey() + ">")));
 
         // Stack size
         if (previewItem.getAmount() > 1) {
-            lore.add(text(replace(value(section, "amount", "<gray>Amount: <white>{amount}"),
+            lore.add(text(fill(value(section, "amount", "<gray>Amount: <white>{amount}"),
                     "{amount}", String.valueOf(previewItem.getAmount()))));
         }
 
@@ -225,7 +218,7 @@ public class PreviewGui extends AbstractGui {
         if (previewItem.getItemMeta() instanceof Damageable damageable && damageable.hasDamage()) {
             int maxDurability = previewItem.getType().getMaxDurability();
             int remaining = maxDurability - damageable.getDamage();
-            lore.add(text(replace(value(section, "durability", "<gray>Durability: <white>{remaining}/{max}"),
+            lore.add(text(fill(value(section, "durability", "<gray>Durability: <white>{remaining}/{max}"),
                     "{remaining}", String.valueOf(remaining), "{max}", String.valueOf(maxDurability))));
         }
 
@@ -237,7 +230,7 @@ public class PreviewGui extends AbstractGui {
 
         // Custom model data
         if (itemMeta != null && itemMeta.hasCustomModelData()) {
-            lore.add(text(replace(value(section, "custom-model", "<gray>Custom Model: <white>#{model}"),
+            lore.add(text(fill(value(section, "custom-model", "<gray>Custom Model: <white>#{model}"),
                     "{model}", String.valueOf(itemMeta.getCustomModelData()))));
         }
 
@@ -245,7 +238,7 @@ public class PreviewGui extends AbstractGui {
         if (plugin.getItemHookManager() != null) {
             String customId = plugin.getItemHookManager().getCustomItemId(previewItem);
             if (customId != null) {
-                lore.add(text(replace(value(section, "plugin-item", "<gray>Plugin Item: <yellow>{id}"),
+                lore.add(text(fill(value(section, "plugin-item", "<gray>Plugin Item: <yellow>{id}"),
                         "{id}", escapeMiniMessage(customId))));
             }
         }
@@ -253,9 +246,9 @@ public class PreviewGui extends AbstractGui {
         // Average market price
         double avg = plugin.getAuctionManager().getAveragePrice(previewItem.getType().name());
         if (avg > 0) {
-            lore.add(text(replace(value(section, "average-price", "<gray>Avg Market Price: <aqua>{price}"),
+            lore.add(text(fill(value(section, "average-price", "<gray>Avg Market Price: <aqua>{price}"),
                     "{price}", plugin.getEconomyManager().format(avg))));
-            lore.add(text(replace(value(section, "average-source",
+            lore.add(text(fill(value(section, "average-source",
                             "<dark_gray>Completed sales, last {days} days"),
                     "{days}", String.valueOf(plugin.getConfigManager().getAveragePriceWindowDays()))));
         }
@@ -287,7 +280,7 @@ public class PreviewGui extends AbstractGui {
         labelMeta.displayName(text(value(shulkerPanel, "name", "<gold>Shulker Box Contents")));
         labelMeta.lore(configuredLore(shulkerPanel, "lore"));
         label.setItemMeta(labelMeta);
-        inventory.setItem(gui.getInt("slots.shulker-info", 22), label);
+        place(gui.getInt("slots.shulker-info", 22), label);
 
         // Display shulker contents
         ItemStack[] contents = shulker.getInventory().getContents();
@@ -295,7 +288,7 @@ public class PreviewGui extends AbstractGui {
         for (ItemStack content : contents) {
             if (slotIdx >= shulkerSlots.size()) break;
             if (content != null && content.getType() != Material.AIR) {
-                inventory.setItem(shulkerSlots.get(slotIdx), content.clone());
+                place(shulkerSlots.get(slotIdx), content.clone());
             }
             slotIdx++;
         }
@@ -328,7 +321,7 @@ public class PreviewGui extends AbstractGui {
         ConfigurationSection bookPanel = gui.getConfigurationSection("panels.book-page");
         ItemStack bookDisplay = panelItem(bookPanel, Material.WRITABLE_BOOK);
         ItemMeta bookDisplayMeta = bookDisplay.getItemMeta();
-        bookDisplayMeta.displayName(text(replace(value(bookPanel, "name", "<gold>Page {page}/{pages}"),
+        bookDisplayMeta.displayName(text(fill(value(bookPanel, "name", "<gold>Page {page}/{pages}"),
                 "{page}", String.valueOf(safeIndex + 1), "{pages}", String.valueOf(bookPages.size()))));
 
         List<Component> lore = new ArrayList<>();
@@ -337,23 +330,23 @@ public class PreviewGui extends AbstractGui {
         // Convert page content to plain text and wrap lines
         String plainText = PlainTextComponentSerializer.plainText().serialize(pageContent);
         for (String line : wrapText(plainText, 40)) {
-            lore.add(text("<white>" + line));
+            lore.add(text(value(bookPanel, "text-color", "<white>") + escapeMiniMessage(line)));
         }
 
         lore.add(text(value(bookPanel, "separator", "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━")));
         bookDisplayMeta.lore(lore);
         bookDisplay.setItemMeta(bookDisplayMeta);
-        inventory.setItem(bookSlot, bookDisplay);
+        place(bookSlot, bookDisplay);
 
         // Previous page button
         if (safeIndex > 0) {
-            inventory.setItem(bookPrevSlot, createButton(
+            place(bookPrevSlot, createButton(
                     gui.getConfigurationSection("buttons.book-previous")));
         }
 
         // Next page button
         if (safeIndex < bookPages.size() - 1) {
-            inventory.setItem(bookNextSlot, createButton(
+            place(bookNextSlot, createButton(
                     gui.getConfigurationSection("buttons.book-next")));
         }
 
@@ -366,27 +359,24 @@ public class PreviewGui extends AbstractGui {
         List<Component> infoLore = new ArrayList<>();
         infoLore.add(text(value(detailsPanel, "separator", "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━")));
         if (bookMeta.hasTitle()) {
-            infoLore.add(text(replace(value(detailsPanel, "title", "<gray>Title: <white>{title}"),
+            infoLore.add(text(fill(value(detailsPanel, "title", "<gray>Title: <white>{title}"),
                     "{title}", escapeMiniMessage(bookMeta.getTitle()))));
         }
         if (bookMeta.hasAuthor()) {
-            infoLore.add(text(replace(value(detailsPanel, "author", "<gray>Author: <white>{author}"),
+            infoLore.add(text(fill(value(detailsPanel, "author", "<gray>Author: <white>{author}"),
                     "{author}", escapeMiniMessage(bookMeta.getAuthor()))));
         }
-        infoLore.add(text(replace(value(detailsPanel, "pages", "<gray>Pages: <white>{pages}"),
+        infoLore.add(text(fill(value(detailsPanel, "pages", "<gray>Pages: <white>{pages}"),
                 "{pages}", String.valueOf(bookPages.size()))));
         infoLore.add(text(value(detailsPanel, "separator", "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━")));
         infoMeta.lore(infoLore);
         info.setItemMeta(infoMeta);
-        inventory.setItem(gui.getInt("slots.book-details", 40), info);
+        place(gui.getInt("slots.book-details", 40), info);
     }
 
     // -- Armor Preview --
 
     private void buildArmorPreview() {
-        // Show the item's own stats
-        buildStandardPreview();
-
         // Show armor set visualization
         ConfigurationSection armorPanel = gui.getConfigurationSection("panels.armor");
         ItemStack label = panelItem(armorPanel, Material.ARMOR_STAND);
@@ -394,16 +384,16 @@ public class PreviewGui extends AbstractGui {
         labelMeta.displayName(text(value(armorPanel, "name", "<gold>Armor Piece")));
         List<Component> armorLore = new ArrayList<>();
         for (String line : armorPanel != null ? armorPanel.getStringList("lore") : List.<String>of()) {
-            armorLore.add(text(replace(line, "{slot}", getArmorSlotName(previewItem.getType()))));
+            armorLore.add(text(fill(line, "{slot}", getArmorSlotName(previewItem.getType()))));
         }
         labelMeta.lore(armorLore);
         label.setItemMeta(labelMeta);
-        inventory.setItem(gui.getInt("slots.armor-info", 22), label);
+        place(gui.getInt("slots.armor-info", 22), label);
 
         // Place the armor in its visual slot position
         int armorVisSlot = getArmorDisplaySlot(previewItem.getType());
         if (armorVisSlot >= 0) {
-            inventory.setItem(armorVisSlot, previewItem.clone());
+            place(armorVisSlot, previewItem.clone());
         }
 
         // Show empty slots for other armor pieces as gray glass
@@ -414,17 +404,20 @@ public class PreviewGui extends AbstractGui {
         empty.setItemMeta(emptyMeta);
 
         int[] armorSlots = {armorHelmetSlot, armorChestSlot, armorLegsSlot, armorBootsSlot};
-        String[] slotLabels = {"Helmet", "Chestplate", "Leggings", "Boots"};
+        String[] slotLabels = {slotName("helmet"), slotName("chestplate"), slotName("leggings"), slotName("boots")};
         for (int i = 0; i < armorSlots.length; i++) {
             if (armorSlots[i] != armorVisSlot) {
                 ItemStack placeholder = empty.clone();
                 ItemMeta phMeta = placeholder.getItemMeta();
-                phMeta.displayName(text(replace(value(emptyArmor, "name", "<gray>{slot}"),
+                phMeta.displayName(text(fill(value(emptyArmor, "name", "<gray>{slot}"),
                         "{slot}", slotLabels[i])));
                 placeholder.setItemMeta(phMeta);
-                inventory.setItem(armorSlots[i], placeholder);
+                place(armorSlots[i], placeholder);
             }
         }
+
+        // Last, so that the item's details are never hidden behind the armor column
+        buildStandardPreview();
     }
 
     // -- Click Handling --
@@ -433,6 +426,7 @@ public class PreviewGui extends AbstractGui {
     public void handleClick(InventoryClickEvent event) {
         event.setCancelled(true);
         int slot = event.getRawSlot();
+        if (slot < 0 || slot >= inventory.getSize() || !checkCooldown(viewer)) return;
 
         if (slot == backSlot) {
             if (backAction != null) {
@@ -464,9 +458,9 @@ public class PreviewGui extends AbstractGui {
         // Clear book area
         ItemStack filler = createThemedFiller();
 
-        inventory.setItem(bookSlot, filler);
-        inventory.setItem(bookPrevSlot, filler);
-        inventory.setItem(bookNextSlot, filler);
+        place(bookSlot, filler);
+        place(bookPrevSlot, filler);
+        place(bookNextSlot, filler);
 
         renderBookPage();
     }
@@ -476,8 +470,7 @@ public class PreviewGui extends AbstractGui {
     private ItemStack panelItem(ConfigurationSection section, Material fallback) {
         Material material = fallback;
         if (section != null) {
-            Material configured = Material.matchMaterial(section.getString("material", fallback.name()));
-            if (configured != null) material = configured;
+            material = material(section.getString("material"), fallback);
         }
         return new ItemStack(material);
     }
@@ -491,14 +484,6 @@ public class PreviewGui extends AbstractGui {
         List<Component> lore = new ArrayList<>();
         for (String line : section.getStringList(key)) lore.add(text(line));
         return lore;
-    }
-
-    private static String replace(String value, String... replacements) {
-        String result = value;
-        for (int i = 0; i + 1 < replacements.length; i += 2) {
-            result = result.replace(replacements[i], replacements[i + 1]);
-        }
-        return result;
     }
 
     private boolean isShulkerBox(ItemStack item) {
@@ -518,11 +503,15 @@ public class PreviewGui extends AbstractGui {
 
     private String getArmorSlotName(Material mat) {
         String name = mat.name();
-        if (name.endsWith("_HELMET") || name.equals("TURTLE_HELMET")) return "Helmet";
-        if (name.endsWith("_CHESTPLATE") || name.equals("ELYTRA")) return "Chestplate";
-        if (name.endsWith("_LEGGINGS")) return "Leggings";
-        if (name.endsWith("_BOOTS")) return "Boots";
-        return "Unknown";
+        if (name.endsWith("_HELMET") || name.equals("TURTLE_HELMET")) return slotName("helmet");
+        if (name.endsWith("_CHESTPLATE") || name.equals("ELYTRA")) return slotName("chestplate");
+        if (name.endsWith("_LEGGINGS")) return slotName("leggings");
+        if (name.endsWith("_BOOTS")) return slotName("boots");
+        return "-";
+    }
+
+    private String slotName(String slot) {
+        return plugin.getLangManager().getRaw("preview.slot-" + slot);
     }
 
     private int getArmorDisplaySlot(Material mat) {
@@ -532,36 +521,6 @@ public class PreviewGui extends AbstractGui {
         if (name.endsWith("_LEGGINGS")) return armorLegsSlot;
         if (name.endsWith("_BOOTS")) return armorBootsSlot;
         return -1;
-    }
-
-    private String formatEnchantmentName(Enchantment enchantment) {
-        String key = enchantment.getKey().getKey();
-        StringBuilder sb = new StringBuilder();
-        for (String word : key.split("_")) {
-            if (!sb.isEmpty()) sb.append(" ");
-            sb.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
-        }
-        return sb.toString();
-    }
-
-    private String formatAttributeName(String name) {
-        // GENERIC_ATTACK_DAMAGE -> Attack Damage
-        String clean = name.replace("GENERIC_", "").replace("PLAYER_", "");
-        StringBuilder sb = new StringBuilder();
-        for (String word : clean.split("_")) {
-            if (!sb.isEmpty()) sb.append(" ");
-            sb.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1).toLowerCase());
-        }
-        return sb.toString();
-    }
-
-    private String formatMaterialName(String name) {
-        StringBuilder sb = new StringBuilder();
-        for (String word : name.split("_")) {
-            if (!sb.isEmpty()) sb.append(" ");
-            sb.append(word.charAt(0)).append(word.substring(1).toLowerCase());
-        }
-        return sb.toString();
     }
 
     private String toRoman(int number) {

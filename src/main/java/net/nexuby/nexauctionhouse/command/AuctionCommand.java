@@ -1,28 +1,29 @@
 package net.nexuby.nexauctionhouse.command;
 
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
-import net.nexuby.nexauctionhouse.config.ConfigManager;
 import net.nexuby.nexauctionhouse.config.LangManager;
+import net.nexuby.nexauctionhouse.economy.EconomyManager;
 import net.nexuby.nexauctionhouse.gui.AdminGui;
 import net.nexuby.nexauctionhouse.gui.AdminStatsGui;
 import net.nexuby.nexauctionhouse.gui.BlacklistGui;
 import net.nexuby.nexauctionhouse.gui.BulkSellGui;
 import net.nexuby.nexauctionhouse.gui.BundleCreateGui;
 import net.nexuby.nexauctionhouse.gui.ExpiredGui;
-import net.nexuby.nexauctionhouse.listener.ChatInputListener;
-import net.nexuby.nexauctionhouse.migration.AbstractMigrator;
-import net.nexuby.nexauctionhouse.migration.MigrationManager;
-import net.nexuby.nexauctionhouse.migration.MigrationReport;
 import net.nexuby.nexauctionhouse.gui.FavoritesGui;
 import net.nexuby.nexauctionhouse.gui.HistoryGui;
 import net.nexuby.nexauctionhouse.gui.MainMenu;
 import net.nexuby.nexauctionhouse.gui.NotificationSettingsGui;
 import net.nexuby.nexauctionhouse.gui.SellConfirmGui;
 import net.nexuby.nexauctionhouse.gui.ThemeSelectGui;
+import net.nexuby.nexauctionhouse.listener.ChatInputListener;
 import net.nexuby.nexauctionhouse.manager.AuctionManager;
+import net.nexuby.nexauctionhouse.migration.AbstractMigrator;
+import net.nexuby.nexauctionhouse.migration.MigrationManager;
+import net.nexuby.nexauctionhouse.migration.MigrationReport;
 import net.nexuby.nexauctionhouse.model.AuctionItem;
+import net.nexuby.nexauctionhouse.util.AmountParser;
 import org.bukkit.Bukkit;
-import org.bukkit.Material;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -34,7 +35,12 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.OptionalDouble;
+import java.util.function.Consumer;
 
 public class AuctionCommand implements CommandExecutor, TabCompleter {
 
@@ -48,514 +54,281 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command,
                              @NotNull String label, @NotNull String[] args) {
 
-        LangManager lang = plugin.getLangManager();
-
         // No args -> open main menu
         if (args.length == 0) {
-            if (!(sender instanceof Player player)) {
-                sender.sendMessage(lang.prefixed("general.player-only"));
-                return true;
-            }
-            if (!player.hasPermission("nexauctions.use")) {
-                player.sendMessage(lang.prefixed("general.no-permission"));
-                return true;
-            }
-
-            // World check
-            if (!player.hasPermission("nexauctions.bypass.world") && plugin.getAuctionManager().isWorldDisabled(player)) {
-                player.sendMessage(lang.prefixed("blacklist.world-disabled"));
-                return true;
-            }
-
-            new MainMenu(plugin, player).open();
+            Player player = requirePlayer(sender, "nexauctions.use", true);
+            if (player != null) new MainMenu(plugin, player).open();
             return true;
         }
 
-        String sub = args[0].toLowerCase();
-
-        switch (sub) {
+        switch (args[0].toLowerCase(Locale.ROOT)) {
             case "sell" -> handleSell(sender, args);
             case "sell-all" -> handleSellAll(sender, args);
             case "bundle" -> handleBundle(sender, args);
             case "search" -> handleSearch(sender, args);
-            case "favorites" -> handleFavorites(sender);
+            case "favorites" -> openMenu(sender, player -> new FavoritesGui(plugin, player).open());
             case "history" -> handleHistory(sender, args);
             case "notifications" -> handleNotifications(sender, args);
             case "theme" -> handleTheme(sender, args);
-            case "expired" -> handleExpired(sender);
+            case "expired" -> openMenu(sender, player -> new ExpiredGui(plugin, player).open());
             case "admin" -> handleAdmin(sender, args);
             case "reload" -> handleReload(sender);
-            default -> sender.sendMessage(lang.prefixed("general.invalid-usage"));
+            case "help" -> handleHelp(sender, label);
+            default -> send(sender, "general.invalid-usage");
         }
-
         return true;
     }
 
-    private void handleSell(CommandSender sender, String[] args) {
-        LangManager lang = plugin.getLangManager();
+    private void send(CommandSender receiver, String key, String... replacements) {
+        receiver.sendMessage(plugin.getLangManager().prefixed(key, replacements));
+    }
 
+    /**
+     * Returns the player who may use the command, or null after telling the sender why not.
+     * Every command that opens the auction house passes the world check here; it used to be
+     * skipped by search, favorites, history and expired.
+     */
+    private @Nullable Player requirePlayer(CommandSender sender, String permission, boolean inAuctionWorld) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(lang.prefixed("general.player-only"));
-            return;
+            send(sender, "general.player-only");
+            return null;
+        }
+        if (!player.hasPermission(permission)) {
+            send(player, "general.no-permission");
+            return null;
+        }
+        if (inAuctionWorld && !player.hasPermission("nexauctions.bypass.world")
+                && plugin.getAuctionManager().isWorldDisabled(player)) {
+            send(player, "blacklist.world-disabled");
+            return null;
+        }
+        return player;
+    }
+
+    private void openMenu(CommandSender sender, Consumer<Player> menu) {
+        Player player = requirePlayer(sender, "nexauctions.use", true);
+        if (player != null) menu.accept(player);
+    }
+
+    /** Reads "[price] [currency]"; null after telling the player what is wrong with it. */
+    private @Nullable Offer readOffer(Player player, List<String> args, String usageKey) {
+        EconomyManager economy = plugin.getEconomyManager();
+        if (args.isEmpty()) {
+            send(player, usageKey);
+            return null;
+        }
+        OptionalDouble price = AmountParser.parse(args.getFirst());
+        if (price.isEmpty()) {
+            send(player, "auction.invalid-price");
+            return null;
         }
 
-        if (!player.hasPermission("nexauctions.sell")) {
-            player.sendMessage(lang.prefixed("general.no-permission"));
-            return;
-        }
-
-        // World check
-        if (!player.hasPermission("nexauctions.bypass.world") && plugin.getAuctionManager().isWorldDisabled(player)) {
-            player.sendMessage(lang.prefixed("blacklist.world-disabled"));
-            return;
-        }
-
-        if (args.length < 2) {
-            player.sendMessage(lang.prefixed("general.invalid-usage"));
-            return;
-        }
-
-        // Check for --bid and --autorelist flags anywhere in args
-        boolean isBidAuction = false;
-        boolean isAutoRelist = false;
-        List<String> cleanArgs = new ArrayList<>();
-        cleanArgs.add(args[0]); // "sell"
-        for (int i = 1; i < args.length; i++) {
-            if (args[i].equalsIgnoreCase("--bid")) {
-                isBidAuction = true;
-            } else if (args[i].equalsIgnoreCase("--autorelist")) {
-                isAutoRelist = true;
-            } else {
-                cleanArgs.add(args[i]);
+        String currency = economy.getDefaultProvider().getCurrencyName();
+        if (args.size() >= 2) {
+            currency = args.get(1).toLowerCase(Locale.ROOT);
+            if (!economy.isValidCurrency(currency)) {
+                send(player, "auction.invalid-currency", "{currencies}", String.join(", ", economy.getCurrencyNames()));
+                return null;
             }
         }
 
-        if (isBidAuction && !plugin.getConfigManager().isBidEnabled()) {
-            player.sendMessage(lang.prefixed("bid.bid-disabled"));
+        double min = plugin.getConfigManager().getMinPrice();
+        double max = plugin.getConfigManager().getMaxPrice();
+        if (price.getAsDouble() < min) {
+            send(player, "auction.price-too-low", "{min}", economy.format(min, currency));
+            return null;
+        }
+        if (price.getAsDouble() > max) {
+            send(player, "auction.price-too-high", "{max}", economy.format(max, currency));
+            return null;
+        }
+        return new Offer(price.getAsDouble(), currency);
+    }
+
+    private record Offer(double price, String currency) {
+    }
+
+    private void handleSell(CommandSender sender, String[] args) {
+        Player player = requirePlayer(sender, "nexauctions.sell", true);
+        if (player == null) return;
+
+        // The flags may stand anywhere after "sell"
+        List<String> values = new ArrayList<>(Arrays.asList(args).subList(1, args.length));
+        boolean bidAuction = values.removeIf(value -> value.equalsIgnoreCase("--bid"));
+        boolean autoRelist = values.removeIf(value -> value.equalsIgnoreCase("--autorelist"));
+
+        if (bidAuction && !plugin.getConfigManager().isBidEnabled()) {
+            send(player, "bid.bid-disabled");
+            return;
+        }
+        if (autoRelist && !plugin.getConfigManager().isAutoRelistEnabled()) {
+            send(player, "auto-relist.feature-disabled");
+            return;
+        }
+        if (autoRelist && !player.hasPermission("nexauctions.autorelist")) {
+            send(player, "general.no-permission");
             return;
         }
 
-        if (isAutoRelist) {
-            if (!plugin.getConfigManager().isAutoRelistEnabled()) {
-                player.sendMessage(lang.prefixed("auto-relist.feature-disabled"));
-                return;
-            }
-            if (!player.hasPermission("nexauctions.autorelist")) {
-                player.sendMessage(lang.prefixed("general.no-permission"));
-                return;
-            }
-        }
+        Offer offer = readOffer(player, values, "auction.sell-usage");
+        if (offer == null) return;
 
-        if (cleanArgs.size() < 2) {
-            player.sendMessage(lang.prefixed("general.invalid-usage"));
+        ItemStack item = player.getInventory().getItemInMainHand();
+        if (item.getType().isAir()) {
+            send(player, "auction.no-item-in-hand");
             return;
         }
 
-        // Parse the price
-        double price;
-        try {
-            price = Double.parseDouble(cleanArgs.get(1));
-        } catch (NumberFormatException e) {
-            player.sendMessage(lang.prefixed("general.invalid-usage"));
+        AuctionManager manager = plugin.getAuctionManager();
+        if (!player.hasPermission("nexauctions.bypass.blacklist") && manager.isBlacklisted(item)) {
+            send(player, "auction.blacklisted-item");
             return;
         }
 
-        // Parse currency (optional, defaults to first enabled provider)
-        String currency;
-        if (cleanArgs.size() >= 3) {
-            currency = cleanArgs.get(2).toLowerCase();
-            if (!plugin.getEconomyManager().isValidCurrency(currency)) {
-                player.sendMessage(lang.prefixed("auction.invalid-currency",
-                        "{currencies}", String.join(", ", plugin.getEconomyManager().getCurrencyNames())));
-                return;
-            }
-        } else {
-            currency = plugin.getEconomyManager().getDefaultProvider().getCurrencyName();
-        }
-
-        ConfigManager config = plugin.getConfigManager();
-
-        if (price < config.getMinPrice()) {
-            player.sendMessage(lang.prefixed("auction.price-too-low",
-                    "{min}", plugin.getEconomyManager().format(config.getMinPrice(), currency)));
+        double[] limits = manager.getMaterialPriceLimits(item.getType().name());
+        if (limits != null && (offer.price() < limits[0] || offer.price() > limits[1])) {
+            boolean tooLow = offer.price() < limits[0];
+            send(player, tooLow ? "blacklist.material-price-too-low" : "blacklist.material-price-too-high",
+                    "{material}", "<lang:" + item.getType().translationKey() + ">",
+                    "{min}", plugin.getEconomyManager().format(limits[0], offer.currency()),
+                    "{max}", plugin.getEconomyManager().format(limits[1], offer.currency()));
             return;
         }
 
-        if (price > config.getMaxPrice()) {
-            player.sendMessage(lang.prefixed("auction.price-too-high",
-                    "{max}", plugin.getEconomyManager().format(config.getMaxPrice(), currency)));
+        int limit = manager.getPlayerListingLimit(player);
+        if (manager.getPlayerActiveListings(player.getUniqueId()) >= limit) {
+            send(player, "auction.listing-limit-reached", "{limit}", String.valueOf(limit));
             return;
         }
 
-        // Check item in hand
-        ItemStack itemInHand = player.getInventory().getItemInMainHand();
-        if (itemInHand.getType() == Material.AIR) {
-            player.sendMessage(lang.prefixed("auction.no-item-in-hand"));
-            return;
-        }
-
-        AuctionManager auctionManager = plugin.getAuctionManager();
-
-        // Blacklist check
-        if (!player.hasPermission("nexauctions.bypass.blacklist") && auctionManager.isBlacklisted(itemInHand)) {
-            player.sendMessage(lang.prefixed("auction.blacklisted-item"));
-            return;
-        }
-
-        // Per-material price limit check
-        double[] materialLimits = auctionManager.getMaterialPriceLimits(itemInHand.getType().name());
-        if (materialLimits != null) {
-            if (price < materialLimits[0]) {
-                player.sendMessage(lang.prefixed("blacklist.material-price-too-low",
-                        "{material}", itemInHand.getType().name(),
-                        "{min}", plugin.getEconomyManager().format(materialLimits[0], currency)));
-                return;
-            }
-            if (price > materialLimits[1]) {
-                player.sendMessage(lang.prefixed("blacklist.material-price-too-high",
-                        "{material}", itemInHand.getType().name(),
-                        "{max}", plugin.getEconomyManager().format(materialLimits[1], currency)));
-                return;
-            }
-        }
-
-        // Listing limit check
-        int limit = auctionManager.getPlayerListingLimit(player);
-        int current = auctionManager.getPlayerActiveListings(player.getUniqueId());
-        if (current >= limit) {
-            player.sendMessage(lang.prefixed("auction.listing-limit-reached",
-                    "{limit}", String.valueOf(limit)));
-            return;
-        }
-
-        // Confirm GUI before listing (if enabled)
         if (plugin.getConfigManager().isConfirmSellGui()) {
-            ItemStack toSell = itemInHand.clone();
-            player.getInventory().setItemInMainHand(null);
-            new SellConfirmGui(plugin, player, toSell, price, currency, isBidAuction, isAutoRelist).open();
-            return;
-        }
-
-        // Take item from hand and list it
-        ItemStack toSell = itemInHand.clone();
-        player.getInventory().setItemInMainHand(null);
-
-        int auctionId;
-        if (isBidAuction) {
-            auctionId = auctionManager.listBidItem(player, toSell, price, currency, isAutoRelist);
+            new SellConfirmGui(plugin, player, offer.price(), offer.currency(), bidAuction, autoRelist).open();
         } else {
-            auctionId = auctionManager.listItem(player, toSell, price, currency, isAutoRelist);
-        }
-
-        if (auctionId > 0) {
-            if (isBidAuction) {
-                player.sendMessage(lang.prefixed("bid.listed",
-                        "{price}", plugin.getEconomyManager().format(price, currency)));
-            } else {
-                player.sendMessage(lang.prefixed("auction.listed",
-                        "{price}", plugin.getEconomyManager().format(price, currency)));
-            }
-            if (isAutoRelist) {
-                player.sendMessage(lang.prefixed("auto-relist.enabled",
-                        "{max}", String.valueOf(plugin.getConfigManager().getMaxAutoRelists())));
-            }
-        } else {
-            // Something went wrong, give the item back
-            player.getInventory().setItemInMainHand(toSell);
-            player.sendMessage(lang.prefixed("auction.auction-not-found"));
+            manager.sellFromSlot(player, player.getInventory().getHeldItemSlot(),
+                    offer.price(), offer.currency(), bidAuction, autoRelist);
         }
     }
 
     private void handleSellAll(CommandSender sender, String[] args) {
-        LangManager lang = plugin.getLangManager();
-
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(lang.prefixed("general.player-only"));
-            return;
-        }
-
-        if (!player.hasPermission("nexauctions.sell")) {
-            player.sendMessage(lang.prefixed("general.no-permission"));
-            return;
-        }
-
-        // World check
-        if (!player.hasPermission("nexauctions.bypass.world") && plugin.getAuctionManager().isWorldDisabled(player)) {
-            player.sendMessage(lang.prefixed("blacklist.world-disabled"));
-            return;
-        }
-
-        if (args.length < 2) {
-            player.sendMessage(lang.prefixed("bulk.sell-all-usage"));
-            return;
-        }
-
-        double price;
-        try {
-            price = Double.parseDouble(args[1]);
-        } catch (NumberFormatException e) {
-            player.sendMessage(lang.prefixed("auction.invalid-price"));
-            return;
-        }
-
-        ConfigManager config = plugin.getConfigManager();
-
-        if (price < config.getMinPrice()) {
-            player.sendMessage(lang.prefixed("auction.price-too-low",
-                    "{min}", String.valueOf(config.getMinPrice())));
-            return;
-        }
-
-        if (price > config.getMaxPrice()) {
-            player.sendMessage(lang.prefixed("auction.price-too-high",
-                    "{max}", String.valueOf(config.getMaxPrice())));
-            return;
-        }
-
-        String currency;
-        if (args.length >= 3) {
-            currency = args[2].toLowerCase();
-            if (!plugin.getEconomyManager().isValidCurrency(currency)) {
-                player.sendMessage(lang.prefixed("auction.invalid-currency",
-                        "{currencies}", String.join(", ", plugin.getEconomyManager().getCurrencyNames())));
-                return;
-            }
-        } else {
-            currency = plugin.getEconomyManager().getDefaultProvider().getCurrencyName();
-        }
-
-        new BulkSellGui(plugin, player, price, currency).open();
+        Player player = requirePlayer(sender, "nexauctions.sell", true);
+        if (player == null) return;
+        Offer offer = readOffer(player, Arrays.asList(args).subList(1, args.length), "bulk.sell-all-usage");
+        if (offer != null) new BulkSellGui(plugin, player, offer.price(), offer.currency()).open();
     }
 
     private void handleBundle(CommandSender sender, String[] args) {
-        LangManager lang = plugin.getLangManager();
-
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(lang.prefixed("general.player-only"));
-            return;
-        }
-
-        if (!player.hasPermission("nexauctions.bundle")) {
-            player.sendMessage(lang.prefixed("general.no-permission"));
-            return;
-        }
-
+        Player player = requirePlayer(sender, "nexauctions.bundle", true);
+        if (player == null) return;
         if (!plugin.getConfigManager().isBundleEnabled()) {
-            player.sendMessage(lang.prefixed("bundle.disabled"));
+            send(player, "bundle.disabled");
             return;
         }
-
-        // World check
-        if (!player.hasPermission("nexauctions.bypass.world") && plugin.getAuctionManager().isWorldDisabled(player)) {
-            player.sendMessage(lang.prefixed("blacklist.world-disabled"));
-            return;
-        }
-
-        if (args.length < 2) {
-            player.sendMessage(lang.prefixed("bundle.usage"));
-            return;
-        }
-
-        double price;
-        try {
-            price = Double.parseDouble(args[1]);
-        } catch (NumberFormatException e) {
-            player.sendMessage(lang.prefixed("auction.invalid-price"));
-            return;
-        }
-
-        ConfigManager config = plugin.getConfigManager();
-
-        if (price < config.getMinPrice()) {
-            player.sendMessage(lang.prefixed("auction.price-too-low",
-                    "{min}", plugin.getEconomyManager().format(config.getMinPrice(), "money")));
-            return;
-        }
-
-        if (price > config.getMaxPrice()) {
-            player.sendMessage(lang.prefixed("auction.price-too-high",
-                    "{max}", plugin.getEconomyManager().format(config.getMaxPrice(), "money")));
-            return;
-        }
-
-        String currency;
-        if (args.length >= 3) {
-            currency = args[2].toLowerCase();
-            if (!plugin.getEconomyManager().isValidCurrency(currency)) {
-                player.sendMessage(lang.prefixed("auction.invalid-currency",
-                        "{currencies}", String.join(", ", plugin.getEconomyManager().getCurrencyNames())));
-                return;
-            }
-        } else {
-            currency = plugin.getEconomyManager().getDefaultProvider().getCurrencyName();
-        }
-
-        new BundleCreateGui(plugin, player, price, currency).open();
+        Offer offer = readOffer(player, Arrays.asList(args).subList(1, args.length), "bundle.usage");
+        if (offer != null) new BundleCreateGui(plugin, player, offer.price(), offer.currency()).open();
     }
 
     private void handleHistory(CommandSender sender, String[] args) {
-        LangManager lang = plugin.getLangManager();
-
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(lang.prefixed("general.player-only"));
-            return;
-        }
-
-        if (!player.hasPermission("nexauctions.use")) {
-            player.sendMessage(lang.prefixed("general.no-permission"));
-            return;
-        }
+        Player player = requirePlayer(sender, "nexauctions.use", true);
+        if (player == null) return;
 
         // /ah history <player> - admin view
-        if (args.length >= 2 && player.hasPermission("nexauctions.admin")) {
-            String targetName = args[1];
-
-            // Try online player first (case-insensitive)
-            Player onlineTarget = Bukkit.getPlayer(targetName);
-            if (onlineTarget != null) {
-                new HistoryGui(plugin, player, onlineTarget.getUniqueId(), onlineTarget.getName()).open();
-                return;
-            }
-
-            // Fall back to offline player lookup
-            @SuppressWarnings("deprecation")
-            org.bukkit.OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
-            if (!target.hasPlayedBefore()) {
-                player.sendMessage(lang.prefixed("history.player-not-found"));
-                return;
-            }
-            String displayName = target.getName() != null ? target.getName() : targetName;
-            new HistoryGui(plugin, player, target.getUniqueId(), displayName).open();
+        if (args.length < 2 || !player.hasPermission("nexauctions.admin")) {
+            new HistoryGui(plugin, player).open();
             return;
         }
 
-        new HistoryGui(plugin, player).open();
-    }
-
-    private void handleExpired(CommandSender sender) {
-        LangManager lang = plugin.getLangManager();
-
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(lang.prefixed("general.player-only"));
+        Player onlineTarget = Bukkit.getPlayer(args[1]);
+        if (onlineTarget != null) {
+            new HistoryGui(plugin, player, onlineTarget.getUniqueId(), onlineTarget.getName()).open();
             return;
         }
 
-        if (!player.hasPermission("nexauctions.use")) {
-            player.sendMessage(lang.prefixed("general.no-permission"));
+        @SuppressWarnings("deprecation")
+        OfflinePlayer target = Bukkit.getOfflinePlayer(args[1]);
+        if (!target.hasPlayedBefore()) {
+            send(player, "history.player-not-found");
             return;
         }
-
-        new ExpiredGui(plugin, player).open();
-    }
-
-    private void handleFavorites(CommandSender sender) {
-        LangManager lang = plugin.getLangManager();
-
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(lang.prefixed("general.player-only"));
-            return;
-        }
-
-        if (!player.hasPermission("nexauctions.use")) {
-            player.sendMessage(lang.prefixed("general.no-permission"));
-            return;
-        }
-
-        new FavoritesGui(plugin, player).open();
+        new HistoryGui(plugin, player, target.getUniqueId(),
+                target.getName() != null ? target.getName() : args[1]).open();
     }
 
     private void handleNotifications(CommandSender sender, String[] args) {
-        LangManager lang = plugin.getLangManager();
-
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(lang.prefixed("general.player-only"));
-            return;
-        }
-
-        if (!player.hasPermission("nexauctions.use")) {
-            player.sendMessage(lang.prefixed("general.no-permission"));
-            return;
-        }
-
+        Player player = requirePlayer(sender, "nexauctions.use", false);
+        if (player == null) return;
         if (!plugin.getNotificationManager().isEnabled()) {
-            player.sendMessage(lang.prefixed("notifications.system-disabled"));
+            send(player, "notifications.system-disabled");
+            return;
+        }
+        if (args.length < 2) {
+            new NotificationSettingsGui(plugin, player, () -> new MainMenu(plugin, player).open()).open();
             return;
         }
 
-        if (args.length >= 2) {
-            var settings = plugin.getNotificationManager().getSettings(player.getUniqueId());
-            boolean enabled;
-            switch (args[1].toLowerCase()) {
-                case "on" -> enabled = true;
-                case "off" -> enabled = false;
-                case "toggle" -> enabled = !settings.areAllEnabled();
-                default -> {
-                    player.sendMessage(lang.prefixed("notifications.usage"));
-                    return;
-                }
+        var settings = plugin.getNotificationManager().getSettings(player.getUniqueId());
+        boolean enabled;
+        switch (args[1].toLowerCase(Locale.ROOT)) {
+            case "on" -> enabled = true;
+            case "off" -> enabled = false;
+            case "toggle" -> enabled = !settings.areAllEnabled();
+            default -> {
+                send(player, "notifications.usage");
+                return;
             }
-            settings.setAll(enabled);
-            plugin.getNotificationManager().saveSettings(settings);
-            player.sendMessage(lang.prefixed("notifications.all-toggled",
-                    "{status}", lang.getRaw(enabled ? "notifications.enabled" : "notifications.disabled")));
-            return;
         }
-
-        new NotificationSettingsGui(plugin, player, () -> new MainMenu(plugin, player).open()).open();
+        settings.setAll(enabled);
+        plugin.getNotificationManager().saveSettings(settings);
+        player.sendMessage(plugin.getLangManager().prefixedParsed("notifications.all-toggled",
+                "{status}", plugin.getLangManager().getRaw(enabled ? "notifications.enabled" : "notifications.disabled")));
     }
 
     private void handleTheme(CommandSender sender, String[] args) {
-        LangManager lang = plugin.getLangManager();
-
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(lang.prefixed("general.player-only"));
+        Player player = requirePlayer(sender, "nexauctions.use", false);
+        if (player == null) return;
+        if (args.length < 2) {
+            new ThemeSelectGui(plugin, player, () -> new MainMenu(plugin, player).open()).open();
             return;
         }
 
-        if (!player.hasPermission("nexauctions.use")) {
-            player.sendMessage(lang.prefixed("general.no-permission"));
+        String theme = args[1].toLowerCase(Locale.ROOT);
+        if (!plugin.getThemeManager().isValidTheme(theme)) {
+            send(player, "theme.not-found", "{theme}", args[1]);
             return;
         }
-
-        // /ah theme <name> - direct set
-        if (args.length >= 2) {
-            String themeName = args[1].toLowerCase();
-            if (!plugin.getThemeManager().isValidTheme(themeName)) {
-                player.sendMessage(lang.prefixed("theme.not-found", "{theme}", args[1]));
-                return;
-            }
-            org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () ->
-                    plugin.getThemeManager().savePlayerTheme(player.getUniqueId(), themeName));
-            player.sendMessage(lang.prefixed("theme.selected",
-                    "{theme}", plugin.getThemeManager().getThemeName(themeName)));
-            return;
-        }
-
-        // /ah theme - open selection GUI
-        new ThemeSelectGui(plugin, player, () -> new MainMenu(plugin, player).open()).open();
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () ->
+                plugin.getThemeManager().savePlayerTheme(player.getUniqueId(), theme));
+        send(player, "theme.selected", "{theme}", plugin.getThemeManager().getThemeName(theme));
     }
 
     private void handleSearch(CommandSender sender, String[] args) {
-        LangManager lang = plugin.getLangManager();
-
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage(lang.prefixed("general.player-only"));
-            return;
-        }
-
-        if (!player.hasPermission("nexauctions.use")) {
-            player.sendMessage(lang.prefixed("general.no-permission"));
-            return;
-        }
-
+        Player player = requirePlayer(sender, "nexauctions.use", true);
+        if (player == null) return;
         if (args.length < 2) {
-            player.sendMessage(lang.prefixed("search.search-usage"));
+            send(player, "search.search-usage");
             return;
         }
+        new MainMenu(plugin, player, String.join(" ", Arrays.copyOfRange(args, 1, args.length))).open();
+    }
 
-        // Join all args after "search" as the query
-        String query = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
-        new MainMenu(plugin, player, query).open();
+    /** /ah help: only the commands the reader may use, one line each from the language file. */
+    private void handleHelp(CommandSender sender, String label) {
+        Map<String, String> lines = new LinkedHashMap<>();
+        lines.put("open", "nexauctions.use");
+        lines.put("sell", "nexauctions.sell");
+        lines.put("sell-all", "nexauctions.sell");
+        lines.put("bundle", "nexauctions.bundle");
+        for (String line : List.of("search", "expired", "favorites", "history", "notifications", "theme")) {
+            lines.put(line, "nexauctions.use");
+        }
+        lines.put("admin", "nexauctions.admin");
+        lines.put("reload", "nexauctions.reload");
+
+        sender.sendMessage(plugin.getLangManager().get("help.header"));
+        lines.forEach((line, permission) -> {
+            if (sender.hasPermission(permission)) {
+                sender.sendMessage(plugin.getLangManager().get("help." + line, "/ah", "/" + label));
+            }
+        });
     }
 
     private void handleAdmin(CommandSender sender, String[] args) {
@@ -576,7 +349,7 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        String adminSub = args[1].toLowerCase();
+        String adminSub = args[1].toLowerCase(Locale.ROOT);
 
         switch (adminSub) {
             case "search" -> {
@@ -617,7 +390,7 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
                     Player seller = Bukkit.getPlayer(auction.getSellerUuid());
                     if (seller != null && seller.isOnline()) {
                         seller.sendMessage(lang.prefixed("admin.force-removed",
-                                "{item}", AuctionManager.getItemName(auction.getItemStack())));
+                                "{item}", AuctionManager.getItemLabel(auction.getItemStack())));
                     }
                 }
             }
@@ -626,7 +399,7 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
                 String targetPlayer = null;
                 boolean clearAll = false;
                 for (int i = 2; i < args.length; i++) {
-                    if (args[i].toLowerCase().startsWith("--player=")) {
+                    if (args[i].toLowerCase(Locale.ROOT).startsWith("--player=")) {
                         targetPlayer = args[i].substring("--player=".length());
                     } else if (args[i].equalsIgnoreCase("--all")) {
                         clearAll = true;
@@ -680,7 +453,12 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
                 new BlacklistGui(plugin, player).open();
             }
             case "migrate" -> handleMigrate(sender, args);
-            default -> sender.sendMessage(lang.prefixed("admin.help"));
+            default -> {
+                for (String line : List.of("help", "help-search", "help-remove", "help-clear", "help-clear-player",
+                        "help-stats", "help-blacklist", "help-migrate")) {
+                    sender.sendMessage(lang.get("admin." + line));
+                }
+            }
         }
     }
 
@@ -793,6 +571,7 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
             completions.add("notifications");
             completions.add("theme");
             completions.add("expired");
+            completions.add("help");
 
             if (sender.hasPermission("nexauctions.admin")) {
                 completions.add("admin");
@@ -801,7 +580,7 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
                 completions.add("reload");
             }
 
-            String input = args[0].toLowerCase();
+            String input = args[0].toLowerCase(Locale.ROOT);
             completions.removeIf(s -> !s.startsWith(input));
             return completions;
         }
@@ -832,14 +611,14 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
 
         if (args.length == 2 && args[0].equalsIgnoreCase("notifications")) {
             List<String> options = new ArrayList<>(List.of("on", "off", "toggle"));
-            String input = args[1].toLowerCase();
+            String input = args[1].toLowerCase(Locale.ROOT);
             options.removeIf(s -> !s.startsWith(input));
             return options;
         }
 
         if (args.length == 2 && args[0].equalsIgnoreCase("theme")) {
             List<String> themeNames = new ArrayList<>(plugin.getThemeManager().getThemeIds());
-            String input = args[1].toLowerCase();
+            String input = args[1].toLowerCase(Locale.ROOT);
             themeNames.removeIf(s -> !s.startsWith(input));
             return themeNames;
         }
@@ -850,8 +629,8 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
             for (Player p : Bukkit.getOnlinePlayers()) {
                 names.add(p.getName());
             }
-            String input = args[1].toLowerCase();
-            names.removeIf(s -> !s.toLowerCase().startsWith(input));
+            String input = args[1].toLowerCase(Locale.ROOT);
+            names.removeIf(s -> !s.toLowerCase(Locale.ROOT).startsWith(input));
             return names;
         }
 
@@ -859,8 +638,8 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
             List<String> currencies = new ArrayList<>(plugin.getEconomyManager().getCurrencyNames());
             currencies.add("--bid");
             currencies.add("--autorelist");
-            String input = args[2].toLowerCase();
-            currencies.removeIf(s -> !s.toLowerCase().startsWith(input));
+            String input = args[2].toLowerCase(Locale.ROOT);
+            currencies.removeIf(s -> !s.toLowerCase(Locale.ROOT).startsWith(input));
             return currencies;
         }
 
@@ -868,8 +647,8 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
             List<String> options = new ArrayList<>();
             options.add("--bid");
             options.add("--autorelist");
-            String input = args[3].toLowerCase();
-            options.removeIf(s -> !s.toLowerCase().startsWith(input));
+            String input = args[3].toLowerCase(Locale.ROOT);
+            options.removeIf(s -> !s.toLowerCase(Locale.ROOT).startsWith(input));
             return options;
         }
 
@@ -877,8 +656,8 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
             List<String> options = new ArrayList<>();
             options.add("--bid");
             options.add("--autorelist");
-            String input = args[4].toLowerCase();
-            options.removeIf(s -> !s.toLowerCase().startsWith(input));
+            String input = args[4].toLowerCase(Locale.ROOT);
+            options.removeIf(s -> !s.toLowerCase(Locale.ROOT).startsWith(input));
             return options;
         }
 
@@ -886,7 +665,7 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
         if (args[0].equalsIgnoreCase("admin") && sender.hasPermission("nexauctions.admin")) {
             if (args.length == 2) {
                 List<String> subs = new ArrayList<>(List.of("search", "remove", "clear", "stats", "blacklist", "migrate"));
-                String input = args[1].toLowerCase();
+                String input = args[1].toLowerCase(Locale.ROOT);
                 subs.removeIf(s -> !s.startsWith(input));
                 return subs;
             }
@@ -896,8 +675,8 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
                     for (Player p : Bukkit.getOnlinePlayers()) {
                         names.add(p.getName());
                     }
-                    String input = args[2].toLowerCase();
-                    names.removeIf(s -> !s.toLowerCase().startsWith(input));
+                    String input = args[2].toLowerCase(Locale.ROOT);
+                    names.removeIf(s -> !s.toLowerCase(Locale.ROOT).startsWith(input));
                     return names;
                 }
                 if (args[1].equalsIgnoreCase("remove")) {
@@ -910,14 +689,14 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
                     for (Player p : Bukkit.getOnlinePlayers()) {
                         clearOptions.add("--player=" + p.getName());
                     }
-                    String input = args[2].toLowerCase();
-                    clearOptions.removeIf(s -> !s.toLowerCase().startsWith(input));
+                    String input = args[2].toLowerCase(Locale.ROOT);
+                    clearOptions.removeIf(s -> !s.toLowerCase(Locale.ROOT).startsWith(input));
                     return clearOptions;
                 }
                 if (args[1].equalsIgnoreCase("migrate")) {
                     List<String> plugins = new ArrayList<>(plugin.getMigrationManager().getSupportedPlugins());
-                    String input = args[2].toLowerCase();
-                    plugins.removeIf(s -> !s.toLowerCase().startsWith(input));
+                    String input = args[2].toLowerCase(Locale.ROOT);
+                    plugins.removeIf(s -> !s.toLowerCase(Locale.ROOT).startsWith(input));
                     return plugins;
                 }
             }
