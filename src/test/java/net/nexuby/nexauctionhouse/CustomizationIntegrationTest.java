@@ -36,6 +36,10 @@ import java.io.IOException;
 import java.nio.file.Path;
 import net.nexuby.nexauctionhouse.util.MiniText;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.regex.Pattern;
+import java.util.regex.MatchResult;
+import java.util.Set;
 import java.util.Locale;
 import java.util.stream.IntStream;
 
@@ -365,5 +369,29 @@ class CustomizationIntegrationTest extends MockPluginTestSupport {
         plugin.getConfigManager().getConfig().set("general.language", "en");
         plugin.getGuiConfig().load();
         assertEquals("Categories", plugin.getGuiConfig().getTitle("categories"));
+    }
+
+    @Test
+    void bothLanguagesHaveTheSameTextsWithTheSamePlaceholders() {
+        YamlConfiguration english = bundledLanguage("en");
+        YamlConfiguration turkish = bundledLanguage("tr");
+        assertEquals(english.getKeys(true), turkish.getKeys(true));
+        for (String key : english.getKeys(true)) {
+            // These are put into a question as they are, tags would be visible
+            if (key.startsWith("blacklist.type-")) {
+                assertFalse((english.getString(key) + turkish.getString(key)).contains("<"), key);
+            }
+            assertTrue(turkish.isConfigurationSection(key) || !turkish.getString(key).isBlank(), key);
+            assertEquals(placeholders(english.getString(key)), placeholders(turkish.getString(key)), key);
+        }
+    }
+
+    private static Set<String> placeholders(String text) {
+        return Pattern.compile("\\{\\w+}").matcher(text).results().map(MatchResult::group).collect(Collectors.toSet());
+    }
+
+    private YamlConfiguration bundledLanguage(String language) {
+        return YamlConfiguration.loadConfiguration(
+                new InputStreamReader(plugin.getResource("lang/" + language + ".yml"), StandardCharsets.UTF_8));
     }
 }

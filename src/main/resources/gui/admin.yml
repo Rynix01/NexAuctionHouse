@@ -3,7 +3,7 @@
 # Placeholders for the title: {player} (the searched player, or admin.all-players from the
 # language file). For the items: every placeholder of main-menu.yml and {id}.
 
-title: "<dark_red>Auction Admin: {player}"
+title: "<dark_red>Manage Listings: {player}"
 size: 54
 
 item-slots:
@@ -48,7 +48,7 @@ buttons:
     material: SUNFLOWER
     name: "<green>Refresh"
     lore:
-      - "<gray>Refresh the auction list."
+      - "<gray>Load the newest listings."
   next-page:
     slot: 50
     material: ARROW
@@ -60,7 +60,7 @@ buttons:
     material: GOLD_BLOCK
     name: "<gold>Market Statistics"
     lore:
-      - "<gray>Sales, volume and top sellers."
+      - "<gray>Sales, turnover and top sellers."
   blacklist:
     slot: 46
     material: RED_WOOL
@@ -80,14 +80,14 @@ auction-item-lore:
   - "<gray>Seller: <white>{seller}"
   - "<gray>Type: <white>{type}"
   - "<gray>Price: <green>{price}"
-  - "<gray>Current Bid: <yellow>{current_bid}"
-  - "<gray>Highest Bidder: <white>{bidder}"
-  - "<gray>Tax rate: <red>{tax}"
-  - "<gray>Expires in: <yellow>{time}"
-  - "<gray>Auction ID: <white>#{id}"
+  - "<gray>Highest bid: <yellow>{current_bid}"
+  - "<gray>Bidder: <white>{bidder}"
+  - "<gray>Tax: <red>{tax}"
+  - "<gray>Time left: <yellow>{time}"
+  - "<gray>ID: <white>#{id}"
   - ""
-  - "<red>Click to remove and return to the seller."
-  - "<gray>Right-click to preview."
+  - "<red>Click to give it back to the seller."
+  - "<gray>Right-click to look closer."
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 filler:

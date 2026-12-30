@@ -9,7 +9,7 @@ categories:
     material: DIAMOND_SWORD
     name: "<red>Swords"
     lore:
-      - "<gray>Browse all swords."
+      - "<gray>All swords."
     filter:
       - "_SWORD"
 
@@ -18,7 +18,7 @@ categories:
     material: DIAMOND_CHESTPLATE
     name: "<blue>Armor"
     lore:
-      - "<gray>Browse all armor pieces."
+      - "<gray>All pieces of armor."
     filter:
       - "_HELMET"
       - "_CHESTPLATE"
@@ -30,7 +30,7 @@ categories:
     material: DIAMOND_PICKAXE
     name: "<aqua>Tools"
     lore:
-      - "<gray>Browse all tools."
+      - "<gray>All tools."
     filter:
       - "_PICKAXE"
       - "_AXE"
@@ -43,9 +43,9 @@ categories:
   bows:
     slot: 13
     material: BOW
-    name: "<yellow>Ranged"
+    name: "<yellow>Ranged Weapons"
     lore:
-      - "<gray>Browse bows and crossbows."
+      - "<gray>Bows, crossbows and tridents."
     filter:
       - "BOW"
       - "CROSSBOW"
@@ -56,7 +56,7 @@ categories:
     material: GRASS_BLOCK
     name: "<green>Blocks"
     lore:
-      - "<gray>Browse blocks."
+      - "<gray>All blocks."
     # Blocks will use a special filter that checks Material.isBlock()
     filter-type: "block"
 
@@ -65,7 +65,7 @@ categories:
     material: POTION
     name: "<light_purple>Potions"
     lore:
-      - "<gray>Browse potions and tipped arrows."
+      - "<gray>Potions and tipped arrows."
     filter:
       - "POTION"
       - "SPLASH_POTION"
@@ -77,14 +77,14 @@ categories:
     material: GOLDEN_APPLE
     name: "<gold>Food"
     lore:
-      - "<gray>Browse food items."
+      - "<gray>Everything you can eat."
     # Food will use a special filter that checks Material.isEdible()
     filter-type: "food"
 
   misc:
     slot: 22
     material: ENDER_PEARL
-    name: "<white>Miscellaneous"
+    name: "<white>Other"
     lore:
       - "<gray>Everything else."
     filter-type: "misc"
@@ -93,9 +93,9 @@ buttons:
   back:
     slot: 31
     material: DARK_OAK_DOOR
-    name: "<red>Back"
+    name: "<yellow>Back"
     lore:
-      - "<gray>Return to the main menu."
+      - "<gray>Return to the auction house."
 
 filler:
   enabled: true

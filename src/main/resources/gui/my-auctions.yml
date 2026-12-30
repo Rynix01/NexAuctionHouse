@@ -1,6 +1,6 @@
-# NexAuctionHouse - My Auctions GUI Configuration
+# NexAuctionHouse - My Listings GUI Configuration
 
-title: "My Auctions"
+title: "My Listings"
 size: 54
 
 item-slots:
@@ -42,9 +42,9 @@ buttons:
   expired-items:
     slot: 49
     material: HOPPER
-    name: "<red>Expired Items"
+    name: "<red>Items to Collect"
     lore:
-      - "<gray>Collect listings that expired."
+      - "<gray>Items you did not sell, and others waiting for you."
   back:
     slot: 45
     material: DARK_OAK_DOOR
@@ -69,21 +69,21 @@ auction-item-lore:
   - ""
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
   - "<gray>Price: <green>{price}"
-  - "<gray>Expires in: <yellow>{time}"
-  - "<gray>Tax rate: <red>{tax}"
+  - "<gray>Time left: <yellow>{time}"
+  - "<gray>Tax: <red>{tax}"
   - ""
-  - "<yellow>Click to manage this listing!"
+  - "<yellow>Click to change or remove it."
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 bid-item-lore:
   - ""
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
-  - "<gold>[AUCTION]"
-  - "<gray>Starting Price: <green>{price}"
-  - "<gray>Current Bid: <yellow>{current_bid}"
-  - "<gray>Highest Bidder: <white>{bidder}"
-  - "<gray>Expires in: <yellow>{time}"
-  - "<gray>Tax rate: <red>{tax}"
+  - "<gold>Auction"
+  - "<gray>Starting price: <green>{price}"
+  - "<gray>Highest bid: <yellow>{current_bid}"
+  - "<gray>Bidder: <white>{bidder}"
+  - "<gray>Time left: <yellow>{time}"
+  - "<gray>Tax: <red>{tax}"
   - ""
-  - "<yellow>Click to manage this listing!"
+  - "<yellow>Click to change or remove it."
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"

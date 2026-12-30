@@ -1,17 +1,17 @@
-# NexAuctionHouse - Nether Theme
+# NexAuctionHouse - Nether Teması
 
 name: "Nether"
 description: "Ateş renklerinde"
 icon: NETHERRACK
 
-# Filler glass pane used as background decoration
+# Boş yerleri dolduran cam
 filler:
   material: RED_STAINED_GLASS_PANE
 
-# Colour of menu titles that do not set a colour of their own in gui/
+# gui/ içinde kendi rengi olmayan menü başlıklarının rengi
 title-color: "<dark_red>"
 
-# Icons for buttons with a theme-button line in gui/. You can add your own names here.
+# gui/ içinde theme-button satırı olan düğmelerin simgeleri. Kendi adlarını da ekleyebilirsin.
 buttons:
   confirm: ORANGE_STAINED_GLASS_PANE
   cancel: BLACK_STAINED_GLASS_PANE

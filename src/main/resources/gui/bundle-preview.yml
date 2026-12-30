@@ -1,6 +1,6 @@
 # NexAuctionHouse - Bundle Preview GUI
 
-title: "Bundle Preview"
+title: "Bundle Contents"
 size: 54
 
 item-slots:
@@ -42,7 +42,7 @@ buttons:
       - "<gray>Seller: <yellow>{seller}"
       - "<gray>Items: <yellow>{count}"
       - "<gray>Price: <yellow>{price}"
-      - "<gray>Time Left: <yellow>{time}"
+      - "<gray>Time left: <yellow>{time}"
   back:
     slot: 45
     material: DARK_OAK_DOOR

@@ -1,11 +1,11 @@
-# NexAuctionHouse - Theme Selection GUI
+# NexAuctionHouse - Tema Seçimi (/ah theme)
 #
-# The themes are the files in themes/. Their icon, name and description come from there.
+# Temalar themes/ klasöründeki dosyalardır. Simge, ad ve açıklama oradan gelir.
 
-title: "Tema Seç"
+title: "Menü Temaları"
 size: 54
 
-# One slot per theme, in order. Add slots if you add many themes.
+# Sırayla her temaya bir yer. Çok tema eklersen buraya da yer ekle.
 theme-slots:
   - 20
   - 22
@@ -23,7 +23,7 @@ buttons:
     material: PAINTING
     name: "<gold>Menü Temaları"
     lore:
-      - "<gray>Menülerinin görünümünü seç."
+      - "<gray>Menülerin görünümünü seç."
       - ""
       - "<gray>Seçili: <yellow>{theme}"
   back:
@@ -38,7 +38,7 @@ theme:
   lore:
     - "<gray>{description}"
     - ""
-    - "<yellow>Bu temayı seçmek için tıkla."
+    - "<yellow>Tıkla: Bu temayı kullan"
 
 selected-theme:
   name: "<green>{theme}"

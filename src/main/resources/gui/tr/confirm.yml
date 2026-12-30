@@ -1,4 +1,4 @@
-# NexAuctionHouse - Purchase Confirmation GUI Configuration
+# NexAuctionHouse - Satın Alma Onayı
 
 title: "Satın Al"
 size: 27
@@ -13,7 +13,7 @@ buttons:
       - "<gray>Eşya: <white>{item}"
       - "<gray>Fiyat: <green>{price}"
       - ""
-      - "<yellow>Onaylamak için tıkla!"
+      - "<yellow>Tıkla: Satın al"
 
   cancel:
     slot: 15
@@ -21,9 +21,9 @@ buttons:
     name: "<red>Vazgeç"
     lore:
       - ""
-      - "<gray>Menüye dön."
+      - "<gray>Önceki menüye dön."
 
-  # The item being purchased will be displayed here
+  # Satın alınacak eşya burada görünür
   display-item:
     slot: 13
 

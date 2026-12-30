@@ -1,4 +1,4 @@
-# NexAuctionHouse - Manage Listing GUI (opened from My Auctions)
+# NexAuctionHouse - Manage Listing GUI (opened from My Listings)
 #
 # Placeholders: {id} {item} {amount} {price} {current_bid} {bidder} {time} {tax} {receive}
 
@@ -12,21 +12,21 @@ buttons:
   edit-price:
     slot: 11
     material: NAME_TAG
-    name: "<yellow>Edit Price"
+    name: "<yellow>Change Price"
     lore:
-      - "<gray>Current: <green>{price}"
+      - "<gray>Price now: <green>{price}"
       - ""
-      - "<gray>Click to type a new price"
-      - "<gray>in the chat."
+      - "<yellow>Click to type a new price"
+      - "<yellow>in chat."
 
   # Shown instead of edit-price for bid auctions
   edit-price-locked:
     slot: 11
     material: NAME_TAG
-    name: "<red>Edit Price"
+    name: "<red>Change Price"
     lore:
-      - "<red>Cannot edit the starting price"
-      - "<red>of a bid auction."
+      - "<red>The starting price of an auction"
+      - "<red>cannot be changed."
 
   cancel:
     slot: 16
@@ -34,26 +34,26 @@ buttons:
     # always use the material below.
     theme-button: cancel
     material: RED_STAINED_GLASS_PANE
-    name: "<red>Cancel Listing"
+    name: "<red>Remove Listing"
     lore:
-      - "<gray>Remove this listing and"
-      - "<gray>get your item back."
+      - "<gray>Stop selling this item"
+      - "<gray>and take it back."
 
   # Shown instead of cancel once somebody has bid
   cancel-locked:
     slot: 16
     material: BARRIER
-    name: "<dark_red>Cancel Listing"
+    name: "<dark_red>Remove Listing"
     lore:
-      - "<red>Cannot cancel an auction"
-      - "<red>with active bids."
+      - "<red>An auction with a bid"
+      - "<red>cannot be removed."
 
   back:
     slot: 22
     material: DARK_OAK_DOOR
     name: "<yellow>Back"
     lore:
-      - "<gray>Return to your auctions."
+      - "<gray>Return to your listings."
 
 # Buttons that extend the listing. The key is the number of hours, the value is the slot.
 # Add, change or remove as many as you like.
@@ -66,34 +66,34 @@ extend:
     material: CLOCK
     name: "<green>Extend by {hours}h"
     lore:
-      - "<gray>Keep this listing up for"
+      - "<gray>Keep it for sale"
       - "<yellow>{hours} <gray>more hour(s)."
       - ""
-      - "<gray>Maximum duration: <white>{max}h"
+      - "<gray>Longest time: <white>{max}h"
   limit-reached:
     material: CLOCK
     name: "<red>Extend by {hours}h"
     lore:
-      - "<red>Maximum duration reached."
+      - "<red>It already runs for the longest time."
 
 auction-item-lore:
   - ""
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
   - "<gray>Price: <green>{price}"
   - "<gray>You receive: <green>{receive}"
-  - "<gray>Tax rate: <red>{tax}"
-  - "<gray>Expires in: <yellow>{time}"
+  - "<gray>Tax: <red>{tax}"
+  - "<gray>Time left: <yellow>{time}"
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 bid-item-lore:
   - ""
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
-  - "<gold>[AUCTION]"
-  - "<gray>Starting Price: <green>{price}"
-  - "<gray>Current Bid: <yellow>{current_bid}"
-  - "<gray>Highest Bidder: <white>{bidder}"
-  - "<gray>Tax rate: <red>{tax}"
-  - "<gray>Expires in: <yellow>{time}"
+  - "<gold>Auction"
+  - "<gray>Starting price: <green>{price}"
+  - "<gray>Highest bid: <yellow>{current_bid}"
+  - "<gray>Bidder: <white>{bidder}"
+  - "<gray>Tax: <red>{tax}"
+  - "<gray>Time left: <yellow>{time}"
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 filler:

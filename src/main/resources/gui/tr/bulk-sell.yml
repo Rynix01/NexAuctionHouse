@@ -1,11 +1,11 @@
-# NexAuctionHouse - Bulk Sell GUI
+# NexAuctionHouse - Toplu Satış (/ah sell-all)
 #
-# Placeholders: {selected} {price} {total}
+# Kullanılabilen alanlar: {selected} {price} {total}
 
 title: "Toplu Satış"
 size: 54
 
-# Each entry maps, in order, to player storage slots 0-35.
+# Sırayla oyuncunun envanterindeki 0-35 arası yerlere denk gelir.
 player-slots:
   - 0
   - 1
@@ -44,43 +44,43 @@ player-slots:
   - 34
   - 35
 
-# Added below the lore of the player's items
+# Oyuncunun eşyalarının altına eklenir
 item-lore:
   selected:
     - ""
     - "<green>✔ Seçili"
     - "<gray>Fiyat: <yellow>{price}"
-    - "<yellow>Seçimi kaldırmak için tıkla."
+    - "<yellow>Tıkla: Seçimi kaldır"
   available:
     - ""
-    - "<gray>Seçmek için tıkla."
+    - "<gray>Tıkla: Seç"
 
 buttons:
   confirm:
     slot: 48
-    # The icon follows the player's theme (buttons.confirm in themes/). Remove this line to
-    # always use the material below.
+    # Simge oyuncunun temasından gelir (themes/ içinde buttons.confirm). Bu satırı silersen
+    # her zaman alttaki material kullanılır.
     theme-button: confirm
     material: LIME_STAINED_GLASS_PANE
-    name: "<green>Seçilenleri Satışa Koy"
+    name: "<green>Seçilenleri Sat"
     lore:
       - "<gray>Seçilen: <yellow>{selected}"
-      - "<gray>Tanesi: <yellow>{price}"
+      - "<gray>Her birinin fiyatı: <yellow>{price}"
       - "<gray>Toplam: <yellow>{total}"
       - ""
-      - "<yellow>Satışa koymak için tıkla."
+      - "<yellow>Tıkla: Satışa çıkar"
   info:
     slot: 49
     material: PAPER
     name: "<gold>Nasıl Çalışır?"
     lore:
-      - "<gray>Yukarıdan eşyalarını seç."
-      - "<gray>Her biri yazdığın fiyattan"
-      - "<gray>ayrı ilan olur."
+      - "<gray>Satmak istediğin eşyalara tıkla."
+      - "<gray>Her biri, yazdığın fiyattan"
+      - "<gray>ayrı bir ilan olur."
   cancel:
     slot: 50
-    # The icon follows the player's theme (buttons.cancel in themes/). Remove this line to
-    # always use the material below.
+    # Simge oyuncunun temasından gelir (themes/ içinde buttons.cancel). Bu satırı silersen
+    # her zaman alttaki material kullanılır.
     theme-button: cancel
     material: RED_STAINED_GLASS_PANE
     name: "<red>Vazgeç"

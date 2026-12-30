@@ -1,7 +1,7 @@
-# NexAuctionHouse - Admin GUI (/ah admin, /ah admin search <player>)
+# NexAuctionHouse - Müzayede Yönetimi (/ah admin, /ah admin search <oyuncu>)
 #
-# Placeholders for the title: {player} (the searched player, or admin.all-players from the
-# language file). For the items: every placeholder of main-menu.yml and {id}.
+# Başlıkta kullanılabilen alan: {player} (aranan oyuncu ya da dil dosyasındaki
+# admin.all-players metni). Eşyalar için: main-menu.yml içindeki bütün alanlar ve {id}.
 
 title: "<dark_red>Müzayede Yönetimi: {player}"
 size: 54
@@ -48,7 +48,7 @@ buttons:
     material: SUNFLOWER
     name: "<green>Yenile"
     lore:
-      - "<gray>İlan listesini yenile."
+      - "<gray>En yeni ilanları getir."
   next-page:
     slot: 50
     material: ARROW
@@ -58,7 +58,7 @@ buttons:
   stats:
     slot: 45
     material: GOLD_BLOCK
-    name: "<gold>Pazar İstatistikleri"
+    name: "<gold>Satış İstatistikleri"
     lore:
       - "<gray>Satışlar, ciro ve en çok satanlar."
   blacklist:
@@ -66,7 +66,7 @@ buttons:
     material: RED_WOOL
     name: "<red>Satış Kuralları"
     lore:
-      - "<gray>Nelerin satılamayacağını seç."
+      - "<gray>Nelerin satılabileceğini seç."
   close:
     slot: 53
     material: BARRIER
@@ -80,13 +80,13 @@ auction-item-lore:
   - "<gray>Satıcı: <white>{seller}"
   - "<gray>Tür: <white>{type}"
   - "<gray>Fiyat: <green>{price}"
-  - "<gray>Son teklif: <yellow>{current_bid}"
+  - "<gray>En yüksek teklif: <yellow>{current_bid}"
   - "<gray>Teklif veren: <white>{bidder}"
   - "<gray>Vergi: <red>{tax}"
   - "<gray>Kalan süre: <yellow>{time}"
   - "<gray>İlan no: <white>#{id}"
   - ""
-  - "<red>Tıkla: Kaldır, eşyayı satıcıya ver"
+  - "<red>Tıkla: Kaldır ve satıcıya geri ver"
   - "<gray>Sağ tık: İncele"
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
 

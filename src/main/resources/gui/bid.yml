@@ -12,12 +12,12 @@ buttons:
       - ""
       - "<gray>Item: <white>{item}"
       - "<gray>Seller: <white>{seller}"
-      - "<gray>Current Bid: <yellow>{current_bid}"
-      - "<gray>Highest Bidder: <white>{bidder}"
+      - "<gray>Highest bid: <yellow>{current_bid}"
+      - "<gray>Bidder: <white>{bidder}"
       - ""
-      - "<gray>Minimum Bid: <green>{min_bid}"
+      - "<gray>Lowest bid allowed: <green>{min_bid}"
       - ""
-      - "<yellow>Click to enter your bid!"
+      - "<yellow>Click to type your bid."
 
   cancel:
     slot: 15
@@ -25,7 +25,7 @@ buttons:
     name: "<red>Cancel"
     lore:
       - ""
-      - "<gray>Go back to the menu."
+      - "<gray>Return to the previous menu."
 
   # The item being bid on will be displayed here
   display-item:

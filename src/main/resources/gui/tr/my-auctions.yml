@@ -1,4 +1,4 @@
-# NexAuctionHouse - My Auctions GUI Configuration
+# NexAuctionHouse - İlanlarım
 
 title: "İlanlarım"
 size: 54
@@ -42,9 +42,9 @@ buttons:
   expired-items:
     slot: 49
     material: HOPPER
-    name: "<red>Dönen Eşyalar"
+    name: "<red>Bekleyen Eşyalar"
     lore:
-      - "<gray>Satılmayan eşyalarını al."
+      - "<gray>Satılmayan ve sana verilmeyi bekleyen eşyalar."
   back:
     slot: 45
     material: DARK_OAK_DOOR
@@ -60,7 +60,7 @@ buttons:
 
 filler:
   enabled: true
-  # Set use-theme to false to force the material below for this GUI.
+  # Bu menüde alttaki material kullanılsın istersen use-theme değerini false yap.
   use-theme: true
   material: BLACK_STAINED_GLASS_PANE
   name: " "
@@ -72,18 +72,18 @@ auction-item-lore:
   - "<gray>Kalan süre: <yellow>{time}"
   - "<gray>Vergi: <red>{tax}"
   - ""
-  - "<yellow>İlanı yönetmek için tıkla!"
+  - "<yellow>Tıkla: Değiştir veya kaldır"
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 bid-item-lore:
   - ""
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
-  - "<gold>[AÇIK ARTIRMA]"
+  - "<gold>Açık artırma"
   - "<gray>Başlangıç fiyatı: <green>{price}"
-  - "<gray>Son teklif: <yellow>{current_bid}"
+  - "<gray>En yüksek teklif: <yellow>{current_bid}"
   - "<gray>Teklif veren: <white>{bidder}"
   - "<gray>Kalan süre: <yellow>{time}"
   - "<gray>Vergi: <red>{tax}"
   - ""
-  - "<yellow>İlanı yönetmek için tıkla!"
+  - "<yellow>Tıkla: Değiştir veya kaldır"
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"

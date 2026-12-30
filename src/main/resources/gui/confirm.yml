@@ -1,19 +1,19 @@
 # NexAuctionHouse - Purchase Confirmation GUI Configuration
 
-title: "Confirm Purchase"
+title: "Buy Item"
 size: 27
 
 buttons:
   confirm:
     slot: 11
     material: LIME_STAINED_GLASS_PANE
-    name: "<green>Confirm Purchase"
+    name: "<green>Buy"
     lore:
       - ""
       - "<gray>Item: <white>{item}"
       - "<gray>Price: <green>{price}"
       - ""
-      - "<yellow>Click to confirm!"
+      - "<yellow>Click to buy."
 
   cancel:
     slot: 15
@@ -21,7 +21,7 @@ buttons:
     name: "<red>Cancel"
     lore:
       - ""
-      - "<gray>Go back to the menu."
+      - "<gray>Return to the previous menu."
 
   # The item being purchased will be displayed here
   display-item:

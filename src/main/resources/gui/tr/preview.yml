@@ -1,5 +1,5 @@
-# NexAuctionHouse - Item Preview GUI
-# All positions, icons and player-facing panel text can be changed here.
+# NexAuctionHouse - Eşya İnceleme (ilana sağ tık)
+# Bütün yerler, simgeler ve yazılar buradan değiştirilebilir.
 
 title: "Eşya İnceleme"
 size: 54
@@ -50,14 +50,14 @@ panels:
     separator: "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
     empty: "<gray>Büyü yok."
     entry: "{color}{name} {level}"
-    # {color} for enchantments below and at (or above) their normal maximum level
+    # {color}: normal en yüksek seviyesinin altındaki ve o seviyedeki (ya da üstündeki) büyülerin rengi
     level-color: "<green>"
     max-level-color: "<gold>"
   attributes:
     material: IRON_SWORD
     name: "<yellow>Özellikler"
     separator: "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
-    empty: "<gray>Özel özellik yok."
+    empty: "<gray>Ek özellik yok."
     entry: "<green>{amount} <gray>{attribute}"
   details:
     material: NAME_TAG

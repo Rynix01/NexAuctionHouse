@@ -1,20 +1,20 @@
 # NexAuctionHouse - Sell Confirmation GUI Configuration
 
-title: "Confirm Listing"
+title: "Sell Item"
 size: 27
 
 buttons:
   confirm:
     slot: 11
     material: LIME_STAINED_GLASS_PANE
-    name: "<green>Confirm Listing"
+    name: "<green>Sell"
     lore:
       - ""
       - "<gray>Price: <green>{price}"
-      - "<gray>Duration: <yellow>{duration}"
-      - "<gray>Tax Rate: <red>{tax}%"
+      - "<gray>For sale for: <yellow>{duration}"
+      - "<gray>Tax: <red>{tax}%"
       - ""
-      - "<yellow>Click to list your item!"
+      - "<yellow>Click to put it up for sale."
 
   cancel:
     slot: 15
@@ -22,7 +22,7 @@ buttons:
     name: "<red>Cancel"
     lore:
       - ""
-      - "<gray>Cancel and return the item."
+      - "<gray>The item stays in your inventory."
 
   # The item being listed will be displayed here
   display-item:

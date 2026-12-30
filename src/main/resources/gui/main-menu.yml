@@ -57,29 +57,29 @@ buttons:
     material: COMPASS
     name: "<gold>Categories"
     lore:
-      - "<gray>Filter items by category."
+      - "<gray>Show only one kind of item."
 
   my-auctions:
     slot: 46
     material: BOOK
-    name: "<aqua>My Auctions"
+    name: "<aqua>My Listings"
     lore:
-      - "<gray>View your listed items."
+      - "<gray>See what you are selling."
 
   refresh:
     slot: 49
     material: SUNFLOWER
     name: "<green>Refresh"
     lore:
-      - "<gray>Refresh the auction list."
+      - "<gray>Load the newest listings."
 
   search:
     slot: 51
     material: OAK_SIGN
     name: "<yellow>Search"
     lore:
-      - "<gray>Search for items by name,"
-      - "<gray>material, or seller."
+      - "<gray>Search for an item"
+      - "<gray>or a seller."
       - ""
       - "<yellow>Click <gray>to search."
 
@@ -88,44 +88,44 @@ buttons:
     material: HOPPER
     name: "<gold>Sort"
     lore:
-      - "<gray>Change the display order."
+      - "<gray>Change the order of the listings."
       - ""
       - "<yellow>Click <gray>for the next order,"
-      - "<yellow>right-click <gray>for the previous."
+      - "<yellow>right-click <gray>for the previous one."
 
   favorites:
     slot: 38
     material: NETHER_STAR
     name: "<light_purple>Favorites"
     lore:
-      - "<gray>View your favorited items."
+      - "<gray>See the listings you marked."
       - ""
-      - "<yellow>Shift+Click <gray>items to favorite."
+      - "<yellow>Shift-click <gray>a listing to mark it."
 
   history:
     slot: 39
     material: WRITABLE_BOOK
-    name: "<yellow>Transaction History"
+    name: "<yellow>Sales and Purchases"
     lore:
-      - "<gray>View your buy/sell history."
+      - "<gray>See what you sold and bought."
 
   settings:
     slot: 40
     material: COMPARATOR
-    name: "<gold>Notification Settings"
+    name: "<gold>Notifications"
     lore:
-      - "<gray>Configure your notification"
-      - "<gray>preferences and sounds."
+      - "<gray>Choose what you are told about"
+      - "<gray>and how your menus look."
 
   bulk-sell:
     slot: 41
     material: CHEST
     name: "<green>Bulk Sell"
     lore:
-      - "<gray>Select multiple items from"
-      - "<gray>your inventory to list at once."
+      - "<gray>Sell several items from"
+      - "<gray>your inventory at once."
       - ""
-      - "<yellow>Click <gray>to open bulk sell."
+      - "<yellow>Click <gray>to choose the items."
 
   close:
     slot: 53
@@ -173,27 +173,27 @@ auction-item-lore:
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
   - "<gray>Seller: <white>{seller}"
   - "<gray>Price: <green>{price}"
-  - "<gray>Avg Market Price: <aqua>{avg_price}"
-  - "<dark_gray>Completed sales, last {avg_window} days"
-  - "<gray>Expires in: <yellow>{time}"
+  - "<gray>Average price: <aqua>{avg_price}"
+  - "<dark_gray>Sales of the last {avg_window} days"
+  - "<gray>Time left: <yellow>{time}"
   - ""
-  - "<yellow>Click to purchase!"
-  - "<gray>Right-click to preview."
+  - "<yellow>Click to buy."
+  - "<gray>Right-click to look closer."
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 # Bid auction item lore template (for auction/bid type listings)
 bid-item-lore:
   - ""
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
-  - "<gold>[AUCTION]"
+  - "<gold>Auction"
   - "<gray>Seller: <white>{seller}"
-  - "<gray>Starting Price: <green>{price}"
-  - "<gray>Avg Market Price: <aqua>{avg_price}"
-  - "<dark_gray>Completed sales, last {avg_window} days"
-  - "<gray>Current Bid: <yellow>{current_bid}"
-  - "<gray>Highest Bidder: <white>{bidder}"
-  - "<gray>Expires in: <yellow>{time}"
+  - "<gray>Starting price: <green>{price}"
+  - "<gray>Average price: <aqua>{avg_price}"
+  - "<dark_gray>Sales of the last {avg_window} days"
+  - "<gray>Highest bid: <yellow>{current_bid}"
+  - "<gray>Bidder: <white>{bidder}"
+  - "<gray>Time left: <yellow>{time}"
   - ""
-  - "<gold>Click to place a bid!"
-  - "<gray>Right-click to preview."
+  - "<yellow>Click to place a bid."
+  - "<gray>Right-click to look closer."
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"

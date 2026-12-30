@@ -1,9 +1,9 @@
-# NexAuctionHouse - Bundle Creation GUI
+# NexAuctionHouse - Paket Hazırlama (/ah bundle)
 
-title: "Paket Oluştur"
+title: "Paket Hazırla"
 size: 54
 
-# Each entry maps, in order, to player storage slots 0-35.
+# Sırayla oyuncunun envanterindeki 0-35 arası yerlere denk gelir.
 player-slots:
   - 0
   - 1
@@ -46,40 +46,40 @@ item-lore:
   selected:
     - ""
     - "<green>✔ Pakette"
-    - "<yellow>Paketten çıkarmak için tıkla."
+    - "<yellow>Tıkla: Paketten çıkar"
   available:
     - ""
-    - "<gray>Pakete eklemek için tıkla."
+    - "<gray>Tıkla: Pakete ekle"
   full:
     - ""
-    - "<red>Paket dolu! (en çok {max} eşya)"
+    - "<red>Paket dolu. (en fazla {max} eşya)"
 
 buttons:
   confirm:
     slot: 48
     material: LIME_STAINED_GLASS_PANE
-    name: "<green>Paket Oluştur"
+    name: "<green>Paketi Sat"
     lore:
       - "<gray>Eşya: <yellow>{selected}/{max}"
       - "<gray>Paket fiyatı: <yellow>{price}"
       - ""
-      - "<yellow>Paketi satışa koymak için tıkla."
+      - "<yellow>Tıkla: Paketi satışa çıkar"
   info:
     slot: 49
     material: CHEST
     name: "<gold>Paket Nedir?"
     lore:
-      - "<gray>Yukarıdan eşyalarını seç."
-      - "<gray>Seçtiklerin tek ilanda satılır."
+      - "<gray>Satmak istediğin eşyalara tıkla."
+      - "<gray>Hepsi tek seferde, birlikte satılır."
       - ""
       - "<gray>Seçilen: <yellow>{selected}/{max}"
-      - "<gray>En az eşya: <yellow>{min}"
+      - "<gray>En az: <yellow>{min} eşya"
   cancel:
     slot: 50
     material: RED_STAINED_GLASS_PANE
     name: "<red>Vazgeç"
     lore:
-      - "<gray>Paket oluşturmadan dön."
+      - "<gray>Hiçbir şey satmadan kapat."
 
 filler:
   enabled: true

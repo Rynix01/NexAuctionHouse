@@ -1,9 +1,9 @@
-# NexAuctionHouse - Transaction History GUI Configuration
+# NexAuctionHouse - Alış ve Satışlar (/ah history)
 
-title: "İşlem Geçmişi"
+title: "Alış ve Satışların"
 size: 54
 
-# Slot layout for history items
+# Alış ve satışların görüneceği yerler
 item-slots:
   - 10
   - 11
@@ -27,7 +27,7 @@ item-slots:
   - 33
   - 34
 
-# Navigation and utility buttons
+# Düğmeler
 buttons:
   previous-page:
     slot: 48
@@ -48,7 +48,7 @@ buttons:
     material: DARK_OAK_DOOR
     name: "<yellow>Geri"
     lore:
-      - "<gray>Ana menüye dön."
+      - "<gray>Müzayedeye dön."
 
   close:
     slot: 53
@@ -57,7 +57,7 @@ buttons:
     lore:
       - "<gray>Menüyü kapat."
 
-# Filler glass pane for decoration
+# Boş yerleri dolduran cam
 filler:
   enabled: true
   use-theme: true
@@ -94,25 +94,25 @@ filler:
     - 51
     - 52
 
-# Lore template for items you sold
+# Sattığın eşyaların altına eklenir
 sale-item-lore:
   - ""
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
-  - "<green>[SATILDI]"
+  - "<green>Sattın"
   - "<gray>Alıcı: <white>{buyer}"
   - "<gray>Fiyat: <green>{price}"
   - "<gray>Vergi: <red>{tax}"
-  - "<gray>Kazanç: <green>{revenue}"
+  - "<gray>Kazancın: <green>{revenue}"
   - "<gray>Zaman: <yellow>{time} önce"
   - ""
   - "<gray>Sağ tık: İncele"
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-# Lore template for items you purchased
+# Satın aldığın eşyaların altına eklenir
 purchase-item-lore:
   - ""
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
-  - "<aqua>[SATIN ALINDI]"
+  - "<aqua>Satın aldın"
   - "<gray>Satıcı: <white>{seller}"
   - "<gray>Fiyat: <green>{price}"
   - "<gray>Zaman: <yellow>{time} önce"

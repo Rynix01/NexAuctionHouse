@@ -45,14 +45,14 @@ player-slots:
 item-lore:
   selected:
     - ""
-    - "<green>✔ Added to bundle"
-    - "<yellow>Click to remove from bundle."
+    - "<green>✔ In the bundle"
+    - "<yellow>Click to take it out."
   available:
     - ""
-    - "<gray>Click to add to bundle."
+    - "<gray>Click to add it."
   full:
     - ""
-    - "<red>Bundle is full! ({max} items max)"
+    - "<red>The bundle is full. (up to {max} items)"
 
 buttons:
   confirm:
@@ -61,25 +61,25 @@ buttons:
     name: "<green>Create Bundle"
     lore:
       - "<gray>Items: <yellow>{selected}/{max}"
-      - "<gray>Bundle Price: <yellow>{price}"
+      - "<gray>Price: <yellow>{price}"
       - ""
-      - "<yellow>Click to list this bundle."
+      - "<yellow>Click to sell this bundle."
   info:
     slot: 49
     material: CHEST
-    name: "<gold>Bundle Info"
+    name: "<gold>What Is a Bundle?"
     lore:
-      - "<gray>Select items above to bundle them."
-      - "<gray>All selected items are sold together."
+      - "<gray>Click the items you want to sell."
+      - "<gray>They are sold together, as one."
       - ""
       - "<gray>Selected: <yellow>{selected}/{max}"
-      - "<gray>Minimum items: <yellow>{min}"
+      - "<gray>Items needed: <yellow>{min}"
   cancel:
     slot: 50
     material: RED_STAINED_GLASS_PANE
     name: "<red>Cancel"
     lore:
-      - "<gray>Return without creating a bundle."
+      - "<gray>Close without selling anything."
 
 filler:
   enabled: true

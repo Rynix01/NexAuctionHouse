@@ -1,85 +1,85 @@
-# NexAuctionHouse - Notification Settings GUI
+# NexAuctionHouse - Bildirimler (/ah notifications)
 
-title: "Bildirim Ayarları"
+title: "Bildirimler"
 size: 54
 
 buttons:
   header:
     slot: 4
     material: BELL
-    name: "<gold>Bildirim Tercihleri"
+    name: "<gold>Bildirimler"
     lore:
-      - "<gray>Hangi bildirimleri alacağını seç."
-      - "<gray>Komutla: /ah notifications on|off"
+      - "<gray>Hangi haberlerin geleceğini seç."
+      - "<gray>Hepsi birden: <yellow>/ah notifications on|off"
   sale:
     slot: 20
     enabled-material: GOLD_INGOT
     disabled-material: GRAY_DYE
-    name: "<yellow>Satış Bildirimleri"
+    name: "<yellow>Satışlar"
     lore:
-      - "<gray>Eşyan satılınca haber verir."
+      - "<gray>Eşyan satılınca veya süresi dolunca."
       - ""
-      - "<gray>Durum: {status}"
-      - "<yellow>Değiştirmek için tıkla."
+      - "<gray>Şu an: {status}"
+      - "<yellow>Tıkla: Değiştir"
   bid:
     slot: 22
     enabled-material: DIAMOND
     disabled-material: GRAY_DYE
-    name: "<aqua>Teklif Bildirimleri"
+    name: "<aqua>Teklifler"
     lore:
-      - "<gray>Teklif gelince veya geçilince haber verir."
+      - "<gray>İlanına teklif gelince veya teklifin geçilince."
       - ""
-      - "<gray>Durum: {status}"
-      - "<yellow>Değiştirmek için tıkla."
+      - "<gray>Şu an: {status}"
+      - "<yellow>Tıkla: Değiştir"
   sound:
     slot: 24
     enabled-material: NOTE_BLOCK
     disabled-material: GRAY_DYE
-    name: "<green>Ses Efektleri"
+    name: "<green>Sesler"
     lore:
-      - "<gray>Müzayede olaylarında ses çalar."
+      - "<gray>Haberle birlikte ses de çalar."
       - ""
-      - "<gray>Durum: {status}"
-      - "<yellow>Değiştirmek için tıkla."
+      - "<gray>Şu an: {status}"
+      - "<yellow>Tıkla: Değiştir"
   login:
     slot: 29
     enabled-material: OAK_DOOR
     disabled-material: GRAY_DYE
-    name: "<white>Giriş Bildirimleri"
+    name: "<white>Girişteki Özet"
     lore:
-      - "<gray>Girişte bekleyen para ve eşyaları gösterir."
+      - "<gray>Sen yokken kazandıkların ve bekleyen eşyaların."
       - ""
-      - "<gray>Durum: {status}"
-      - "<yellow>Değiştirmek için tıkla."
+      - "<gray>Şu an: {status}"
+      - "<yellow>Tıkla: Değiştir"
   favorite:
     slot: 31
     enabled-material: NETHER_STAR
     disabled-material: GRAY_DYE
-    name: "<light_purple>Favori Bildirimleri"
+    name: "<light_purple>Favoriler"
     lore:
-      - "<gray>Favori ilanın satılınca veya kalkınca haber verir."
+      - "<gray>Favorin satılınca veya kaldırılınca."
       - ""
-      - "<gray>Durum: {status}"
-      - "<yellow>Değiştirmek için tıkla."
+      - "<gray>Şu an: {status}"
+      - "<yellow>Tıkla: Değiştir"
   all:
     slot: 33
     enabled-material: LIME_DYE
     disabled-material: RED_DYE
-    name: "<gold>Tüm Bildirimler"
+    name: "<gold>Bütün Bildirimler"
     lore:
-      - "<gray>Hepsini tek seferde aç veya kapat."
+      - "<gray>Hepsini birden açar veya kapatır."
       - ""
-      - "<gray>Durum: {status}"
-      - "<yellow>Hepsini değiştirmek için tıkla."
+      - "<gray>Şu an: {status}"
+      - "<yellow>Tıkla: Hepsini değiştir"
   theme:
     slot: 40
     material: PAINTING
     name: "<gold>Menü Teması"
     lore:
-      - "<gray>Menülerinin görünümünü değiştir."
+      - "<gray>Menülerin görünümünü seç."
       - ""
       - "<gray>Seçili: <yellow>{theme}"
-      - "<yellow>Temaları görmek için tıkla."
+      - "<yellow>Tıkla: Temaları gör"
   back:
     slot: 49
     material: ARROW
@@ -89,7 +89,7 @@ buttons:
 
 filler:
   enabled: true
-  # false = use the material below instead of the player's selected theme.
+  # false = oyuncunun temasındaki yerine alttaki material kullanılır.
   use-theme: true
   material: BLACK_STAINED_GLASS_PANE
   name: " "

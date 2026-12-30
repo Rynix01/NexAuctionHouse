@@ -1,85 +1,85 @@
 # NexAuctionHouse - Notification Settings GUI
 
-title: "Notification Settings"
+title: "Notifications"
 size: 54
 
 buttons:
   header:
     slot: 4
     material: BELL
-    name: "<gold>Notification Preferences"
+    name: "<gold>Notifications"
     lore:
-      - "<gray>Toggle your notification settings."
-      - "<gray>You can also use /ah notifications on|off."
+      - "<gray>Choose what you are told about."
+      - "<gray>Everything at once: <yellow>/ah notifications on|off"
   sale:
     slot: 20
     enabled-material: GOLD_INGOT
     disabled-material: GRAY_DYE
-    name: "<yellow>Sale Notifications"
+    name: "<yellow>Sales"
     lore:
-      - "<gray>Receive notifications when your items are sold."
+      - "<gray>When one of your items is sold or runs out."
       - ""
-      - "<gray>Status: {status}"
-      - "<yellow>Click to toggle."
+      - "<gray>Now: {status}"
+      - "<yellow>Click to change."
   bid:
     slot: 22
     enabled-material: DIAMOND
     disabled-material: GRAY_DYE
-    name: "<aqua>Bid Notifications"
+    name: "<aqua>Bids"
     lore:
-      - "<gray>Receive notifications about bids on your auctions."
+      - "<gray>When somebody bids on your item or outbids you."
       - ""
-      - "<gray>Status: {status}"
-      - "<yellow>Click to toggle."
+      - "<gray>Now: {status}"
+      - "<yellow>Click to change."
   sound:
     slot: 24
     enabled-material: NOTE_BLOCK
     disabled-material: GRAY_DYE
-    name: "<green>Sound Effects"
+    name: "<green>Sounds"
     lore:
-      - "<gray>Play sounds for auction events."
+      - "<gray>Plays a sound along with the message."
       - ""
-      - "<gray>Status: {status}"
-      - "<yellow>Click to toggle."
+      - "<gray>Now: {status}"
+      - "<yellow>Click to change."
   login:
     slot: 29
     enabled-material: OAK_DOOR
     disabled-material: GRAY_DYE
-    name: "<white>Login Notifications"
+    name: "<white>Summary on Join"
     lore:
-      - "<gray>Show pending items and revenue on login."
+      - "<gray>What you earned and what waits for you."
       - ""
-      - "<gray>Status: {status}"
-      - "<yellow>Click to toggle."
+      - "<gray>Now: {status}"
+      - "<yellow>Click to change."
   favorite:
     slot: 31
     enabled-material: NETHER_STAR
     disabled-material: GRAY_DYE
-    name: "<light_purple>Favorite Notifications"
+    name: "<light_purple>Favorites"
     lore:
-      - "<gray>Notify when watched listings change."
+      - "<gray>When one of your favorites is sold or removed."
       - ""
-      - "<gray>Status: {status}"
-      - "<yellow>Click to toggle."
+      - "<gray>Now: {status}"
+      - "<yellow>Click to change."
   all:
     slot: 33
     enabled-material: LIME_DYE
     disabled-material: RED_DYE
     name: "<gold>All Notifications"
     lore:
-      - "<gray>Enable or disable every option at once."
+      - "<gray>Turns everything on or off at once."
       - ""
-      - "<gray>Status: {status}"
-      - "<yellow>Click to toggle all."
+      - "<gray>Now: {status}"
+      - "<yellow>Click to change all."
   theme:
     slot: 40
     material: PAINTING
-    name: "<gold>GUI Theme"
+    name: "<gold>Menu Theme"
     lore:
-      - "<gray>Customize the look of your menus."
+      - "<gray>Choose how your menus look."
       - ""
-      - "<gray>Current: <yellow>{theme}"
-      - "<yellow>Click to browse themes."
+      - "<gray>Selected: <yellow>{theme}"
+      - "<yellow>Click to see the themes."
   back:
     slot: 49
     material: ARROW

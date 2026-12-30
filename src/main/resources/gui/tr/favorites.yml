@@ -1,9 +1,9 @@
-# NexAuctionHouse - Favorites GUI Configuration
+# NexAuctionHouse - Favoriler (/ah favorites)
 
 title: "Favoriler"
 size: 54
 
-# Slot layout for favorite items
+# Favorilerin görüneceği yerler
 item-slots:
   - 10
   - 11
@@ -27,7 +27,7 @@ item-slots:
   - 33
   - 34
 
-# Navigation and utility buttons
+# Düğmeler
 buttons:
   previous-page:
     slot: 48
@@ -48,7 +48,7 @@ buttons:
     material: OAK_DOOR
     name: "<yellow>Geri"
     lore:
-      - "<gray>Ana menüye dön."
+      - "<gray>Müzayedeye dön."
 
   close:
     slot: 53
@@ -57,7 +57,7 @@ buttons:
     lore:
       - "<gray>Menüyü kapat."
 
-# Filler glass pane for decoration
+# Boş yerleri dolduran cam
 filler:
   enabled: true
   use-theme: true
@@ -94,11 +94,11 @@ filler:
     - 51
     - 52
 
-# Lore template for favorite items (appended to item's original lore)
+# Favori eşyaların altına eklenir
 favorite-item-lore:
   - ""
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
-  - "<light_purple>★ Favorinde"
+  - "<light_purple>★ Favorin"
   - "<gray>Satıcı: <white>{seller}"
   - "<gray>Fiyat: <green>{price}"
   - "<gray>Tür: <yellow>{type}"

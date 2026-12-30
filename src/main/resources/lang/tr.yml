@@ -1,83 +1,41 @@
-# NexAuctionHouse - Türkçe Dil Dosyası
+# NexAuctionHouse - Türkçe metinler
+#
+# Renklerin tek kuralı var: yeşil = oldu, kırmızı = olmadı, sarı = haberin olsun,
+# gri = ayrıntı, beyaz = isim, sayı ve fiyat. Komutlar sarı yazılır.
+# {Süslü parantez} içindeki kelimeleri eklenti doldurur. Renk kodları: https://webui.advntr.dev
+# Değişiklikten sonra /ah reload yaz. Sildiğin satırın yerine eklentinin kendi metni gelir.
 
 prefix: "<gray>[<gradient:#FF6B6B:#FFD93D>NexAuction</gradient><gray>] "
 
-# Genel mesajlar
 general:
-  reload: "<green>Ayarlar yeniden yüklendi."
+  reload: "<green>Ayarlar yenilendi."
   no-permission: "<red>Bunu yapmaya yetkin yok."
   player-only: "<red>Bu komutu yalnızca oyuncular kullanabilir."
-  invalid-usage: "<red>Hatalı kullanım. Komutlar için <yellow>/ah help <red>yaz."
-
-# Müzayede mesajları
-auction:
-  listed: "<yellow>{item} <green>satışa kondu. Fiyat: <yellow>{price}"
-  purchased: "<yellow>{item} <green>satın alındı. Ödenen: <yellow>{price}"
-  sold: "<yellow>{item} <green>satıldı! Fiyat: <yellow>{price} <gray>(vergi: <red>{tax}<gray>)"
-  cancelled: "<yellow>İlanın kaldırıldı."
-  expired: "<yellow>{item} <red>süresi içinde satılmadı. Almak için <yellow>/ah expired <red>yaz."
-  collected: "<yellow>{amount} <green>eşya alındı."
-  price-updated: "<green>Yeni fiyat: <yellow>{price}"
-  duration-extended: "<green>İlanın süresi <yellow>{hours} saat <green>uzatıldı."
-  extend-failed: "<red>İlan zaten en uzun süresinde."
-  enter-new-price: "<yellow>Yeni fiyatı sohbete yaz. <gray>(en az {min}, en çok {max})"
-  type-cancel: "<gray>Vazgeçmek için <yellow>{cancel} <gray>yaz."
-  price-edit-cancelled: "<yellow>Fiyat girilmedi, işlem iptal edildi."
-  invalid-price: "<red>Geçersiz fiyat. Örnek: <yellow>1500<red>, <yellow>1.500,50<red>, <yellow>2k"
-  sell-usage: "<red>Kullanım: <yellow>/ah sell <fiyat> [para birimi] [--bid] [--autorelist]"
-  price-changed: "<yellow>Satıcı fiyatı değiştirdi. Yeni fiyat: <green>{price}<yellow>. Tekrar onayla."
-  item-changed: "<red>Eşya artık elinde değil, satışa konmadı."
-  list-failed: "<red>Eşya satışa konamadı, envanterinde duruyor."
-  whole-numbers: "<red>Bu para biriminde küsurat yok. Tam sayı yaz."
-  stored: "<yellow>Envanterin dolu. <green>{item} <yellow>seni <green>/ah expired <yellow>menüsünde bekliyor."
-
-  # Oyuncu çevrimdışıyken olanlar
-  offline-revenue-single: "<green>Sen yokken <yellow>{item} <green>satıldı. Alan: <yellow>{buyer}<green>, kazanç: <yellow>{amount}"
-  offline-revenue-summary: "<green>Sen yokken <yellow>{count} <green>satış yapıldı. Toplam: <yellow>{total}"
-  offline-refund-summary: "<green>Sen yokken <yellow>{count} <green>teklifin iade edildi. Toplam: <yellow>{total}"
-  offline-items-waiting: "<yellow>Almanı bekleyen <green>{amount} <yellow>eşya var. Almak için <green>/ah expired <yellow>yaz."
-  rescued-items: "<green>Önceki oturumundan <yellow>{amount} <green>eşya kurtarıldı ve envanterine kondu."
-  rescued-items-stored: "<yellow>Kurtarılan <green>{amount} <yellow>eşya envanterine sığmadı. Almak için <green>/ah expired <yellow>yaz."
-
-  # Hata mesajları
-  no-item-in-hand: "<red>Satmak istediğin eşyayı eline al."
-  blacklisted-item: "<red>Bu eşya müzayedede satılamaz."
-  price-too-low: "<red>En düşük fiyat <yellow>{min}<red>."
-  price-too-high: "<red>En yüksek fiyat <yellow>{max}<red>."
-  listing-limit-reached: "<red>En çok <yellow>{limit} <red>ilanın olabilir."
-  not-enough-money: "<red>Paran yetmiyor. Gereken: <yellow>{price}"
-  cannot-buy-own: "<red>Kendi eşyanı satın alamazsın."
-  auction-not-found: "<red>Bu ilan artık yok."
-  inventory-full: "<red>Envanterinde yer yok."
-  invalid-currency: "<red>Böyle bir para birimi yok. Seçenekler: <yellow>{currencies}"
-  listing-cancelled: "<yellow>Satıştan vazgeçildi, eşya envanterinde."
-  broadcast: "<green>{seller} <gray>bir ilan açtı: <yellow>{item}<gray>, <green>{price}"
-  broadcast-bid: "<green>{seller} <gray>açık artırma başlattı: <yellow>{item}<gray>, başlangıç <green>{price}"
+  invalid-usage: "<red>Böyle bir komut yok. Hepsini görmek için <yellow>/ah help <red>yaz."
 
 # Oyuncunun sohbete yazarak cevapladığı sorular
 input:
-  # Vazgeçme kelimesi. "cancel" her zaman çalışır.
+  # Vazgeçmek için yazılan kelime. "cancel" da her zaman çalışır.
   cancel-word: "iptal"
-  timed-out: "<gray>Cevap gelmeyince soru kapandı."
+  timed-out: "<gray>Zamanında cevap vermediğin için soru kapandı."
 
 # Menülerde geçen kelimeler
 listing:
-  type-bin: "Hemen Al"
-  type-bid: "Açık Artırma"
+  type-bin: "Hemen al"
+  type-bid: "Açık artırma"
   # Paketin sohbette, menülerde, Discord'da ve geçmişte görünen adı
   bundle-name: "<gold>Paket ({count} eşya)"
-  # İlanın açıklamasının altına eklenir. Satırı gizlemek için boş bırak.
-  auto-relist: "<gray>Otomatik yenileme: <white>{relist}"
-  bundle: "<gold>Paket: <white>{count} eşya"
+  # İlanın altına eklenir. Satırı gizlemek için boş ("") bırak.
+  auto-relist: "<gray>Yeniden satışa çıkma: <white>{relist}"
+  bundle: "<gray>Paketteki eşya: <white>{count}"
 
-# Eşyanın /ah expired menüsünde bekleme nedeni ({reason})
-expired-reason:
-  expired: "Süresinde satılmadı"
-  cancelled: "İlan kaldırıldı"
-  purchased: "Satın alındı, envanter doluydu"
-  auction-won: "Açık artırmada kazanıldı"
-  rescued: "Bağlantı kopunca kurtarıldı"
-  migrated: "Eski eklentiden taşındı"
+# Süreler, örneğin "1 sa 30 dk"
+time:
+  days: "{value} gün"
+  hours: "{value} sa"
+  minutes: "{value} dk"
+  seconds: "{value} sn"
+  expired: "Süresi doldu"
 
 # /ah help
 help:
@@ -85,162 +43,270 @@ help:
   open: "<yellow>/ah <gray>- Müzayedeyi aç"
   sell: "<yellow>/ah sell <fiyat> [para birimi] <gray>- Elindeki eşyayı sat <dark_gray>(--bid, --autorelist)"
   sell-all: "<yellow>/ah sell-all <fiyat> [para birimi] <gray>- Birden çok eşyayı aynı anda sat"
-  bundle: "<yellow>/ah bundle <fiyat> [para birimi] <gray>- Eşyaları tek paket olarak sat"
+  bundle: "<yellow>/ah bundle <fiyat> [para birimi] <gray>- Birden çok eşyayı tek paket olarak sat"
   search: "<yellow>/ah search <kelime> <gray>- Eşya veya satıcı ara"
-  expired: "<yellow>/ah expired <gray>- Dönen eşyalarını al"
-  favorites: "<yellow>/ah favorites <gray>- Favori ilanların"
-  history: "<yellow>/ah history <gray>- Alış ve satışların"
-  notifications: "<yellow>/ah notifications <gray>- Bildirimlerini seç"
-  theme: "<yellow>/ah theme <gray>- Menü görünümünü seç"
+  expired: "<yellow>/ah expired <gray>- Seni bekleyen eşyaları al"
+  favorites: "<yellow>/ah favorites <gray>- Favori ilanlarını gör"
+  history: "<yellow>/ah history <gray>- Alıp sattıklarını gör"
+  notifications: "<yellow>/ah notifications <gray>- Hangi haberlerin geleceğini seç"
+  theme: "<yellow>/ah theme <gray>- Menülerin görünümünü seç"
   admin: "<yellow>/ah admin <gray>- Müzayedeyi yönet"
-  reload: "<yellow>/ah reload <gray>- Ayarları yeniden yükle"
+  reload: "<yellow>/ah reload <gray>- Ayarları yenile"
 
-# Yetkili mesajları
+auction:
+  # Satarken
+  listed: "<white>{item} <green>satışa çıktı. Fiyatı: <white>{price}"
+  listing-cancelled: "<yellow>Satıştan vazgeçtin, eşya envanterinde duruyor."
+  list-failed: "<red>Eşya satışa çıkarılamadı, envanterinde duruyor."
+  item-changed: "<red>Eşya artık elinde olmadığı için satışa çıkmadı."
+  no-item-in-hand: "<red>Önce satmak istediğin eşyayı eline al."
+  blacklisted-item: "<red>Bu eşya müzayedede satılamaz."
+  listing-limit-reached: "<red>Aynı anda en fazla <white>{limit} <red>ilanın olabilir."
+  sell-usage: "<red>Kullanım: <yellow>/ah sell <fiyat> [para birimi] [--bid] [--autorelist]"
+  invalid-price: "<red>Bu bir fiyat değil. Şöyle yazabilirsin: <yellow>1500<red>, <yellow>1.500,50 <red>veya <yellow>2k"
+  whole-numbers: "<red>Bu para biriminde küsurat yok, tam sayı yaz."
+  price-too-low: "<red>Fiyat en az <white>{min} <red>olabilir."
+  price-too-high: "<red>Fiyat en fazla <white>{max} <red>olabilir."
+  invalid-currency: "<red>Böyle bir para birimi yok. Kullanabileceklerin: <white>{currencies}"
+  # Herkese gider
+  broadcast: "<white>{seller} <gray>yeni bir ilan açtı: <white>{item}<gray>. Fiyatı: <white>{price}"
+  broadcast-bid: "<white>{seller} <gray>açık artırma başlattı: <white>{item}<gray>. Başlangıç fiyatı: <white>{price}"
+
+  # Satın alırken
+  purchased: "<white>{item} <green>artık senin. Ödediğin: <white>{price}"
+  price-changed: "<yellow>Satıcı fiyatı değiştirdi. Yeni fiyat <white>{price}<yellow>, almak için tekrar tıkla."
+  not-enough-money: "<red>Paran yetmiyor. Gereken: <white>{price}"
+  inventory-full: "<red>Envanterin dolu."
+  cannot-buy-own: "<red>Kendi eşyanı satın alamazsın."
+  auction-not-found: "<red>Bu ilan artık yok."
+
+  # Kendi ilanların
+  sold: "<white>{item} <green>satıldı. Fiyatı: <white>{price} <gray>(vergi: {tax})"
+  cancelled: "<yellow>İlanın kaldırıldı."
+  expired: "<white>{item} <yellow>satılmadı, süresi doldu. Geri almak için <white>/ah expired <yellow>yaz."
+  price-updated: "<green>Yeni fiyat: <white>{price}"
+  duration-extended: "<green>İlanın süresi <white>{hours} saat <green>uzadı."
+  extend-failed: "<red>Bu ilanın süresi daha fazla uzatılamaz."
+  enter-new-price: "<yellow>Yeni fiyatı sohbete yaz. <gray>(en az {min}, en fazla {max})"
+  price-edit-cancelled: "<yellow>Fiyat aynı kaldı."
+  type-cancel: "<gray>Vazgeçmek için <yellow>{cancel} <gray>yaz."
+
+  # /ah expired içinde bekleyen eşyalar
+  stored: "<yellow>Envanterin dolu olduğu için <white>{item} <yellow>sana verilemedi. Yer açıp <white>/ah expired <yellow>yaz."
+  collected: "<green>Aldığın eşya sayısı: <white>{amount}"
+  rescued-items: "<green>Son girişinden kalan eşyalar kurtarılıp envanterine kondu: <white>{amount}"
+  rescued-items-stored: "<yellow>Kurtarılan <white>{amount} <yellow>eşya envanterine sığmadı. Yer açıp <white>/ah expired <yellow>yaz."
+
+  # Oyuncu girince: o yokken olanlar
+  offline-revenue-single: "<green>Sen yokken <white>{item} <green>satıldı. Alan: <white>{buyer}<green>, kazancın: <white>{amount}"
+  offline-revenue-summary: "<green>Sen yokken <white>{count} <green>satış yaptın. Toplam kazancın: <white>{total}"
+  offline-refund-summary: "<green>Sen yokken <white>{count} <green>teklifinin parası geri verildi. Toplam: <white>{total}"
+  offline-items-waiting: "<yellow>Seni bekleyen <white>{amount} <yellow>eşya var. Almak için <white>/ah expired <yellow>yaz."
+
+# Teklifle satış (/ah sell <fiyat> --bid)
+bid:
+  # Satıcıya
+  listed: "<white>{item} <green>için açık artırma başladı. Başlangıç fiyatı: <white>{price}"
+  new-bid-seller: "<white>{item} <green>için yeni teklif: <white>{amount} <gray>(veren: {bidder})"
+  auction-won-seller: "<white>{item} <green>açık artırmada satıldı. Kazanan: <white>{winner}<green>, fiyatı: <white>{price} <gray>(vergi: {tax})"
+  cannot-cancel-with-bids: "<red>Teklif gelmiş bir açık artırmayı kaldıramazsın."
+  # Teklif verene
+  enter-bid-amount: "<yellow>Teklifini sohbete yaz. <gray>(en az {min})"
+  bid-cancelled: "<yellow>Teklif vermekten vazgeçtin."
+  placed: "<white>{item} <green>için teklif verdin: <white>{amount}"
+  bid-too-low: "<red>Teklifin düşük kaldı. En az <white>{min} <red>vermelisin."
+  already-highest: "<yellow>En yüksek teklif zaten senin."
+  cannot-bid-own: "<red>Kendi ilanına teklif veremezsin."
+  bid-disabled: "<red>Açık artırma bu sunucuda kapalı."
+  outbid: "<white>{item} <yellow>için teklifin geçildi, paran geri verildi. Yeni teklif: <white>{amount} <gray>(veren: {bidder})"
+  auction-won-buyer: "<green>Tebrikler, açık artırmayı kazandın: <white>{item}<green>. Ödediğin: <white>{price}"
+  refund: "<white>{item} <green>için verdiğin teklifin parası geri verildi: <white>{amount}"
+  # Menülerde
+  no-bids-yet: "Henüz yok"
+
+# Birden çok eşyayı aynı anda satma (/ah sell-all)
+bulk:
+  sell-all-usage: "<red>Kullanım: <yellow>/ah sell-all <fiyat> [para birimi]"
+  enter-price: "<yellow>Bir eşyanın fiyatını sohbete yaz. <gray>(örneğin 100 veya 100 money)"
+  no-items-selected: "<red>Önce satmak istediğin eşyalara tıkla."
+  listed: "<white>{count} <green>eşya satışa çıktı. Her birinin fiyatı: <white>{price}"
+  skipped: "<white>{count} <yellow>eşya satışa çıkmadı. Satılması yasak veya bu fiyata satılamıyor."
+  limit-warning: "<white>{count} <yellow>eşya satışa çıkmadı. En fazla <white>{limit} <yellow>ilanın olabilir."
+
+# Birden çok eşyayı tek paket olarak satma (/ah bundle)
+bundle:
+  usage: "<red>Kullanım: <yellow>/ah bundle <fiyat> [para birimi]"
+  disabled: "<red>Paket satışı bu sunucuda kapalı."
+  listed: "<white>{count} <green>eşyalık paketin satışa çıktı. Fiyatı: <white>{price}"
+  create-failed: "<red>Paket satışa çıkarılamadı, eşyaların geri verildi."
+  min-items: "<red>Paket için en az <white>{min} <red>eşya seç."
+  max-items: "<red>Paket doldu. En fazla <white>{max} <red>eşya koyabilirsin."
+  bundle-limit: "<red>Aynı anda en fazla <white>{limit} <red>paket satabilirsin."
+  contains-blacklisted: "<red>Paket satışa çıkmadı, içinde satılması yasak bir eşya var: <white>{item}"
+  inventory-full: "<red>Envanterinde <white>{required} <red>boş yer olmalı. Şu an boş olan: <white>{available}"
+
+# Satılmayan eşyayı yeniden satışa çıkarma (--autorelist)
+auto-relist:
+  enabled: "<green>Eşya satılmazsa en fazla <white>{max} <green>kez kendiliğinden yeniden satışa çıkar."
+  relisted: "<white>{item} <green>satılmadı, yeniden satışa çıktı. <gray>({count}. kez)"
+  limit-reached: "<white>{item} <yellow>yine satılmadı, artık yeniden satışa çıkmayacak. Geri almak için <white>/ah expired <yellow>yaz."
+  failed-balance: "<white>{item} <red>yeniden satışa çıkmadı, paran yetmiyor. Gereken: <white>{cost}"
+  feature-disabled: "<red>Kendiliğinden yeniden satış bu sunucuda kapalı."
+
+# Eşyanın /ah expired içinde bekleme nedeni ({reason})
+expired-reason:
+  expired: "Süresinde satılmadı"
+  cancelled: "İlan kaldırıldı"
+  purchased: "Satın aldın, envanterin doluydu"
+  auction-won: "Açık artırmada kazandın"
+  rescued: "Bağlantın kopunca kurtarıldı"
+  migrated: "Önceki eklentiden taşındı"
+
+search:
+  enter-query: "<yellow>Aradığını sohbete yaz. <gray>(eşya veya satıcı adı)"
+  search-cancelled: "<yellow>Aramadan vazgeçtin."
+  search-usage: "<red>Kullanım: <yellow>/ah search <kelime>"
+  # Arama ve kategori düğmelerine eklenir
+  active-query: "<gray>Aranan: <white>{query}"
+  click-to-clear: "<yellow>Tıkla: Aramayı temizle"
+  active-category: "<gray>Seçili: <white>{category}"
+  right-click-to-clear: "<yellow>Sağ tık: Hepsini göster"
+  # Sıralama düğmesine eklenir
+  sort-selected: "<green>▶ {option}"
+  sort-option: "<gray>  {option}"
+  sort-newest: "Önce en yeni"
+  sort-oldest: "Önce en eski"
+  sort-price-asc: "Önce en ucuz"
+  sort-price-desc: "Önce en pahalı"
+  sort-name-asc: "Ada göre, A'dan Z'ye"
+  sort-name-desc: "Ada göre, Z'den A'ya"
+
+favorites:
+  added: "<light_purple>★ <green>Favorilerine eklendi: <white>{item}"
+  removed: "<gray>★ <yellow>Favorilerinden çıkarıldı: <white>{item}"
+  limit-reached: "<red>En fazla <white>{limit} <red>favorin olabilir."
+  notify-sold: "<light_purple>★ <yellow>Favorindeki eşya satıldı: <white>{item} <gray>(satıcı: {seller})"
+  notify-cancelled: "<light_purple>★ <yellow>Favorindeki ilan kaldırıldı: <white>{item} <gray>(satıcı: {seller})"
+  notify-expired: "<light_purple>★ <yellow>Favorindeki ilanın süresi doldu: <white>{item} <gray>(satıcı: {seller})"
+
+history:
+  player-not-found: "<red>Bu isimde bir oyuncu bu sunucuya hiç girmemiş."
+  unknown-player: "Bilinmiyor"
+
+# Zırh takımı incelenirken boş kalan yerler
+preview:
+  slot-helmet: "Kask"
+  slot-chestplate: "Göğüslük"
+  slot-leggings: "Pantolon"
+  slot-boots: "Botlar"
+
+notifications:
+  toggled: "{setting}<gray>: {status}"
+  all-toggled: "<white>Bütün bildirimler<gray>: {status}"
+  system-disabled: "<red>Bildirimler bu sunucuda kapalı."
+  usage: "<red>Kullanım: <yellow>/ah notifications [on|off|toggle]"
+  # {status}
+  enabled: "<green>açık"
+  disabled: "<red>kapalı"
+  # {setting}
+  sale: "<white>Satışlar"
+  bid: "<white>Teklifler"
+  sound: "<white>Sesler"
+  login: "<white>Girişteki özet"
+  favorite: "<white>Favoriler"
+  all: "<white>Bütün bildirimler"
+
+theme:
+  selected: "<green>Menülerinin yeni teması: <white>{theme}"
+  not-found: "<white>{theme} <red>adında bir tema yok. Temaları görmek için <yellow>/ah theme <red>yaz."
+
+# Nelerin satılabileceği (/ah admin blacklist)
+blacklist:
+  # Oyunculara
+  world-disabled: "<red>Müzayede bu dünyada kullanılamaz."
+  material-price-too-low: "<white>{material} <red>için fiyat en az <white>{min} <red>olabilir."
+  material-price-too-high: "<white>{material} <red>için fiyat en fazla <white>{max} <red>olabilir."
+  # Yetkililere
+  mode-changed: "<green>Yeni mod: {mode}"
+  mode-blacklist: "<white>Kara liste"
+  mode-whitelist: "<white>Beyaz liste"
+  enter-value: "<yellow>Sohbete yaz: {type}"
+  type-materials: "eşya türü (örneğin DIAMOND_SWORD)"
+  type-enchantments: "büyü (örneğin MENDING)"
+  type-lore-keywords: "açıklamada geçen kelime (örneğin Soulbound)"
+  type-nbt-tags: "eşya etiketi (örneğin myplugin:soulbound)"
+  type-custom-items: "özel eşyanın kimliği (örneğin itemsadder:ruby_sword)"
+  type-disabled-worlds: "dünya adı (örneğin world_pvp)"
+  type-whitelist-materials: "eşya türü (örneğin DIAMOND_SWORD)"
+  invalid-value: "<white>{value} <red>diye bir şey yok, yazımını kontrol et."
+  action-cancelled: "<yellow>Hiçbir şey değişmedi."
+  added: "<green>Listeye eklendi: <white>{value}"
+  removed: "<green>Listeden çıkarıldı: <white>{value}"
+  already-exists: "<white>{value} <yellow>zaten listede."
+  list-empty: "<yellow>Liste zaten boş."
+  none: "<dark_gray>Boş"
+  more: "<dark_gray>ve {count} tane daha"
+
 admin:
-  removed: "<green>İlan kaldırıldı, eşya <yellow>{player} <green>adlı oyuncuya döndü."
-  force-removed: "<red>Bir yetkili <yellow>{item} <red>ilanını kaldırdı."
-  cleared: "<yellow>{count} <green>ilan kaldırıldı, eşyalar sahiplerine döndü."
-  cleared-player: "<yellow>{player} <green>adlı oyuncunun <yellow>{count} <green>ilanı kaldırıldı."
-  stats-active: "<gray>Yayındaki ilan: <yellow>{count}"
-  stats-value: "<gray>Toplam değer: <green>{value}"
+  removed: "<green>İlan kaldırıldı. Eşya sahibine geri verildi: <white>{player}"
+  force-removed: "<yellow>Bir yetkili ilanını kaldırdı: <white>{item}"
+  cleared: "<white>{count} <green>ilan kaldırıldı, eşyalar sahiplerine geri verildi."
+  cleared-player: "<white>{player} <green>adlı oyuncunun <white>{count} <green>ilanı kaldırıldı."
   search-usage: "<red>Kullanım: <yellow>/ah admin search <oyuncu>"
   remove-usage: "<red>Kullanım: <yellow>/ah admin remove <ilan no>"
   clear-usage: "<red>Kullanım: <yellow>/ah admin clear --all <red>veya <yellow>/ah admin clear --player=<oyuncu>"
-  invalid-id: "<red>Geçersiz ilan numarası."
+  invalid-id: "<red>İlan numarası sayı olmalı. Numarayı <yellow>/ah admin <red>menüsünde görebilirsin."
+  # Menü herkesi gösterirken başlıkta yazar
+  all-players: "Bütün oyuncular"
+  # /ah admin help
   help: "<yellow>/ah admin <gray>- Yönetim menüsünü aç"
   help-search: "<yellow>/ah admin search <oyuncu> <gray>- Oyuncunun ilanlarını gör"
   help-remove: "<yellow>/ah admin remove <ilan no> <gray>- Bir ilanı kaldır"
   help-clear: "<yellow>/ah admin clear --all <gray>- Bütün ilanları kaldır"
   help-clear-player: "<yellow>/ah admin clear --player=<oyuncu> <gray>- Oyuncunun ilanlarını kaldır"
-  help-stats: "<yellow>/ah admin stats <gray>- Pazar istatistiklerini gör"
-  help-blacklist: "<yellow>/ah admin blacklist <gray>- Satış kurallarını düzenle"
-  help-migrate: "<yellow>/ah admin migrate <eklenti> <gray>- Başka eklentiden veri taşı"
-  # Oyuncu aranmadığında yönetim menüsünün başlığında görünür
-  all-players: "Bütün oyuncular"
+  help-stats: "<yellow>/ah admin stats <gray>- Satışları ve en çok satanları gör"
+  help-blacklist: "<yellow>/ah admin blacklist <gray>- Nelerin satılabileceğini seç"
+  help-migrate: "<yellow>/ah admin migrate <eklenti> <gray>- Başka eklentideki verileri taşı"
 
-# Satış kuralları
-blacklist:
-  world-disabled: "<red>Müzayede bu dünyada kapalı."
-  material-price-too-low: "<yellow>{material} <red>için en düşük fiyat <yellow>{min}<red>."
-  material-price-too-high: "<yellow>{material} <red>için en yüksek fiyat <yellow>{max}<red>."
-  mode-changed: "<green>Yeni mod: {mode}"
-  enter-value: "<yellow>Eklemek istediğin değeri sohbete yaz: {type}"
-  type-materials: "eşya türü (örnek: DIAMOND_SWORD)"
-  type-enchantments: "büyü (örnek: MENDING)"
-  type-lore-keywords: "açıklama kelimesi (örnek: Soulbound)"
-  type-nbt-tags: "eşya etiketi (örnek: myplugin:soulbound)"
-  type-custom-items: "özel eşya kimliği (örnek: itemsadder:ruby_sword)"
-  type-disabled-worlds: "dünya adı (örnek: world_pvp)"
-  type-whitelist-materials: "eşya türü (örnek: DIAMOND_SWORD)"
-  mode-blacklist: "<red>Kara liste"
-  mode-whitelist: "<white>Beyaz liste"
-  invalid-value: "<yellow>{value} <red>bulunamadı veya yanlış yazıldı."
-  none: "<dark_gray>Boş"
-  more: "<dark_gray>ve {count} tane daha"
-  action-cancelled: "<yellow>İşlem iptal edildi."
-  added: "<yellow>{value} <green>eklendi."
-  removed: "<yellow>{value} <red>çıkarıldı."
-  already-exists: "<yellow>{value} zaten listede."
-  list-empty: "<red>Liste zaten boş."
+# Başka eklentideki verileri taşıma (/ah admin migrate)
+migration:
+  usage: "<red>Kullanım: <yellow>/ah admin migrate <eklenti> <gray>(desteklenenler: {plugins})"
+  unsupported-plugin: "<white>{plugin} <red>desteklenmiyor. Desteklenenler: <white>{plugins}"
+  validation-failed: "<red>Veriler taşınamıyor: <white>{error}"
+  already-running: "<red>Şu an veri taşınıyor, bitmesini bekle."
+  confirm-warning: "<yellow>⚠ Veriler NexAuctionHouse'a taşınacak. Kaynak eklenti: <white>{plugin}"
+  confirm-prompt: "<yellow>Önce veritabanın yedeklenir. Başlamak için <green>confirm<yellow>, vazgeçmek için <red>cancel <yellow>yaz."
+  cancelled: "<yellow>Vazgeçtin, hiçbir veri taşınmadı."
+  starting: "<yellow>Veriler taşınıyor, biraz sürebilir. Kaynak eklenti: <white>{plugin}"
+  failed: "<red>Veriler taşınamadı. Nedeni konsolda yazıyor. Kaynak eklenti: <white>{plugin}"
+  completed: "<green>Veriler <white>{time} <green>saniyede taşındı. Kaynak eklenti: <white>{plugin}<green>. <gray>İlan: {auctions}, bekleyen eşya: {expired}, geçmiş: {logs}, hata: {errors}"
 
-# Arama ve sıralama
-search:
-  enter-query: "<yellow>Aradığın şeyi sohbete yaz. <gray>(eşya adı, türü veya satıcı)"
-  search-cancelled: "<yellow>Arama iptal edildi."
-  search-usage: "<red>Kullanım: <yellow>/ah search <kelime>"
-  no-results: "<green>{query} <yellow>için sonuç yok."
-  active-query: "<green>Aranan: <white>{query}"
-  click-to-clear: "<yellow>Aramayı temizlemek için tıkla."
-  active-category: "<green>Kategori: <white>{category}"
-  right-click-to-clear: "<yellow>Hepsini görmek için sağ tıkla."
-  # Sıralama düğmesine eklenen satırlar
-  sort-selected: "<green>▶ {option}"
-  sort-option: "<gray>  {option}"
-  sort-newest: "En yeni"
-  sort-oldest: "En eski"
-  sort-price-asc: "En ucuz"
-  sort-price-desc: "En pahalı"
-  sort-name-asc: "Ada göre (A-Z)"
-  sort-name-desc: "Ada göre (Z-A)"
+# Eklentinin yeni sürümü (nexauctions.update yetkisi olanlar görür)
+update:
+  available: "<yellow>Yeni sürüm çıktı: <white>{latest} <gray>(sende {current} kurulu)"
+  download: "<aqua><underlined>İndir"
 
-# Teklif ve açık artırma
-bid:
-  listed: "<yellow>{item} <green>için açık artırma başladı. Başlangıç: <yellow>{price}"
-  placed: "<yellow>{item} <green>için teklifin alındı: <yellow>{amount}"
-  outbid: "<yellow>{item} <red>için teklifin geçildi. Yeni teklif: <yellow>{amount} <red>(<yellow>{bidder}<red>). Paran iade edildi."
-  new-bid-seller: "<yellow>{item} <green>ilanına teklif geldi: <yellow>{amount} <green>(<yellow>{bidder}<green>)"
-  already-highest: "<red>En yüksek teklif zaten senin."
-  bid-too-low: "<red>Teklifin düşük. En az <yellow>{min} <red>olmalı."
-  auction-won-buyer: "<green>Tebrikler, açık artırmayı kazandın! <yellow>{item} <green>için ödediğin: <yellow>{price}"
-  auction-won-seller: "<yellow>{item} <green>açık artırmasını <yellow>{winner} <green>kazandı. Fiyat: <yellow>{price} <gray>(vergi: <red>{tax}<gray>)"
-  refund: "<yellow>{item} <green>için teklifin iade edildi: <yellow>{amount}"
-  cannot-cancel-with-bids: "<red>Teklif gelen açık artırma kaldırılamaz."
-  bid-disabled: "<red>Açık artırma şu an kapalı."
-  cannot-bid-own: "<red>Kendi ilanına teklif veremezsin."
-  enter-bid-amount: "<yellow>Teklifini sohbete yaz. <gray>(en az {min})"
-  bid-cancelled: "<yellow>Teklif verilmedi."
-  no-bids-yet: "Henüz yok"
-
-# Favoriler
-favorites:
-  added: "<light_purple>★ <yellow>{item} <green>favorilerine eklendi."
-  removed: "<gray>★ <yellow>{item} <gray>favorilerinden çıkarıldı."
-  limit-reached: "<red>En çok <yellow>{limit} <red>favorin olabilir."
-  empty: "<yellow>Favori ilanın yok."
-  notify-sold: "<light_purple>★ <green>Favorindeki <yellow>{item} <green>satıldı. <gray>(satıcı: {seller})"
-  notify-cancelled: "<light_purple>★ <yellow>Favorindeki <white>{item} <yellow>satıştan kaldırıldı. <gray>(satıcı: {seller})"
-  notify-expired: "<light_purple>★ <gray>Favorindeki <yellow>{item} <gray>ilanının süresi doldu. (satıcı: {seller})"
-
-# İşlem geçmişi
-history:
-  empty: "<yellow>Henüz bir işlemin yok."
-  player-not-found: "<red>Oyuncu bulunamadı veya bu sunucuda hiç oynamadı."
-  unknown-player: "Bilinmiyor"
-
-# Eşya inceleme
-preview:
-  right-click-hint: "<gray>Sağ tık: Eşyayı incele"
-  slot-helmet: "Kafa"
-  slot-chestplate: "Gövde"
-  slot-leggings: "Bacak"
-  slot-boots: "Ayak"
-
-# Bildirim ayarları
-notifications:
-  toggled: "{setting}<gray>: {status}"
-  all-toggled: "<gray>Bütün müzayede bildirimleri: {status}"
-  system-disabled: "<red>Müzayede bildirimleri bu sunucuda kapalı."
-  usage: "<red>Kullanım: <yellow>/ah notifications [on|off|toggle]"
-  enabled: "<green>açık"
-  disabled: "<red>kapalı"
-  sale: "<yellow>Satış bildirimleri"
-  bid: "<aqua>Teklif bildirimleri"
-  sound: "<green>Ses efektleri"
-  login: "<white>Giriş bildirimleri"
-  favorite: "<light_purple>Favori bildirimleri"
-  all: "<gold>Tüm bildirimler"
-
-# Discord webhook metinleri. Markdown kullanılabilir.
+# Discord mesajları. Burada renk kodu değil, Discord'un yazı biçimleri kullanılır.
 discord-webhook:
   footer: "NexAuctionHouse"
   title:
     listing: "📦 Yeni İlan"
     sale: "💰 Eşya Satıldı"
-    cancel: "❌ İlan İptal Edildi"
-    admin-remove: "⚠️ İlan Yönetici Tarafından Kaldırıldı"
-    price-update: "✏️ Fiyat Güncellendi"
+    cancel: "❌ İlan Kaldırıldı"
+    admin-remove: "⚠️ İlanı Bir Yetkili Kaldırdı"
+    price-update: "✏️ Fiyat Değişti"
     bid: "🔨 Yeni Teklif"
-    won: "🏆 Açık Artırma Kazanıldı"
-    relist: "🔄 Otomatik Yeniden Listelendi"
+    won: "🏆 Açık Artırma Bitti"
+    relist: "🔄 Yeniden Satışta"
   description:
-    listing: "**{seller}**, **{item} x{amount}** eşyasını **{price}** karşılığında listeledi."
-    sale: "**{buyer}**, **{seller}** adlı oyuncudan **{item} x{amount}** eşyasını **{price}** karşılığında aldı."
-    cancel: "**{seller}**, **{item} x{amount}** ilanını iptal etti."
-    admin-remove: "Bir yönetici, **{seller}** adlı oyuncunun **{item} x{amount}** ilanını kaldırdı."
-    price-update: "**{seller}**, **{item} x{amount}** ilanının fiyatını değiştirdi."
-    bid: "**{bidder}**, **{seller}** adlı oyuncunun **{item} x{amount}** ilanına **{price}** teklif verdi."
-    won: "**{winner}**, **{seller}** adlı oyuncunun **{item} x{amount}** ilanını **{price}** ile kazandı."
-    relist: "**{seller}** adlı oyuncunun **{item} x{amount}** ilanı **{price}** karşılığında otomatik yenilendi."
+    listing: "**{seller}** yeni bir ilan açtı: **{item} x{amount}**. Fiyatı: **{price}**"
+    sale: "**{item} x{amount}** satıldı. Satıcı: **{seller}**, alıcı: **{buyer}**, fiyatı: **{price}**"
+    cancel: "**{seller}** ilanını kaldırdı: **{item} x{amount}**"
+    admin-remove: "Bir yetkili ilanı kaldırdı: **{item} x{amount}**. Satıcı: **{seller}**"
+    price-update: "**{seller}** fiyatı değiştirdi: **{item} x{amount}**"
+    bid: "**{bidder}** teklif verdi: **{price}**. Eşya: **{item} x{amount}**, satıcı: **{seller}**"
+    won: "**{winner}** açık artırmayı kazandı: **{item} x{amount}**. Satıcı: **{seller}**, fiyatı: **{price}**"
+    relist: "**{item} x{amount}** satılmadı, yeniden satışa çıktı. Satıcı: **{seller}**, fiyatı: **{price}**"
   field:
     item: "Eşya"
     price: "Fiyat"
@@ -248,78 +314,11 @@ discord-webhook:
     seller: "Satıcı"
     buyer: "Alıcı"
     tax: "Vergi"
-    seller-receives: "Satıcıya Kalan"
+    seller-receives: "Satıcının Kazancı"
     old-price: "Eski Fiyat"
     new-price: "Yeni Fiyat"
-    bid-amount: "Teklif Tutarı"
+    bid-amount: "Teklif"
     bidder: "Teklif Veren"
     final-price: "Son Fiyat"
     winner: "Kazanan"
-    relist-count: "Yenileme No"
-
-# Otomatik yenileme
-auto-relist:
-  enabled: "<green>Otomatik yenileme açık. Satılmazsa en çok <yellow>{max} <green>kez yeniden yayınlanır."
-  relisted: "<yellow>{item} <green>yeniden satışa kondu. <gray>(yenileme: {count})"
-  limit-reached: "<yellow>{item} <red>için yenileme hakkı bitti. Eşya <yellow>/ah expired <red>menüsünde."
-  failed-balance: "<yellow>{item} <red>yenilenemedi, paran yetmiyor. Ücret: <yellow>{cost}"
-  feature-disabled: "<red>Otomatik yenileme şu an kapalı."
-
-# Toplu satış
-bulk:
-  sell-all-usage: "<red>Kullanım: <yellow>/ah sell-all <fiyat> [para birimi]"
-  listed: "<yellow>{count} <green>eşya satışa kondu. Tanesi: <yellow>{price}"
-  skipped: "<yellow>{count} eşya satışa konamadı. (yasak veya fiyatı uygun değil)"
-  limit-warning: "<yellow>{count} eşya ilan sınırına takıldı. (en çok {limit} ilan)"
-  no-items-selected: "<red>Önce satacağın eşyaları seç."
-  enter-price: "<yellow>Eşya başına fiyatı sohbete yaz. <gray>(örnek: 100 veya 100 money)"
-
-# Paketler
-bundle:
-  usage: "<red>Kullanım: <yellow>/ah bundle <fiyat> [para birimi]"
-  disabled: "<red>Paket satışı şu an kapalı."
-  listed: "<yellow>{count} <green>eşyalık paket satışa kondu. Fiyat: <yellow>{price}"
-  create-failed: "<red>Paket oluşturulamadı, eşyaların sana döndü."
-  min-items: "<red>Paket için en az <yellow>{min} <red>eşya seç."
-  max-items: "<red>Paket dolu. En çok <yellow>{max} <red>eşya konabilir."
-  bundle-limit: "<red>En çok <yellow>{limit} <red>paket ilanın olabilir."
-  contains-blacklisted: "<red>Paket oluşturulamadı: <yellow>{item} <red>satılamaz."
-  inventory-full: "<red>Envanterinde yer yok. Gereken: <yellow>{required}<red>, boş: <yellow>{available}"
-
-# Süre yazımı
-time:
-  days: "{value}g"
-  hours: "{value}sa"
-  minutes: "{value}dk"
-  seconds: "{value}sn"
-  expired: "Süresi doldu"
-
-# Veri taşıma
-migration:
-  usage: "<red>Kullanım: <yellow>/ah admin migrate <eklenti> <gray>(desteklenenler: {plugins})"
-  unsupported-plugin: "<red>Bilinmeyen eklenti: <yellow>{plugin}<red>. Desteklenenler: <yellow>{plugins}"
-  validation-failed: "<red>Veri taşınamaz: <yellow>{error}"
-  already-running: "<red>Zaten bir taşıma sürüyor, bitmesini bekle."
-  confirm-warning: "<yellow>⚠ <gold>{plugin} <yellow>eklentisinin verisi taşınacak."
-  confirm-prompt: "<yellow>Önce veritabanının yedeği alınır. Devam için <green>confirm<yellow>, vazgeçmek için <red>cancel <yellow>yaz."
-  cancelled: "<gray>Taşıma iptal edildi."
-  starting: "<gold>{plugin} <yellow>verisi taşınıyor, biraz sürebilir."
-  failed: "<yellow>{plugin} <red>verisi taşınamadı. Ayrıntı konsolda."
-  completed: "<yellow>{plugin} <green>verisi <yellow>{time} sn <green>içinde taşındı. İlan: <yellow>{auctions}<green>, dönen eşya: <yellow>{expired}<green>, kayıt: <yellow>{logs}<green>, hata: <red>{errors}"
-
-# Temalar
-theme:
-  selected: "<green>Yeni tema: <yellow>{theme}"
-  not-found: "<yellow>{theme} <red>adında tema yok. Temalar için <yellow>/ah theme <red>yaz."
-
-# Sunucular arası eşitleme
-cross-server:
-  redis-connected: "<green>Redis bağlantısı kuruldu."
-  redis-disconnected: "<red>Redis bağlantısı koptu, sunucular arası eşitleme durdu."
-  sync-enabled: "<green>Sunucular arası eşitleme açık."
-  cache-refreshed: "<green>İlanlar veritabanından yenilendi."
-
-# Eklentinin yeni sürümü
-update:
-  available: "<green>{latest} <yellow>sürümü çıktı. <gray>(kurulu olan: {current})"
-  download: "<aqua><underlined>İndir"
+    relist-count: "Kaçıncı Kez"

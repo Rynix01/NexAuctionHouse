@@ -1,11 +1,11 @@
-# NexAuctionHouse - Manage Listing GUI (opened from My Auctions)
+# NexAuctionHouse - İlan Yönetimi (İlanlarım menüsünden açılır)
 #
-# Placeholders: {id} {item} {amount} {price} {current_bid} {bidder} {time} {tax} {receive}
+# Kullanılabilen alanlar: {id} {item} {amount} {price} {current_bid} {bidder} {time} {tax} {receive}
 
 title: "İlan: <white>{item}"
 size: 27
 
-# Where the listed item is shown
+# Satıştaki eşyanın görüneceği yer
 item-slot: 4
 
 buttons:
@@ -14,12 +14,11 @@ buttons:
     material: NAME_TAG
     name: "<yellow>Fiyatı Değiştir"
     lore:
-      - "<gray>Şu anki: <green>{price}"
+      - "<gray>Şu anki fiyat: <green>{price}"
       - ""
-      - "<gray>Yeni fiyatı sohbete"
-      - "<gray>yazmak için tıkla."
+      - "<yellow>Tıkla: Yeni fiyatı sohbete yaz"
 
-  # Shown instead of edit-price for bid auctions
+  # Açık artırmalarda edit-price yerine görünür
   edit-price-locked:
     slot: 11
     material: NAME_TAG
@@ -30,22 +29,22 @@ buttons:
 
   cancel:
     slot: 16
-    # The icon follows the player's theme (buttons.cancel in themes/). Remove this line to
-    # always use the material below.
+    # Simge oyuncunun temasından gelir (themes/ içinde buttons.cancel). Bu satırı silersen
+    # her zaman alttaki material kullanılır.
     theme-button: cancel
     material: RED_STAINED_GLASS_PANE
     name: "<red>İlanı Kaldır"
     lore:
-      - "<gray>İlanı kaldır ve"
+      - "<gray>Satıştan vazgeç ve"
       - "<gray>eşyanı geri al."
 
-  # Shown instead of cancel once somebody has bid
+  # Teklif geldikten sonra cancel yerine görünür
   cancel-locked:
     slot: 16
     material: BARRIER
     name: "<dark_red>İlanı Kaldır"
     lore:
-      - "<red>Teklif gelen açık artırma"
+      - "<red>Teklif gelmiş bir açık artırma"
       - "<red>kaldırılamaz."
 
   back:
@@ -55,8 +54,8 @@ buttons:
     lore:
       - "<gray>İlanlarına dön."
 
-# Buttons that extend the listing. The key is the number of hours, the value is the slot.
-# Add, change or remove as many as you like.
+# Süreyi uzatan düğmeler. Soldaki sayı saat, sağdaki sayı düğmenin yeri.
+# İstediğin kadar ekleyebilir, değiştirebilir veya silebilirsin.
 extend:
   slots:
     1: 13
@@ -66,15 +65,15 @@ extend:
     material: CLOCK
     name: "<green>Süreyi Uzat: {hours} Saat"
     lore:
-      - "<gray>İlan yayında"
-      - "<yellow>{hours} saat <gray>daha kalsın."
+      - "<gray>Eşyan"
+      - "<yellow>{hours} saat <gray>daha satışta kalsın."
       - ""
       - "<gray>En uzun süre: <white>{max} saat"
   limit-reached:
     material: CLOCK
     name: "<red>Süreyi Uzat: {hours} Saat"
     lore:
-      - "<red>En uzun süreye ulaşıldı."
+      - "<red>Süre daha fazla uzatılamaz."
 
 auction-item-lore:
   - ""
@@ -88,9 +87,9 @@ auction-item-lore:
 bid-item-lore:
   - ""
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
-  - "<gold>[AÇIK ARTIRMA]"
+  - "<gold>Açık artırma"
   - "<gray>Başlangıç fiyatı: <green>{price}"
-  - "<gray>Son teklif: <yellow>{current_bid}"
+  - "<gray>En yüksek teklif: <yellow>{current_bid}"
   - "<gray>Teklif veren: <white>{bidder}"
   - "<gray>Vergi: <red>{tax}"
   - "<gray>Kalan süre: <yellow>{time}"

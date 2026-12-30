@@ -47,14 +47,14 @@ buttons:
     material: CHEST
     name: "<green>Collect All"
     lore:
-      - "<gray>Collect all expired items at once."
+      - "<gray>Take everything that fits."
 
   back:
     slot: 45
     material: DARK_OAK_DOOR
-    name: "<red>Back"
+    name: "<yellow>Back"
     lore:
-      - "<gray>Return to the main menu."
+      - "<gray>Return to the auction house."
 
   close:
     slot: 53
@@ -103,7 +103,7 @@ expired-item-lore:
   - ""
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
   - "<gray>Reason: <yellow>{reason}"
-  - "<gray>Since: <red>{date}"
+  - "<gray>Since: <white>{date}"
   - ""
-  - "<yellow>Click to collect!"
+  - "<yellow>Click to collect."
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"

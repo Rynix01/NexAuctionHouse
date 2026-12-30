@@ -1,12 +1,12 @@
-# NexAuctionHouse - Listing Rules GUI (/ah admin blacklist)
+# NexAuctionHouse - Satış Kuralları (/ah admin blacklist)
 #
-# Changes made here are written to the blacklist section of config.yml.
+# Burada yapılan değişiklikler config.yml dosyasının blacklist bölümüne yazılır.
 
 title: "<dark_red>Satış Kuralları"
 size: 54
 
 buttons:
-  # One of these two is shown, depending on the current mode
+  # Seçili moda göre bu ikisinden biri görünür
   mode-blacklist:
     slot: 4
     material: RED_WOOL
@@ -15,7 +15,7 @@ buttons:
       - "<gray>Aşağıda yazanlar dışında"
       - "<gray>her şey satılabilir."
       - ""
-      - "<yellow>Beyaz listeye geçmek için tıkla."
+      - "<yellow>Tıkla: Beyaz listeye geç"
   mode-whitelist:
     slot: 4
     material: WHITE_WOOL
@@ -24,15 +24,15 @@ buttons:
       - "<gray>Yalnızca beyaz listedekiler satılır,"
       - "<gray>diğer kurallar yine geçerlidir."
       - ""
-      - "<yellow>Kara listeye geçmek için tıkla."
+      - "<yellow>Tıkla: Kara listeye geç"
   back:
     slot: 49
     material: ARROW
     name: "<yellow>Geri"
     lore:
-      - "<gray>Menüden çık."
+      - "<gray>Önceki menüye dön."
 
-# The line with {entries} is repeated for every entry of the list.
+# {entries} geçen satır, listedeki her kayıt için tekrarlanır.
 lists:
   materials:
     slot: 19
@@ -44,7 +44,7 @@ lists:
       - "<dark_gray>- <white>{entries}"
       - ""
       - "<gray>Toplam: <yellow>{count}"
-      - "<yellow>Eklemek için tıkla."
+      - "<yellow>Tıkla: Ekle"
       - "<red>Sağ tık: Sonuncuyu çıkar"
   enchantments:
     slot: 20
@@ -57,7 +57,7 @@ lists:
       - "<dark_gray>- <white>{entries}"
       - ""
       - "<gray>Toplam: <yellow>{count}"
-      - "<yellow>Eklemek için tıkla."
+      - "<yellow>Tıkla: Ekle"
       - "<red>Sağ tık: Sonuncuyu çıkar"
   lore-keywords:
     slot: 21
@@ -70,7 +70,7 @@ lists:
       - "<dark_gray>- <white>{entries}"
       - ""
       - "<gray>Toplam: <yellow>{count}"
-      - "<yellow>Eklemek için tıkla."
+      - "<yellow>Tıkla: Ekle"
       - "<red>Sağ tık: Sonuncuyu çıkar"
   nbt-tags:
     slot: 22
@@ -83,7 +83,7 @@ lists:
       - "<dark_gray>- <white>{entries}"
       - ""
       - "<gray>Toplam: <yellow>{count}"
-      - "<yellow>Eklemek için tıkla."
+      - "<yellow>Tıkla: Ekle"
       - "<red>Sağ tık: Sonuncuyu çıkar"
   custom-items:
     slot: 23
@@ -96,7 +96,7 @@ lists:
       - "<dark_gray>- <white>{entries}"
       - ""
       - "<gray>Toplam: <yellow>{count}"
-      - "<yellow>Eklemek için tıkla."
+      - "<yellow>Tıkla: Ekle"
       - "<red>Sağ tık: Sonuncuyu çıkar"
   disabled-worlds:
     slot: 24
@@ -109,7 +109,7 @@ lists:
       - "<dark_gray>- <white>{entries}"
       - ""
       - "<gray>Toplam: <yellow>{count}"
-      - "<yellow>Eklemek için tıkla."
+      - "<yellow>Tıkla: Ekle"
       - "<red>Sağ tık: Sonuncuyu çıkar"
   whitelist-materials:
     slot: 25
@@ -121,7 +121,7 @@ lists:
       - "<dark_gray>- <white>{entries}"
       - ""
       - "<gray>Toplam: <yellow>{count}"
-      - "<yellow>Eklemek için tıkla."
+      - "<yellow>Tıkla: Ekle"
       - "<red>Sağ tık: Sonuncuyu çıkar"
   price-limits:
     slot: 31
@@ -129,7 +129,7 @@ lists:
     name: "<gold>Fiyat Sınırları"
     lore:
       - "<gray>Eşya başına en düşük ve en yüksek"
-      - "<gray>fiyat. config.yml'den değiştirilir."
+      - "<gray>fiyat. config.yml dosyasından ayarlanır."
       - ""
       - "<dark_gray>- <white>{entries}"
       - ""

@@ -50,7 +50,7 @@ item-lore:
     - ""
     - "<green>✔ Selected"
     - "<gray>Price: <yellow>{price}"
-    - "<yellow>Click to deselect."
+    - "<yellow>Click to leave it out."
   available:
     - ""
     - "<gray>Click to select."
@@ -62,21 +62,21 @@ buttons:
     # always use the material below.
     theme-button: confirm
     material: LIME_STAINED_GLASS_PANE
-    name: "<green>List Selected Items"
+    name: "<green>Sell Selected Items"
     lore:
       - "<gray>Selected: <yellow>{selected}"
       - "<gray>Price each: <yellow>{price}"
       - "<gray>Total: <yellow>{total}"
       - ""
-      - "<yellow>Click to list them."
+      - "<yellow>Click to sell them."
   info:
     slot: 49
     material: PAPER
     name: "<gold>How It Works"
     lore:
-      - "<gray>Click items above to select them."
-      - "<gray>Each one becomes its own listing"
-      - "<gray>at the price you entered."
+      - "<gray>Click the items you want to sell."
+      - "<gray>Each one gets its own listing"
+      - "<gray>at the price you typed."
   cancel:
     slot: 50
     # The icon follows the player's theme (buttons.cancel in themes/). Remove this line to
@@ -85,7 +85,7 @@ buttons:
     material: RED_STAINED_GLASS_PANE
     name: "<red>Cancel"
     lore:
-      - "<gray>Close without listing anything."
+      - "<gray>Close without selling anything."
 
 filler:
   enabled: true

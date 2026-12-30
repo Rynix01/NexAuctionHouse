@@ -2,7 +2,7 @@
 #
 # The themes are the files in themes/. Their icon, name and description come from there.
 
-title: "Select Theme"
+title: "Menu Themes"
 size: 54
 
 # One slot per theme, in order. Add slots if you add many themes.
@@ -25,7 +25,7 @@ buttons:
     lore:
       - "<gray>Choose how your menus look."
       - ""
-      - "<gray>Current: <yellow>{theme}"
+      - "<gray>Selected: <yellow>{theme}"
   back:
     slot: 49
     material: ARROW
@@ -38,7 +38,7 @@ theme:
   lore:
     - "<gray>{description}"
     - ""
-    - "<yellow>Click to select this theme."
+    - "<yellow>Click to use this theme."
 
 selected-theme:
   name: "<green>{theme}"

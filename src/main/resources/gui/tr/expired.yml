@@ -1,9 +1,9 @@
-# NexAuctionHouse - Expired Items GUI Configuration
+# NexAuctionHouse - Bekleyen Eşyalar (/ah expired)
 
-title: "Dönen Eşyalar"
+title: "Bekleyen Eşyalar"
 size: 54
 
-# Slots where expired items will be displayed
+# Bekleyen eşyaların görüneceği yerler
 item-slots:
   - 10
   - 11
@@ -47,14 +47,14 @@ buttons:
     material: CHEST
     name: "<green>Hepsini Al"
     lore:
-      - "<gray>Bütün eşyaları tek seferde al."
+      - "<gray>Envanterine sığan her şeyi al."
 
   back:
     slot: 45
     material: DARK_OAK_DOOR
-    name: "<red>Geri"
+    name: "<yellow>Geri"
     lore:
-      - "<gray>Ana menüye dön."
+      - "<gray>Müzayedeye dön."
 
   close:
     slot: 53
@@ -98,12 +98,12 @@ filler:
     - 51
     - 52
 
-# Lore template for expired items
+# Bekleyen eşyaların altına eklenir
 expired-item-lore:
   - ""
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
   - "<gray>Neden: <yellow>{reason}"
-  - "<gray>Tarih: <red>{date}"
+  - "<gray>Tarih: <white>{date}"
   - ""
-  - "<yellow>Almak için tıkla!"
+  - "<yellow>Tıkla: Al"
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"

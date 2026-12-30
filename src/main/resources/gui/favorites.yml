@@ -48,7 +48,7 @@ buttons:
     material: OAK_DOOR
     name: "<yellow>Back"
     lore:
-      - "<gray>Return to the main menu."
+      - "<gray>Return to the auction house."
 
   close:
     slot: 53
@@ -98,13 +98,13 @@ filler:
 favorite-item-lore:
   - ""
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
-  - "<light_purple>★ Favorited"
+  - "<light_purple>★ Favorite"
   - "<gray>Seller: <white>{seller}"
   - "<gray>Price: <green>{price}"
   - "<gray>Type: <yellow>{type}"
-  - "<gray>Expires in: <yellow>{time}"
+  - "<gray>Time left: <yellow>{time}"
   - ""
-  - "<yellow>Click <gray>to purchase/bid."
-  - "<yellow>Shift+Click <gray>to remove from favorites."
-  - "<gray>Right-click to preview."
+  - "<yellow>Click <gray>to buy or bid."
+  - "<yellow>Shift-click <gray>to remove it from your favorites."
+  - "<gray>Right-click to look closer."
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"

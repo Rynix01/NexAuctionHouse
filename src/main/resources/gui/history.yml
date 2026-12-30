@@ -1,6 +1,6 @@
 # NexAuctionHouse - Transaction History GUI Configuration
 
-title: "Transaction History"
+title: "Sales and Purchases"
 size: 54
 
 # Slot layout for history items
@@ -48,7 +48,7 @@ buttons:
     material: DARK_OAK_DOOR
     name: "<yellow>Back"
     lore:
-      - "<gray>Return to the main menu."
+      - "<gray>Return to the auction house."
 
   close:
     slot: 53
@@ -98,24 +98,24 @@ filler:
 sale-item-lore:
   - ""
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
-  - "<green>[SOLD]"
+  - "<green>Sold"
   - "<gray>Buyer: <white>{buyer}"
   - "<gray>Price: <green>{price}"
   - "<gray>Tax: <red>{tax}"
-  - "<gray>Revenue: <green>{revenue}"
-  - "<gray>Time: <yellow>{time} ago"
+  - "<gray>You got: <green>{revenue}"
+  - "<gray>When: <yellow>{time} ago"
   - ""
-  - "<gray>Right-click to preview."
+  - "<gray>Right-click to look closer."
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
 
 # Lore template for items you purchased
 purchase-item-lore:
   - ""
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"
-  - "<aqua>[PURCHASED]"
+  - "<aqua>Bought"
   - "<gray>Seller: <white>{seller}"
   - "<gray>Price: <green>{price}"
-  - "<gray>Time: <yellow>{time} ago"
+  - "<gray>When: <yellow>{time} ago"
   - ""
-  - "<gray>Right-click to preview."
+  - "<gray>Right-click to look closer."
   - "<dark_gray>━━━━━━━━━━━━━━━━━━━━━━━━━"

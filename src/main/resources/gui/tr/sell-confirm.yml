@@ -1,20 +1,20 @@
-# NexAuctionHouse - Sell Confirmation GUI Configuration
+# NexAuctionHouse - Satış Onayı (/ah sell)
 
-title: "Satışa Koy"
+title: "Eşya Sat"
 size: 27
 
 buttons:
   confirm:
     slot: 11
     material: LIME_STAINED_GLASS_PANE
-    name: "<green>Satışa Koy"
+    name: "<green>Satışa Çıkar"
     lore:
       - ""
       - "<gray>Fiyat: <green>{price}"
-      - "<gray>Süre: <yellow>{duration}"
+      - "<gray>Satışta kalacağı süre: <yellow>{duration}"
       - "<gray>Vergi: <red>%{tax}"
       - ""
-      - "<yellow>Satışa koymak için tıkla!"
+      - "<yellow>Tıkla: Satışa çıkar"
 
   cancel:
     slot: 15
@@ -24,7 +24,7 @@ buttons:
       - ""
       - "<gray>Eşya envanterinde kalır."
 
-  # The item being listed will be displayed here
+  # Satılacak eşya burada görünür
   display-item:
     slot: 13
 

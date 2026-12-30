@@ -1,4 +1,4 @@
-# NexAuctionHouse - Categories GUI Configuration
+# NexAuctionHouse - Kategoriler
 
 title: "Kategoriler"
 size: 36
@@ -18,7 +18,7 @@ categories:
     material: DIAMOND_CHESTPLATE
     name: "<blue>Zırhlar"
     lore:
-      - "<gray>Bütün zırh parçaları."
+      - "<gray>Kasklar, göğüslükler, pantolonlar ve botlar."
     filter:
       - "_HELMET"
       - "_CHESTPLATE"
@@ -45,7 +45,7 @@ categories:
     material: BOW
     name: "<yellow>Menzilli Silahlar"
     lore:
-      - "<gray>Yaylar, arbaletler ve üç çatallı mızrak."
+      - "<gray>Yaylar, arbaletler ve üç dişli mızraklar."
     filter:
       - "BOW"
       - "CROSSBOW"
@@ -57,7 +57,7 @@ categories:
     name: "<green>Bloklar"
     lore:
       - "<gray>Bütün bloklar."
-    # Blocks will use a special filter that checks Material.isBlock()
+    # block: yere konabilen her şey
     filter-type: "block"
 
   potions:
@@ -77,8 +77,8 @@ categories:
     material: GOLDEN_APPLE
     name: "<gold>Yiyecekler"
     lore:
-      - "<gray>Bütün yiyecekler."
-    # Food will use a special filter that checks Material.isEdible()
+      - "<gray>Yenebilen her şey."
+    # food: yenebilen her şey
     filter-type: "food"
 
   misc:
@@ -93,9 +93,9 @@ buttons:
   back:
     slot: 31
     material: DARK_OAK_DOOR
-    name: "<red>Geri"
+    name: "<yellow>Geri"
     lore:
-      - "<gray>Ana menüye dön."
+      - "<gray>Müzayedeye dön."
 
 filler:
   enabled: true

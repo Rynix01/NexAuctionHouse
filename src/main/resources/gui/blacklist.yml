@@ -30,7 +30,7 @@ buttons:
     material: ARROW
     name: "<yellow>Back"
     lore:
-      - "<gray>Leave this menu."
+      - "<gray>Return to the previous menu."
 
 # The line with {entries} is repeated for every entry of the list.
 lists:
@@ -116,7 +116,7 @@ lists:
     material: WHITE_STAINED_GLASS
     name: "<white>Whitelisted Materials"
     lore:
-      - "<gray>Used in whitelist mode only."
+      - "<gray>Only used in whitelist mode."
       - ""
       - "<dark_gray>- <white>{entries}"
       - ""
@@ -129,7 +129,7 @@ lists:
     name: "<gold>Price Limits"
     lore:
       - "<gray>Lowest and highest price per"
-      - "<gray>material. Edit in config.yml."
+      - "<gray>material. Set them in config.yml."
       - ""
       - "<dark_gray>- <white>{entries}"
       - ""
