@@ -14,7 +14,7 @@ auction:
   listed: "<yellow>{item} <green>satışa kondu. Fiyat: <yellow>{price}"
   purchased: "<yellow>{item} <green>satın alındı. Ödenen: <yellow>{price}"
   sold: "<yellow>{item} <green>satıldı! Fiyat: <yellow>{price} <gray>(vergi: <red>{tax}<gray>)"
-  cancelled: "<yellow>İlanın kaldırıldı, eşya sana döndü."
+  cancelled: "<yellow>İlanın kaldırıldı."
   expired: "<yellow>{item} <red>süresi içinde satılmadı. Almak için <yellow>/ah expired <red>yaz."
   collected: "<yellow>{amount} <green>eşya alındı."
   price-updated: "<green>Yeni fiyat: <yellow>{price}"

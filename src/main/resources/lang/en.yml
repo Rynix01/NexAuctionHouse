@@ -14,7 +14,7 @@ auction:
   listed: "<green>Your item has been listed for <yellow>{price}<green>!"
   purchased: "<green>You purchased <yellow>{item} <green>for <yellow>{price}<green>."
   sold: "<green>Your <yellow>{item} <green>has been sold for <yellow>{price}<green>! (Tax: <red>{tax}<green>)"
-  cancelled: "<yellow>Your auction has been cancelled. Item returned."
+  cancelled: "<yellow>Your auction has been cancelled."
   expired: "<yellow>{item} <red>was not sold in time. Collect it with <yellow>/ah expired<red>."
   collected: "<green>You collected <yellow>{amount} <green>item(s)."
   price-updated: "<green>Auction price updated to <yellow>{price}<green>."
