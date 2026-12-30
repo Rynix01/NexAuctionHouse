@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.gui;
 
+import net.nexuby.nexauctionhouse.util.Tasks;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.database.AuctionDAO;
 import net.nexuby.nexauctionhouse.manager.AuctionManager;
@@ -63,6 +64,7 @@ public class ExpiredGui extends PaginatedGui {
     protected void onItemClick(InventoryClickEvent event, int itemIndex) {
         if (itemIndex >= expiredItems.size()) return;
         if (collect(expiredItems.get(itemIndex)) == Result.NO_SPACE) message("auction.inventory-full");
+        Tasks.save(viewer);
         refresh();
     }
 
@@ -102,6 +104,7 @@ public class ExpiredGui extends PaginatedGui {
                 case GONE -> { }
             }
         }
+        if (collected > 0) Tasks.save(viewer);
         if (collected > 0) message("auction.collected", "{amount}", String.valueOf(collected));
         if (noSpace) message("auction.inventory-full");
     }

@@ -150,6 +150,8 @@ class CustomizationIntegrationTest extends MockPluginTestSupport {
 
         plugin.getGuiConfig().getGui("admin-stats").set("buttons.overview.material", "EMERALD_BLOCK");
         new AdminStatsGui(plugin, player).open();
+        server.getScheduler().waitAsyncTasksFinished();
+        server.getScheduler().performOneTick();
         assertEquals(Material.EMERALD_BLOCK, top(player).getItem(11).getType());
 
         plugin.getGuiConfig().getGui("blacklist").set("lists.materials.slot", 10);

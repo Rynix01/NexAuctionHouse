@@ -80,6 +80,7 @@ public class PlayerListener implements Listener {
                         }
                     }
 
+                    Tasks.save(player);
                     Tasks.async(plugin, () -> {
                         for (CursorProtectionManager.RescuedItem rescued : rescuedItems) {
                             if (deliveredIds.contains(rescued.id())) {

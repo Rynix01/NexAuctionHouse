@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.gui;
 
+import net.nexuby.nexauctionhouse.util.Tasks;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.database.AuctionDAO;
 import net.nexuby.nexauctionhouse.manager.AuctionManager;
@@ -24,6 +25,7 @@ public class AdminStatsGui extends AbstractGui {
 
     private final Runnable backAction;
     private int closeSlot = -1;
+    private Stats stats;
 
     public AdminStatsGui(NexAuctionHouse plugin, Player viewer) {
         this(plugin, viewer, null);
@@ -40,25 +42,44 @@ public class AdminStatsGui extends AbstractGui {
         if (cfg == null) return;
         inventory = createInventory(cfg, "admin-stats", 54);
 
-        AuctionDAO dao = plugin.getAuctionManager().getDao();
-        long now = System.currentTimeMillis();
-        long lastDay = now - 86_400_000L;
-        long lastWeek = now - 604_800_000L;
-
         ConfigurationSection buttons = cfg.getConfigurationSection("buttons");
         placeButton(buttons, "overview",
-                "{active}", String.valueOf(plugin.getAuctionManager().getActiveAuctionsList().size()),
-                "{sales_day}", String.valueOf(dao.getSaleCountSince(lastDay)),
-                "{volume_day}", plugin.getEconomyManager().format(dao.getTotalVolumeSince(lastDay)),
-                "{sales_week}", String.valueOf(dao.getSaleCountSince(lastWeek)),
-                "{volume_week}", plugin.getEconomyManager().format(dao.getTotalVolumeSince(lastWeek)));
+                "{active}", String.valueOf(plugin.getAuctionManager().getActiveAuctionCount()),
+                "{sales_day}", String.valueOf(stats.salesDay()),
+                "{volume_day}", plugin.getEconomyManager().format(stats.volumeDay()),
+                "{sales_week}", String.valueOf(stats.salesWeek()),
+                "{volume_week}", plugin.getEconomyManager().format(stats.volumeWeek()));
         placeButton(buttons, "top-sellers");
         closeSlot = placeButton(buttons, backAction == null ? "close" : "back");
         if (closeSlot < 0) closeSlot = placeButton(buttons, "close");
 
-        placeMostExpensiveSale(cfg.getConfigurationSection("most-expensive-sale"), dao.getMostExpensiveSale());
-        placeTopSellers(cfg.getConfigurationSection("seller"), cfg.getIntegerList("seller-slots"), dao);
+        placeMostExpensiveSale(cfg.getConfigurationSection("most-expensive-sale"), stats.mostExpensive());
+        placeTopSellers(cfg.getConfigurationSection("seller"), cfg.getIntegerList("seller-slots"));
         applyFiller(cfg);
+    }
+
+    private record Stats(int salesDay, double volumeDay, int salesWeek, double volumeWeek,
+                         TransactionLog mostExpensive, List<String[]> topSellers) {
+    }
+
+    /** Counting years of sales can take longer than a tick, so the server does not wait for it. */
+    @Override
+    public void open() {
+        FileConfiguration cfg = guiConfig("admin-stats");
+        int sellers = cfg == null ? 0 : cfg.getIntegerList("seller-slots").size();
+        Tasks.async(plugin, () -> {
+            AuctionDAO dao = plugin.getAuctionManager().getDao();
+            long now = System.currentTimeMillis();
+            long lastDay = now - 86_400_000L;
+            long lastWeek = now - 604_800_000L;
+            Stats loaded = new Stats(dao.getSaleCountSince(lastDay), dao.getTotalVolumeSince(lastDay),
+                    dao.getSaleCountSince(lastWeek), dao.getTotalVolumeSince(lastWeek),
+                    dao.getMostExpensiveSale(), sellers == 0 ? List.of() : dao.getTopSellers(sellers));
+            Tasks.onPlayer(plugin, viewer, () -> {
+                stats = loaded;
+                super.open();
+            });
+        });
     }
 
     private void placeMostExpensiveSale(ConfigurationSection section, TransactionLog sale) {
@@ -75,9 +96,9 @@ public class AdminStatsGui extends AbstractGui {
                 "{buyer}", playerName(sale.getBuyerUuid())));
     }
 
-    private void placeTopSellers(ConfigurationSection section, List<Integer> slots, AuctionDAO dao) {
+    private void placeTopSellers(ConfigurationSection section, List<Integer> slots) {
         if (section == null || slots.isEmpty()) return;
-        List<String[]> topSellers = dao.getTopSellers(slots.size());
+        List<String[]> topSellers = stats.topSellers();
         for (int i = 0; i < topSellers.size() && i < slots.size(); i++) {
             String[] data = topSellers.get(i);
             UUID seller = UUID.fromString(data[0]);

@@ -58,12 +58,8 @@ public class AdminGui extends PaginatedGui {
         auctions.sort(Comparator.comparingLong(AuctionItem::getCreatedAt).reversed());
 
         List<String> template = plugin.getGuiConfig().getGui(getGuiConfigName()).getStringList("auction-item-lore");
-        List<ItemStack> displayItems = new ArrayList<>();
-        for (AuctionItem auction : auctions) {
-            displayItems.add(listingDisplay(auction, template));
-            auctionIds.add(auction.getId());
-        }
-        return displayItems;
+        for (AuctionItem auction : auctions) auctionIds.add(auction.getId());
+        return displays(auctions, auction -> listingDisplay(auction, template));
     }
 
     @Override

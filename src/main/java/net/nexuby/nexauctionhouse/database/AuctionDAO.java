@@ -275,11 +275,15 @@ public class AuctionDAO {
      * @param actions only these actions, or an empty collection for all
      */
     public List<TransactionLog> getLogs(UUID player, Collection<String> actions, int offset, int limit) {
+        return readLogs(player, actions, "l.id", offset, limit);
+    }
+
+    private List<TransactionLog> readLogs(UUID player, Collection<String> actions, String order, int offset, int limit) {
         List<TransactionLog> logs = new ArrayList<>();
-        String sql = "SELECT * FROM transaction_logs" + logCondition(player, actions) + " ORDER BY id DESC LIMIT ? OFFSET ?";
+        String sql = "SELECT l.* FROM " + logSource(player, actions) + " ORDER BY " + order + " DESC LIMIT ? OFFSET ?";
 
         try (PreparedStatement stmt = conn().prepareStatement(sql)) {
-            int index = fillLogCondition(stmt, player, actions);
+            int index = fillLogSource(stmt, player, actions);
             stmt.setInt(index++, limit);
             stmt.setInt(index, offset);
             ResultSet rs = stmt.executeQuery();
@@ -294,10 +298,10 @@ public class AuctionDAO {
     }
 
     public int countLogs(UUID player, Collection<String> actions) {
-        String sql = "SELECT COUNT(*) FROM transaction_logs" + logCondition(player, actions);
+        String sql = "SELECT COUNT(*) FROM " + logSource(player, actions);
 
         try (PreparedStatement stmt = conn().prepareStatement(sql)) {
-            fillLogCondition(stmt, player, actions);
+            fillLogSource(stmt, player, actions);
             ResultSet rs = stmt.executeQuery();
             return rs.next() ? rs.getInt(1) : 0;
         } catch (SQLException e) {
@@ -306,22 +310,24 @@ public class AuctionDAO {
         }
     }
 
-    private static String logCondition(UUID player, Collection<String> actions) {
-        List<String> conditions = new ArrayList<>();
-        if (player != null) conditions.add("(seller_uuid = ? OR buyer_uuid = ?)");
-        if (!actions.isEmpty()) {
-            conditions.add("action IN (" + String.join(", ", Collections.nCopies(actions.size(), "?")) + ")");
-        }
-        return conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
+    /**
+     * The table, narrowed down to a player and to some actions. Both sides of a sale are looked
+     * up on their own: with one OR for both, SQLite reads every sale there has ever been.
+     */
+    private static String logSource(UUID player, Collection<String> actions) {
+        String wanted = "action IN (" + String.join(", ", Collections.nCopies(actions.size(), "?")) + ")";
+        if (player == null) return "transaction_logs l" + (actions.isEmpty() ? "" : " WHERE " + wanted);
+        String and = actions.isEmpty() ? "" : " AND " + wanted;
+        return "transaction_logs l JOIN (SELECT id FROM transaction_logs WHERE seller_uuid = ?" + and
+                + " UNION SELECT id FROM transaction_logs WHERE buyer_uuid = ?" + and + ") hits ON hits.id = l.id";
     }
 
-    private static int fillLogCondition(PreparedStatement stmt, UUID player, Collection<String> actions) throws SQLException {
+    private static int fillLogSource(PreparedStatement stmt, UUID player, Collection<String> actions) throws SQLException {
         int index = 1;
-        if (player != null) {
-            stmt.setString(index++, player.toString());
-            stmt.setString(index++, player.toString());
+        for (int side = 0; side < (player == null ? 1 : 2); side++) {
+            if (player != null) stmt.setString(index++, player.toString());
+            for (String action : actions) stmt.setString(index++, action);
         }
-        for (String action : actions) stmt.setString(index++, action);
         return index;
     }
 
@@ -899,24 +905,7 @@ public class AuctionDAO {
      * Only returns SALE, AUCTION_COMPLETE actions for history display.
      */
     public List<TransactionLog> getPlayerHistory(UUID playerUuid, int limit) {
-        List<TransactionLog> logs = new ArrayList<>();
-        String sql = "SELECT * FROM transaction_logs WHERE (seller_uuid = ? OR buyer_uuid = ?) "
-                + "AND action IN ('SALE', 'AUCTION_COMPLETE') ORDER BY timestamp DESC LIMIT ?";
-
-        try (PreparedStatement stmt = conn().prepareStatement(sql)) {
-            stmt.setString(1, playerUuid.toString());
-            stmt.setString(2, playerUuid.toString());
-            stmt.setInt(3, limit);
-            ResultSet rs = stmt.executeQuery();
-
-            while (rs.next()) {
-                TransactionLog log = parseTransactionLog(rs);
-                if (log != null) logs.add(log);
-            }
-        } catch (SQLException e) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to load player history", e);
-        }
-        return logs;
+        return readLogs(playerUuid, List.of("SALE", "AUCTION_COMPLETE"), "l.timestamp", 0, limit);
     }
 
     /**

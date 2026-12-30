@@ -1,5 +1,7 @@
 package net.nexuby.nexauctionhouse.gui;
 
+import java.util.function.Function;
+import java.util.AbstractList;
 import java.util.Map;
 import java.util.HashMap;
 import net.kyori.adventure.text.Component;
@@ -399,6 +401,21 @@ public abstract class AbstractGui implements InventoryHolder {
         if (auction.isBundle()) extras.add(plugin.getLangManager().getRaw("listing.bundle"));
         extras.removeIf(String::isEmpty);
         return extras;
+    }
+
+    /** The listings as menu items. Each is made when it is shown: a page has room for a few of thousands. */
+    protected static List<ItemStack> displays(List<AuctionItem> auctions, Function<AuctionItem, ItemStack> display) {
+        return new AbstractList<>() {
+            @Override
+            public ItemStack get(int index) {
+                return display.apply(auctions.get(index));
+            }
+
+            @Override
+            public int size() {
+                return auctions.size();
+            }
+        };
     }
 
     protected ItemStack listingDisplay(AuctionItem auction, List<String> template) {

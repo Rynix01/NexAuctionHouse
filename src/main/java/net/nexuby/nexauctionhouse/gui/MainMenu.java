@@ -130,7 +130,8 @@ public class MainMenu extends PaginatedGui {
         // Apply search filter if set
         if (isSearching()) {
             String query = SearchTextNormalizer.normalize(searchQuery);
-            auctions.removeIf(item -> !matches(item, query));
+            // A bundle is found by any item inside it, not only by the chest that represents it.
+            auctions.removeIf(item -> !AuctionManager.textsOf(item).search().contains(query));
         }
 
         auctions.sort(comparator());
@@ -139,33 +140,16 @@ public class MainMenu extends PaginatedGui {
         List<String> loreTemplate = cfg.getStringList("auction-item-lore");
         List<String> bidLoreTemplate = cfg.getStringList("bid-item-lore");
 
-        List<ItemStack> displayItems = new ArrayList<>();
-        for (AuctionItem auction : auctions) {
-            boolean bid = auction.isBidAuction() && !bidLoreTemplate.isEmpty();
-            displayItems.add(listingDisplay(auction, bid ? bidLoreTemplate : loreTemplate));
-            auctionIds.add(auction.getId());
-        }
-        return displayItems;
-    }
-
-    /** A bundle is found by any item inside it, not only by the chest that represents it. */
-    private boolean matches(AuctionItem auction, String query) {
-        if (SearchTextNormalizer.normalize(auction.getSellerName()).contains(query)) return true;
-        List<ItemStack> items = auction.isBundle() ? auction.getBundleItems() : List.of(auction.getItemStack());
-        for (ItemStack item : items) {
-            if (SearchTextNormalizer.normalize(AuctionManager.getItemName(item)).contains(query)
-                    || SearchTextNormalizer.normalize(item.getType().name()).contains(query)) {
-                return true;
-            }
-        }
-        return false;
+        for (AuctionItem auction : auctions) auctionIds.add(auction.getId());
+        return displays(auctions, auction -> listingDisplay(auction,
+                auction.isBidAuction() && !bidLoreTemplate.isEmpty() ? bidLoreTemplate : loreTemplate));
     }
 
     private Comparator<AuctionItem> comparator() {
         // A bid auction is sorted by what it costs now, which is the highest bid.
         Comparator<AuctionItem> byPrice = Comparator.comparingDouble(AuctionItem::getCurrentPrice);
         Comparator<AuctionItem> byName = Comparator.comparing(
-                auction -> AuctionManager.getItemName(auction.getItemStack()).toLowerCase(Locale.ROOT));
+                auction -> AuctionManager.textsOf(auction).name());
         return switch (sortType) {
             case NEWEST_FIRST -> Comparator.comparingLong(AuctionItem::getCreatedAt).reversed();
             case OLDEST_FIRST -> Comparator.comparingLong(AuctionItem::getCreatedAt);

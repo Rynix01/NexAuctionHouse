@@ -76,6 +76,7 @@ public class ExperienceProvider implements EconomyProvider {
         Tasks.nowOnPlayer(plugin, online, () -> {
             long total = online.calculateTotalExperiencePoints() + (long) amount;
             online.setExperienceLevelAndProgress((int) Math.min(Integer.MAX_VALUE, total));
+            Tasks.save(online);
         }, () -> plugin.getAuctionManager().getDao().insertPendingRevenue(online.getUniqueId(), online.getName(),
                 amount, currencyName, 0, displayName, "-"));
         return true;

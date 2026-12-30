@@ -80,7 +80,7 @@ public class AuctionPlaceholders extends PlaceholderExpansion {
 
         // Server-wide placeholders
         if (params.equalsIgnoreCase("total_listings")) {
-            return String.valueOf(manager.getActiveAuctionsList().size());
+            return String.valueOf(manager.getActiveAuctionCount());
         }
 
         // Average price by material: avg_price_DIAMOND_SWORD

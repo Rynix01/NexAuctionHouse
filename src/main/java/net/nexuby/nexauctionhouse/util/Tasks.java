@@ -112,6 +112,20 @@ public final class Tasks {
         else gone.run();
     }
 
+    /**
+     * Writes the player's inventory and experience to disk now. The server does that only every
+     * few minutes, but a listing is in the database at once: after a crash in between, a sold
+     * item would be back with the seller and still for sale.
+     */
+    public static void save(Player player) {
+        if (!ownsPlayer(player) || !player.isOnline()) return; // leaving saves as well
+        try {
+            player.saveData();
+        } catch (RuntimeException exception) {
+            Bukkit.getLogger().fine("Could not save " + player.getName() + ": " + exception);
+        }
+    }
+
     public static boolean ownsPlayer(Player player) {
         return FOLIA ? Bukkit.isOwnedByCurrentRegion(player) : Bukkit.isPrimaryThread();
     }

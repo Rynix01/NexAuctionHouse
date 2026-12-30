@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.gui;
 
+import net.nexuby.nexauctionhouse.util.Tasks;
 import net.kyori.adventure.text.Component;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.config.ConfigManager;
@@ -190,6 +191,7 @@ public class BundleCreateGui extends AbstractGui {
         int auctionId = auctionManager.listBundle(viewer, bundleItems, price, currency);
         viewer.closeInventory();
         if (auctionId > 0) {
+            Tasks.save(viewer);
             viewer.sendMessage(plugin.getLangManager().prefixed("bundle.listed",
                     "{count}", String.valueOf(bundleItems.size()),
                     "{price}", plugin.getEconomyManager().format(price, currency)));

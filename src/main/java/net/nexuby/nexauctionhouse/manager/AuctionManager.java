@@ -1,4 +1,5 @@
 package net.nexuby.nexauctionhouse.manager;
+import net.nexuby.nexauctionhouse.util.SearchTextNormalizer;
 import net.nexuby.nexauctionhouse.util.ItemSerializer;
 import net.nexuby.nexauctionhouse.model.ExpiredItem;
 import net.nexuby.nexauctionhouse.util.Tasks;
@@ -38,6 +39,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -57,7 +59,8 @@ public class AuctionManager {
     private boolean expirationTaskStarted;
 
     // Cache of active auctions keyed by auction id
-    private final Map<Integer, AuctionItem> activeAuctions = new ConcurrentHashMap<>();
+    // In the order of their numbers, which is nearly the order the menu sorts them in
+    private final Map<Integer, AuctionItem> activeAuctions = new ConcurrentSkipListMap<>();
 
     // Extra listings of the players who are here
     private final Map<UUID, Integer> extraListings = new ConcurrentHashMap<>();
@@ -252,6 +255,7 @@ public class AuctionManager {
             return false;
         }
 
+        Tasks.save(seller);
         seller.sendMessage(plugin.getLangManager().prefixed(bidAuction ? "bid.listed" : "auction.listed",
                 "{item}", getItemLabel(toSell),
                 "{price}", plugin.getEconomyManager().format(price, currency)));
@@ -493,6 +497,7 @@ public class AuctionManager {
 
         // Give item(s) to buyer
         for (ItemStack bought : itemsOf(item)) deliverOrStore(buyer, bought, "PURCHASED");
+        Tasks.save(buyer);
 
         // Update database
         item.setStatus(AuctionStatus.SOLD);
@@ -596,6 +601,8 @@ public class AuctionManager {
             }
             return false;
         }
+
+        Tasks.save(bidder);
 
         // Refund previous highest bidder
         if (previousBidderUuid != null && previousBidAmount > 0) {
@@ -1087,6 +1094,7 @@ public class AuctionManager {
         Tasks.nowOnPlayer(plugin, owner, () -> {
             if (emptySlots(owner) >= items.size()) {
                 for (ItemStack item : items) deliverOrStore(owner, item, reason);
+                Tasks.save(owner);
             } else {
                 store.run();
                 tellStored(owner, auction);
@@ -1336,6 +1344,23 @@ public class AuctionManager {
     }
 
     // -- Utility --
+
+    public int getActiveAuctionCount() {
+        return activeAuctions.size();
+    }
+
+    /** What the listing can be found by: its seller, and the name and material of every item in it. */
+    public static AuctionItem.Texts textsOf(AuctionItem auction) {
+        return auction.texts(() -> {
+            StringBuilder search = new StringBuilder(SearchTextNormalizer.normalize(auction.getSellerName()));
+            for (ItemStack item : itemsOf(auction)) {
+                search.append('\n').append(SearchTextNormalizer.normalize(getItemName(item)))
+                        .append('\n').append(SearchTextNormalizer.normalize(item.getType().name()));
+            }
+            return new AuctionItem.Texts(getItemName(auction.getItemStack()).toLowerCase(Locale.ROOT),
+                    search.toString(), System.currentTimeMillis());
+        });
+    }
 
     public Collection<AuctionItem> getActiveAuctionsList() {
         return activeAuctions.values().stream().map(AuctionItem::snapshot).toList();

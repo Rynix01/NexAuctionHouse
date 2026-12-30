@@ -1,5 +1,7 @@
 package net.nexuby.nexauctionhouse.model;
 
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
@@ -27,6 +29,7 @@ public class AuctionItem {
     private int maxRelists;
     private boolean bundle;
     private List<ItemStack> bundleItems;
+    private final AtomicReference<Texts> texts;
 
     public AuctionItem(int id, UUID sellerUuid, String sellerName, ItemStack itemStack,
                        double price, String currency, double taxRate, long createdAt, long expiresAt, AuctionStatus status) {
@@ -36,6 +39,7 @@ public class AuctionItem {
     public AuctionItem(int id, UUID sellerUuid, String sellerName, ItemStack itemStack,
                        double price, String currency, double taxRate, long createdAt, long expiresAt, AuctionStatus status,
                        AuctionType auctionType, double highestBid, UUID highestBidderUuid, String highestBidderName) {
+        this.texts = new AtomicReference<>();
         this.id = id;
         this.sellerUuid = sellerUuid;
         this.sellerName = sellerName;
@@ -220,20 +224,54 @@ public class AuctionItem {
         this.bundleItems = bundleItems != null
                 ? bundleItems.stream().map(ItemStack::clone).collect(java.util.stream.Collectors.toCollection(ArrayList::new))
                 : new ArrayList<>();
+        texts.set(null);
     }
 
     /**
-     * Creates a detached deep snapshot suitable for public/read-only consumers.
+     * A copy whose price, bids and times no longer change, for menus and other plugins. The item
+     * itself is shared: nobody gets hold of it, because getItemStack() always returns a clone.
      */
     public AuctionItem snapshot() {
-        AuctionItem copy = new AuctionItem(id, sellerUuid, sellerName, itemStack, price, currency,
-                taxRate, createdAt, expiresAt, status, auctionType, highestBid,
-                highestBidderUuid, highestBidderName);
-        copy.setAutoRelist(autoRelist);
-        copy.setRelistCount(relistCount);
-        copy.setMaxRelists(maxRelists);
-        copy.setBundle(bundle);
-        copy.setBundleItems(bundleItems);
-        return copy;
+        return new AuctionItem(this);
+    }
+
+    private AuctionItem(AuctionItem other) {
+        id = other.id;
+        sellerUuid = other.sellerUuid;
+        sellerName = other.sellerName;
+        itemStack = other.itemStack;
+        price = other.price;
+        currency = other.currency;
+        taxRate = other.taxRate;
+        createdAt = other.createdAt;
+        expiresAt = other.expiresAt;
+        status = other.status;
+        auctionType = other.auctionType;
+        highestBid = other.highestBid;
+        highestBidderUuid = other.highestBidderUuid;
+        highestBidderName = other.highestBidderName;
+        autoRelist = other.autoRelist;
+        relistCount = other.relistCount;
+        maxRelists = other.maxRelists;
+        bundle = other.bundle;
+        bundleItems = other.bundleItems;
+        texts = other.texts;
+    }
+
+    /** What sorting and searching compare: the name in small letters, and all searchable text. */
+    public record Texts(String name, String search, long readAt) {
+    }
+
+    /**
+     * The texts of this listing. Working them out for thousands of listings takes a moment, so
+     * they are kept for ten minutes; not longer, because other plugins can rename their items.
+     */
+    public Texts texts(Supplier<Texts> read) {
+        Texts known = texts.get();
+        if (known == null || System.currentTimeMillis() - known.readAt() > 600_000L) {
+            known = read.get();
+            texts.set(known);
+        }
+        return known;
     }
 }

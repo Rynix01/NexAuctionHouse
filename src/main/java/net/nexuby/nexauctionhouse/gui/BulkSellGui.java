@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse.gui;
 
+import net.nexuby.nexauctionhouse.util.Tasks;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.manager.AuctionManager;
 import org.bukkit.configuration.ConfigurationSection;
@@ -143,6 +144,7 @@ public class BulkSellGui extends AbstractGui {
         }
 
         if (listed > 0) {
+            Tasks.save(viewer);
             message("bulk.listed", "{count}", String.valueOf(listed),
                     "{price}", plugin.getEconomyManager().format(price, currency));
         }
