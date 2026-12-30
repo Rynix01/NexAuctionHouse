@@ -10,7 +10,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +39,7 @@ public class GuiConfig {
 
         // Save default GUI configs
         for (String menu : MENUS) {
-            saveDefault(menu);
+            BundledFiles.save(plugin, "gui", menu + ".yml");
         }
 
         // Load all GUI configs from the folder
@@ -69,27 +68,11 @@ public class GuiConfig {
             plugin.getLogger().severe("gui/" + file.getName() + " could not be read, the bundled menu is used until it is fixed: "
                     + exception.getMessage());
         }
-        try (InputStream stream = bundled(name)) {
+        try (InputStream stream = BundledFiles.open(plugin, "gui", name + ".yml")) {
             return stream == null ? null
                     : YamlConfiguration.loadConfiguration(new InputStreamReader(stream, StandardCharsets.UTF_8));
         } catch (IOException exception) {
             return null;
-        }
-    }
-
-    /** The menu in the configured language, or the English one. */
-    private InputStream bundled(String name) {
-        InputStream translated = plugin.getResource("gui/" + plugin.getConfigManager().getDefaultLanguage() + "/" + name + ".yml");
-        return translated != null ? translated : plugin.getResource("gui/" + name + ".yml");
-    }
-
-    private void saveDefault(String name) {
-        File file = new File(plugin.getDataFolder(), "gui/" + name + ".yml");
-        if (file.exists()) return;
-        try (InputStream stream = bundled(name)) {
-            if (stream != null) Files.copy(stream, file.toPath());
-        } catch (IOException exception) {
-            plugin.getLogger().warning("Could not create gui/" + name + ".yml: " + exception.getMessage());
         }
     }
 

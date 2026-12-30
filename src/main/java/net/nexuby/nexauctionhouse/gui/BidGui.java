@@ -120,6 +120,8 @@ public class BidGui extends AbstractGui {
         } else if (amount > plugin.getConfigManager().getMaxPrice()) {
             message("auction.price-too-high", "{max}",
                     plugin.getEconomyManager().format(plugin.getConfigManager().getMaxPrice(), currency));
+        } else if (!plugin.getEconomyManager().supportsAmount(amount, currency)) {
+            message("auction.whole-numbers");
         } else if (!plugin.getEconomyManager().has(viewer, amount, currency)) {
             message("auction.not-enough-money", "{price}", amountText);
         } else if (plugin.getAuctionManager().placeBid(viewer, current.getId(), amount)) {

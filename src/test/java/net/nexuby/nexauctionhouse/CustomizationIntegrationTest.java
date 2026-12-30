@@ -32,6 +32,9 @@ import java.io.File;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.io.IOException;
+import java.nio.file.Path;
+import net.nexuby.nexauctionhouse.util.MiniText;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.IntStream;
@@ -345,5 +348,22 @@ class CustomizationIntegrationTest extends MockPluginTestSupport {
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    @Test
+    void menusFollowAChangedLanguageUnlessTheyWereEdited() throws IOException {
+        Path menus = plugin.getDataFolder().toPath().resolve("gui");
+        Files.writeString(menus.resolve("bid.yml"), "title: \"My own title\"\n");
+        plugin.getConfigManager().getConfig().set("general.language", "tr");
+        plugin.getGuiConfig().load();
+        plugin.getThemeManager().load();
+
+        assertEquals("Kategoriler", plain(MiniText.parse(plugin.getGuiConfig().getTitle("categories"))));
+        assertEquals("My own title", plugin.getGuiConfig().getTitle("bid"));
+        assertTrue(Files.readString(plugin.getDataFolder().toPath().resolve("themes/dark.yml")).contains("Koyu"));
+
+        plugin.getConfigManager().getConfig().set("general.language", "en");
+        plugin.getGuiConfig().load();
+        assertEquals("Categories", plugin.getGuiConfig().getTitle("categories"));
     }
 }

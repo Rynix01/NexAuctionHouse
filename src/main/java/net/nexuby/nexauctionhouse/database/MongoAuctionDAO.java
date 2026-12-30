@@ -127,6 +127,17 @@ public class MongoAuctionDAO extends AuctionDAO {
     }
 
     @Override
+    public int restoreInterruptedPurchases() {
+        try {
+            return (int) mongo.auctions().updateMany(
+                    Filters.eq("status", "PROCESSING"), Updates.set("status", "ACTIVE")).getModifiedCount();
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.SEVERE, "Failed to restore interrupted purchases (MongoDB)", e);
+            return 0;
+        }
+    }
+
+    @Override
     public boolean transitionAuctionStatus(int auctionId, AuctionStatus expected, AuctionStatus next) {
         try {
             return mongo.auctions().updateOne(
@@ -249,7 +260,7 @@ public class MongoAuctionDAO extends AuctionDAO {
                     .append("seller_uuid", sellerUuid.toString())
                     .append("buyer_uuid", buyerUuid != null ? buyerUuid.toString() : null)
                     .append("item_data", ItemSerializer.toBase64(itemStack))
-                    .append("material_name", itemStack.getType().name())
+                    .append("material_name", materialName(itemStack))
                     .append("price", price)
                     .append("tax_amount", taxAmount)
                     .append("action", action)
@@ -612,14 +623,14 @@ public class MongoAuctionDAO extends AuctionDAO {
     // -- Auto-relist --
 
     @Override
-    public boolean updateAutoRelistData(int auctionId, int relistCount, long newExpiresAt) {
+    public boolean updateAutoRelistData(int auctionId, int relistCount, long createdAt, long newExpiresAt) {
         try {
             return mongo.auctions().updateOne(
-                    Filters.eq("_id", auctionId),
+                    Filters.and(Filters.eq("_id", auctionId), Filters.eq("status", "ACTIVE")),
                     Updates.combine(
                             Updates.set("relist_count", relistCount),
-                            Updates.set("expires_at", newExpiresAt),
-                            Updates.set("status", "ACTIVE"))
+                            Updates.set("created_at", createdAt),
+                            Updates.set("expires_at", newExpiresAt))
             ).getModifiedCount() > 0;
         } catch (Exception e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to update auto-relist data (MongoDB)", e);

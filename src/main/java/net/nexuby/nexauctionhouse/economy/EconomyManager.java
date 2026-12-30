@@ -159,6 +159,20 @@ public class EconomyManager {
         return provider != null && isValidAmount(amount) && provider.supportsAmount(amount);
     }
 
+    /**
+     * What the seller gets from a sale. Points and tokens have no fractions, so there the
+     * share is rounded; before, 15 points with 10% tax could not be listed at all.
+     */
+    public double sellerShare(double gross, double taxRate, String currency) {
+        double share = gross - gross * Math.clamp(taxRate, 0, 100) / 100.0;
+        return supportsAmount(share, currency) ? share : Math.round(share);
+    }
+
+    /** The lowest amount the currency can express that is not below the given one. */
+    public double roundUp(double amount, String currency) {
+        return supportsAmount(amount, currency) ? amount : Math.ceil(amount);
+    }
+
     // -- Convenience methods that use currency parameter --
 
     public double getBalance(OfflinePlayer player, String currency) {

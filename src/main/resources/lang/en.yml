@@ -15,7 +15,7 @@ auction:
   purchased: "<green>You purchased <yellow>{item} <green>for <yellow>{price}<green>."
   sold: "<green>Your <yellow>{item} <green>has been sold for <yellow>{price}<green>! (Tax: <red>{tax}<green>)"
   cancelled: "<yellow>Your auction has been cancelled. Item returned."
-  expired: "<red>Your auction for <yellow>{item} <red>has expired."
+  expired: "<yellow>{item} <red>was not sold in time. Collect it with <yellow>/ah expired<red>."
   collected: "<green>You collected <yellow>{amount} <green>item(s)."
   price-updated: "<green>Auction price updated to <yellow>{price}<green>."
   duration-extended: "<green>Auction extended by <yellow>{hours} hour(s)<green>."
@@ -28,6 +28,8 @@ auction:
   price-changed: "<yellow>The seller changed the price to <green>{price}<yellow>. Please confirm again."
   item-changed: "<red>The item is no longer in your hand, nothing was listed."
   list-failed: "<red>The item could not be listed. It stays in your inventory."
+  whole-numbers: "<red>This currency has no fractions. Please use a whole number."
+  stored: "<yellow>Your inventory is full. <green>{item} <yellow>is waiting for you in <green>/ah expired<yellow>."
 
   # Offline queue messages
   offline-revenue-single: "<green>Your <yellow>{item} <green>was sold to <yellow>{buyer}<green>! Revenue: <yellow>{amount}"
@@ -62,6 +64,8 @@ input:
 listing:
   type-bin: "Buy Now"
   type-bid: "Auction"
+  # Name of a bundle in chat, menus, Discord and the history
+  bundle-name: "<gold>Bundle ({count} items)"
   # Added below the listing's lore. Leave empty to hide the line.
   auto-relist: "<gray>Auto-Relist: <white>{relist}"
   bundle: "<gold>Bundle: <white>{count} items"
@@ -147,6 +151,8 @@ search:
   no-results: "<yellow>No items found matching <green>{query}<yellow>."
   active-query: "<green>Searching: <white>{query}"
   click-to-clear: "<yellow>Click to clear search."
+  active-category: "<green>Category: <white>{category}"
+  right-click-to-clear: "<yellow>Right-click to show everything."
   # The lines added to the sort button
   sort-selected: "<green>▶ {option}"
   sort-option: "<gray>  {option}"
@@ -312,3 +318,8 @@ cross-server:
   redis-disconnected: "<red>Redis connection lost. Cross-server sync disabled."
   sync-enabled: "<green>Cross-server synchronization is active."
   cache-refreshed: "<green>Auction cache refreshed from database."
+
+# New version of the plugin
+update:
+  available: "<yellow>Version <green>{latest} <yellow>is available. <gray>(installed: {current})"
+  download: "<aqua><underlined>Download"

@@ -80,6 +80,8 @@ auction-item-lore:
   - "<gray>Seller: <white>{seller}"
   - "<gray>Type: <white>{type}"
   - "<gray>Price: <green>{price}"
+  - "<gray>Current Bid: <yellow>{current_bid}"
+  - "<gray>Highest Bidder: <white>{bidder}"
   - "<gray>Tax rate: <red>{tax}"
   - "<gray>Expires in: <yellow>{time}"
   - "<gray>Auction ID: <white>#{id}"

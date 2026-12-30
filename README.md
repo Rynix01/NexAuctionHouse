@@ -25,6 +25,7 @@ Paper 1.21.4 and Paper 26.2, with performance and player experience in mind.
 - **Category Filtering** — Browse auctions by material type (Blocks, Food, Weapons, Armor, etc.)
 - **Pagination** — Smooth page navigation for large auction lists
 - **Anti-Dupe Protection** — Click cooldowns, cursor protection, and shadow GUI logic mitigate common duplication and double-click exploits
+- **Update Notice** — Asks SpigotMC twice a day for the newest version number and tells the console and players with `nexauctions.update` when there is one. Nothing is downloaded or sent; `update-checker.enabled: false` turns it off
 - **Tax System** — Configurable sale tax with per-permission overrides (`nexauctions.tax.<rate>`)
 - **VIP Permissions** — Per-group listing limits (`nexauctions.limit.<count>`) and auction duration (`nexauctions.time.<hours>`)
 - **Blacklist** — Block specific materials and lore keywords from being listed
@@ -93,6 +94,7 @@ Paper 1.21.4 and Paper 26.2, with performance and player experience in mind.
 | `/ah history <player>` | View a player's history (admin) | `nexauctions.admin` |
 | `/ah expired` | View & collect expired items (also available inside My Listings) | `nexauctions.use` |
 | `/ah notifications [on\|off\|toggle]` | Open preferences or toggle all notifications | `nexauctions.use` |
+| `/ah theme [name]` | Choose the look of the menus | `nexauctions.use` |
 | `/ah admin` | Open admin panel | `nexauctions.admin` |
 | `/ah admin search <player>` | Admin panel with one player's listings | `nexauctions.admin` |
 | `/ah admin remove <id>` | Remove one auction | `nexauctions.admin` |
@@ -117,6 +119,7 @@ Prices can be typed as `1500`, `1,500.50`, `1.500,50`, `2k` or `1.5m`.
 | `nexauctions.autorelist` | Automatically relist eligible expired auctions | `true` |
 | `nexauctions.admin` | Access admin panel | `op` |
 | `nexauctions.reload` | Reload configuration | `op` |
+| `nexauctions.update` | Be told on join when a newer version is available | `op` |
 | `nexauctions.bypass.blacklist` | Bypass blacklisted items | `op` |
 | `nexauctions.bypass.world` | Use AH in disabled worlds | `op` |
 | `nexauctions.bypass.tax` | Bypass sale tax | `false` |
@@ -207,8 +210,9 @@ Webhook titles, descriptions, field labels, and placeholders are editable under
 ### GUI customization
 
 Every menu has its own file in `plugins/NexAuctionHouse/gui/`. On the first start they are
-created in the language set by `general.language` (English or Turkish). To get the bundled
-version of a menu again, delete its file and run `/ah reload`.
+created in the language set by `general.language` (English or Turkish). When you change the
+language later, the menus and themes you have not edited change with it on `/ah reload`. To get
+the bundled version of a menu again, delete its file and run `/ah reload`.
 
 A button can have these keys:
 
@@ -256,6 +260,12 @@ messages use the bundled texts until you add them to your file. Things that beha
   items nobody collected, starting that many days after the update. Set it to `0` to keep them.
 - The database gets two new columns (`currency` and `amount` in `transaction_logs`) by itself.
 - The admin, bulk sell, theme, listing management and blacklist menus have files in `gui/` now.
+
+- An empty whitelist in whitelist mode allows nothing. Before, it allowed everything.
+- Relisted items run for as long as their first listing instead of the default duration.
+- The seller is told when a listing was not sold, and everybody is told when an item could not
+  fit into the inventory and waits in `/ah expired`.
+- The server asks SpigotMC for the newest version number; see `update-checker` in `config.yml`.
 
 ## Building from Source
 

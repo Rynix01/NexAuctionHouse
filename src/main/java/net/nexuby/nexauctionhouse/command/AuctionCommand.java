@@ -142,6 +142,10 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
             send(player, "auction.price-too-high", "{max}", economy.format(max, currency));
             return null;
         }
+        if (!economy.supportsAmount(price.getAsDouble(), currency)) {
+            send(player, "auction.whole-numbers");
+            return null;
+        }
         return new Offer(price.getAsDouble(), currency);
     }
 
@@ -243,9 +247,9 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
             return;
         }
 
-        @SuppressWarnings("deprecation")
-        OfflinePlayer target = Bukkit.getOfflinePlayer(args[1]);
-        if (!target.hasPlayedBefore()) {
+        // Only names this server knows: asking Mojang for others would stop the server meanwhile
+        OfflinePlayer target = Bukkit.getOfflinePlayerIfCached(args[1]);
+        if (target == null || !target.hasPlayedBefore()) {
             send(player, "history.player-not-found");
             return;
         }
@@ -392,6 +396,8 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
                         seller.sendMessage(lang.prefixed("admin.force-removed",
                                 "{item}", AuctionManager.getItemLabel(auction.getItemStack())));
                     }
+                } else {
+                    sender.sendMessage(lang.prefixed("auction.auction-not-found"));
                 }
             }
             case "clear" -> {
@@ -499,9 +505,8 @@ public class AuctionCommand implements CommandExecutor, TabCompleter {
         // Require confirmation
         sender.sendMessage(lang.prefixed("migration.confirm-warning",
                 "{plugin}", migrator.getSourceName()));
-        sender.sendMessage(lang.prefixed("migration.confirm-prompt"));
-
         if (sender instanceof Player player) {
+            sender.sendMessage(lang.prefixed("migration.confirm-prompt"));
             ChatInputListener.awaitInput(player, input -> {
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     if (!input.equalsIgnoreCase("confirm")) {

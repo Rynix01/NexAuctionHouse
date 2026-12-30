@@ -15,7 +15,7 @@ auction:
   purchased: "<yellow>{item} <green>satın alındı. Ödenen: <yellow>{price}"
   sold: "<yellow>{item} <green>satıldı! Fiyat: <yellow>{price} <gray>(vergi: <red>{tax}<gray>)"
   cancelled: "<yellow>İlanın kaldırıldı, eşya sana döndü."
-  expired: "<yellow>{item} <red>süresi içinde satılmadı."
+  expired: "<yellow>{item} <red>süresi içinde satılmadı. Almak için <yellow>/ah expired <red>yaz."
   collected: "<yellow>{amount} <green>eşya alındı."
   price-updated: "<green>Yeni fiyat: <yellow>{price}"
   duration-extended: "<green>İlanın süresi <yellow>{hours} saat <green>uzatıldı."
@@ -28,6 +28,8 @@ auction:
   price-changed: "<yellow>Satıcı fiyatı değiştirdi. Yeni fiyat: <green>{price}<yellow>. Tekrar onayla."
   item-changed: "<red>Eşya artık elinde değil, satışa konmadı."
   list-failed: "<red>Eşya satışa konamadı, envanterinde duruyor."
+  whole-numbers: "<red>Bu para biriminde küsurat yok. Tam sayı yaz."
+  stored: "<yellow>Envanterin dolu. <green>{item} <yellow>seni <green>/ah expired <yellow>menüsünde bekliyor."
 
   # Oyuncu çevrimdışıyken olanlar
   offline-revenue-single: "<green>Sen yokken <yellow>{item} <green>satıldı. Alan: <yellow>{buyer}<green>, kazanç: <yellow>{amount}"
@@ -62,6 +64,8 @@ input:
 listing:
   type-bin: "Hemen Al"
   type-bid: "Açık Artırma"
+  # Paketin sohbette, menülerde, Discord'da ve geçmişte görünen adı
+  bundle-name: "<gold>Paket ({count} eşya)"
   # İlanın açıklamasının altına eklenir. Satırı gizlemek için boş bırak.
   auto-relist: "<gray>Otomatik yenileme: <white>{relist}"
   bundle: "<gold>Paket: <white>{count} eşya"
@@ -147,6 +151,8 @@ search:
   no-results: "<green>{query} <yellow>için sonuç yok."
   active-query: "<green>Aranan: <white>{query}"
   click-to-clear: "<yellow>Aramayı temizlemek için tıkla."
+  active-category: "<green>Kategori: <white>{category}"
+  right-click-to-clear: "<yellow>Hepsini görmek için sağ tıkla."
   # Sıralama düğmesine eklenen satırlar
   sort-selected: "<green>▶ {option}"
   sort-option: "<gray>  {option}"
@@ -312,3 +318,8 @@ cross-server:
   redis-disconnected: "<red>Redis bağlantısı koptu, sunucular arası eşitleme durdu."
   sync-enabled: "<green>Sunucular arası eşitleme açık."
   cache-refreshed: "<green>İlanlar veritabanından yenilendi."
+
+# Eklentinin yeni sürümü
+update:
+  available: "<green>{latest} <yellow>sürümü çıktı. <gray>(kurulu olan: {current})"
+  download: "<aqua><underlined>İndir"

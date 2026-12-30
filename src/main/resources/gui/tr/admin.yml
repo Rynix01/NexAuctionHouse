@@ -80,6 +80,8 @@ auction-item-lore:
   - "<gray>Satıcı: <white>{seller}"
   - "<gray>Tür: <white>{type}"
   - "<gray>Fiyat: <green>{price}"
+  - "<gray>Son teklif: <yellow>{current_bid}"
+  - "<gray>Teklif veren: <white>{bidder}"
   - "<gray>Vergi: <red>{tax}"
   - "<gray>Kalan süre: <yellow>{time}"
   - "<gray>İlan no: <white>#{id}"

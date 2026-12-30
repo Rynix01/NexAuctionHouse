@@ -30,6 +30,7 @@ public class MainMenu extends PaginatedGui {
 
     // Optional filter (for category browsing)
     private Predicate<AuctionItem> filter;
+    private String categoryName;
 
     // Search and sort state
     private String searchQuery;
@@ -58,6 +59,7 @@ public class MainMenu extends PaginatedGui {
     public MainMenu(NexAuctionHouse plugin, Player viewer, Predicate<AuctionItem> filter, String categoryName) {
         super(plugin, viewer);
         this.filter = filter;
+        this.categoryName = categoryName;
     }
 
     public MainMenu(NexAuctionHouse plugin, Player viewer, String searchQuery) {
@@ -70,8 +72,10 @@ public class MainMenu extends PaginatedGui {
         this.currentPage = 0;
     }
 
-    public void setFilter(Predicate<AuctionItem> filter) {
+    /** Shows only the listings of a category; null for both shows everything again. */
+    public void setFilter(Predicate<AuctionItem> filter, String categoryName) {
         this.filter = filter;
+        this.categoryName = categoryName;
         this.currentPage = 0;
     }
 
@@ -177,12 +181,7 @@ public class MainMenu extends PaginatedGui {
             return;
         }
 
-        // Bid auctions open the bid dialog, BIN auctions open confirm purchase
-        if (auction.isBidAuction()) {
-            new BidGui(plugin, viewer, auction, this::open).open();
-        } else {
-            new ConfirmGui(plugin, viewer, auction, this::open).open();
-        }
+        openListing(auction);
     }
 
     private void toggleFavorite(AuctionItem auction) {
@@ -202,6 +201,11 @@ public class MainMenu extends PaginatedGui {
     @Override
     protected void addExtraButtons(ConfigurationSection buttons) {
         categoriesSlot = placeButton(buttons, "categories");
+        if (categoriesSlot >= 0 && filter != null && categoryName != null) {
+            appendLore(categoriesSlot, List.of("",
+                    plugin.getLangManager().getRaw("search.active-category", "{category}", categoryName),
+                    plugin.getLangManager().getRaw("search.right-click-to-clear")));
+        }
         myAuctionsSlot = placeButton(buttons, "my-auctions");
         refreshSlot = placeButton(buttons, "refresh");
         closeSlot = placeButton(buttons, "close");
@@ -248,7 +252,10 @@ public class MainMenu extends PaginatedGui {
 
     @Override
     protected void handleExtraClick(InventoryClickEvent event, int slot) {
-        if (slot == categoriesSlot) {
+        if (slot == categoriesSlot && event.isRightClick() && filter != null) {
+            setFilter(null, null);
+            refresh();
+        } else if (slot == categoriesSlot) {
             new CategoryMenu(plugin, viewer, this).open();
         } else if (slot == myAuctionsSlot) {
             new MyAuctionsGui(plugin, viewer).open();

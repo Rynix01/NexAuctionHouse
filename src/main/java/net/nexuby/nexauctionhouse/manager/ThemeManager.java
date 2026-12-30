@@ -1,14 +1,12 @@
 package net.nexuby.nexauctionhouse.manager;
 
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
+import net.nexuby.nexauctionhouse.config.BundledFiles;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -31,9 +29,9 @@ public class ThemeManager {
         }
 
         // Save default theme files
-        saveDefault("default.yml");
-        saveDefault("dark.yml");
-        saveDefault("nether.yml");
+        BundledFiles.save(plugin, "themes", "default.yml");
+        BundledFiles.save(plugin, "themes", "dark.yml");
+        BundledFiles.save(plugin, "themes", "nether.yml");
 
         // Load all theme files from the folder
         File[] files = themesFolder.listFiles((dir, name) -> name.endsWith(".yml"));
@@ -45,19 +43,6 @@ public class ThemeManager {
         }
 
         plugin.getLogger().info("Loaded " + themes.size() + " GUI themes.");
-    }
-
-    private void saveDefault(String fileName) {
-        File file = new File(plugin.getDataFolder(), "themes/" + fileName);
-        if (file.exists()) return;
-        String translated = "themes/" + plugin.getConfigManager().getDefaultLanguage() + "/" + fileName;
-        InputStream stream = plugin.getResource(translated);
-        if (stream == null) stream = plugin.getResource("themes/" + fileName);
-        try (InputStream source = stream) {
-            if (source != null) Files.copy(source, file.toPath());
-        } catch (IOException exception) {
-            plugin.getLogger().warning("Could not create themes/" + fileName + ": " + exception.getMessage());
-        }
     }
 
     // -- Player theme management --

@@ -181,7 +181,8 @@ blacklist:
   #  - "world_pvp"
   #  - "world_minigames"
 
-  # Whitelist materials - only these materials can be listed when mode is 'whitelist'
+  # Whitelist materials - only these materials can be listed when mode is 'whitelist'.
+  # While this list is empty, nothing can be listed in that mode.
   whitelist-materials: []
   #  - "DIAMOND_SWORD"
   #  - "NETHERITE_SWORD"
@@ -218,7 +219,8 @@ notifications:
     sound-effects: true
     login-notifications: true
     favorite-notifications: true
-  # Sound effects played for various events
+  # Sound effects played for various events, e.g. "entity.arrow.hit_player" or
+  # ENTITY_ARROW_HIT_PLAYER. An empty name turns a sound off.
   sounds:
     sale: "ENTITY_EXPERIENCE_ORB_PICKUP"
     bid: "ENTITY_ARROW_HIT_PLAYER"
@@ -284,3 +286,15 @@ cross-server:
   # Allows cross-server player lookups and notification forwarding
   bungeecord:
     enabled: false
+
+# ===============================================
+# Update Check
+# ===============================================
+# Asks SpigotMC which version is the latest. Nothing is downloaded or installed, and
+# nothing about your server is sent.
+update-checker:
+  enabled: true
+  # Also tell players with the nexauctions.update permission (operators by default) when they join
+  notify-in-game: true
+  # Hours between two checks (at least 1)
+  interval-hours: 12

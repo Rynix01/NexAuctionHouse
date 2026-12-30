@@ -177,7 +177,7 @@ public class CursorProtectionManager {
                     if (item != null) {
                         items.add(new RescuedItem(id, item, reason));
                     } else {
-                        deleteRescuedItem(id);
+                        plugin.getLogger().warning("Rescued item #" + id + " cannot be read, it stays in the database.");
                     }
                 }
             } catch (Exception e) {
@@ -201,8 +201,8 @@ public class CursorProtectionManager {
                 if (item != null) {
                     items.add(new RescuedItem(id, item, reason));
                 } else {
-                    // Corrupted data - clean it up
-                    deleteRescuedItem(id);
+                    // Often an item from a newer Minecraft version: deleting it would lose it for good
+                    plugin.getLogger().warning("Rescued item #" + id + " cannot be read, it stays in the database.");
                 }
             }
         } catch (SQLException e) {

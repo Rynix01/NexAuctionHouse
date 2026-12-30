@@ -55,6 +55,9 @@ permissions:
   nexauctions.reload:
     description: Reload the configuration
     default: op
+  nexauctions.update:
+    description: Hear about new versions of the plugin when joining
+    default: op
   nexauctions.bypass.blacklist:
     description: List items that are blocked by the blacklist
     default: op

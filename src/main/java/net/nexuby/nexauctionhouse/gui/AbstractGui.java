@@ -295,17 +295,18 @@ public abstract class AbstractGui implements InventoryHolder {
                 "{seller}", escapeMiniMessage(auction.getSellerName()),
                 "{price}", plugin.getEconomyManager().format(auction.getPrice(), currency),
                 "{time}", TimeUtil.formatDuration(auction.getRemainingTime()),
-                "{current_bid}", hasBid
+                "{current_bid}", !auction.isBidAuction() ? null : hasBid
                         ? plugin.getEconomyManager().format(auction.getHighestBid(), currency)
                         : plugin.getLangManager().getRaw("bid.no-bids-yet"),
-                "{bidder}", auction.getHighestBidderName() == null
+                "{bidder}", !auction.isBidAuction() ? null : auction.getHighestBidderName() == null
                         ? "-" : escapeMiniMessage(auction.getHighestBidderName()),
                 "{type}", plugin.getLangManager().getRaw(auction.isBidAuction() ? "listing.type-bid" : "listing.type-bin"),
                 "{avg_price}", averagePrice(auction),
                 "{avg_window}", String.valueOf(plugin.getConfigManager().getAveragePriceWindowDays()),
                 "{tax}", Numbers.percent(auction.getTaxRate()),
                 "{receive}", auction.isBidAuction()
-                        ? null : plugin.getEconomyManager().format(auction.getSellerReceives(), currency),
+                        ? null : plugin.getEconomyManager().format(plugin.getEconomyManager()
+                                .sellerShare(auction.getPrice(), auction.getTaxRate(), currency), currency),
                 "{relist}", auction.isAutoRelist()
                         ? auction.getRelistCount() + "/" + auction.getMaxRelists() : null,
                 "{count}", String.valueOf(auction.isBundle() ? auction.getBundleItems().size() : 1)
@@ -340,6 +341,17 @@ public abstract class AbstractGui implements InventoryHolder {
     protected void openPreview(AuctionItem auction, Runnable back) {
         if (auction.isBundle()) new BundlePreviewGui(plugin, viewer, auction, back).open();
         else new PreviewGui(plugin, viewer, auction.getItemStack(), back).open();
+    }
+
+    /** Left click on a listing: one's own is managed, everybody else's is bought or bid on. */
+    protected void openListing(AuctionItem auction) {
+        if (auction.getSellerUuid().equals(viewer.getUniqueId())) {
+            new AuctionEditGui(plugin, viewer, auction, this::open).open();
+        } else if (auction.isBidAuction()) {
+            new BidGui(plugin, viewer, auction, this::open).open();
+        } else {
+            new ConfirmGui(plugin, viewer, auction, this::open).open();
+        }
     }
 
     protected void message(String key, String... replacements) {

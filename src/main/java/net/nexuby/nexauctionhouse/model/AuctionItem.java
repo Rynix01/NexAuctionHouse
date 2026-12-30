@@ -15,7 +15,7 @@ public class AuctionItem {
     private double price;
     private final String currency;
     private final double taxRate;
-    private final long createdAt;
+    private long createdAt;
     private long expiresAt;
     private AuctionStatus status;
     private final AuctionType auctionType;
@@ -101,6 +101,11 @@ public class AuctionItem {
 
     public long getCreatedAt() {
         return createdAt;
+    }
+
+    /** A relisted item starts anew. */
+    public void setCreatedAt(long createdAt) {
+        this.createdAt = createdAt;
     }
 
     public long getExpiresAt() {

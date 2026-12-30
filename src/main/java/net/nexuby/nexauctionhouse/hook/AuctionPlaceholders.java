@@ -7,7 +7,11 @@ import net.nexuby.nexauctionhouse.manager.AuctionManager;
 import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * PlaceholderAPI expansion for NexAuctionHouse.
@@ -26,6 +30,12 @@ import java.util.Locale;
 public class AuctionPlaceholders extends PlaceholderExpansion {
 
     private final NexAuctionHouse plugin;
+    private final Map<String, Value> cache = Collections.synchronizedMap(new LinkedHashMap<>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Value> eldest) {
+            return size() > 5_000;
+        }
+    });
 
     public AuctionPlaceholders(NexAuctionHouse plugin) {
         this.plugin = plugin;
@@ -49,6 +59,19 @@ public class AuctionPlaceholders extends PlaceholderExpansion {
     @Override
     public boolean persist() {
         return true;
+    }
+
+    /**
+     * Scoreboards ask for the same values for every player several times a second. What needs
+     * the database is therefore read at most every ten seconds.
+     */
+    private String cached(OfflinePlayer player, String name, Supplier<String> query) {
+        long now = System.currentTimeMillis();
+        return cache.compute(player.getUniqueId() + ":" + name, (key, old) ->
+                old != null && now - old.readAt() < 10_000L ? old : new Value(query.get(), now)).text();
+    }
+
+    private record Value(String text, long readAt) {
     }
 
     @Override
@@ -81,8 +104,8 @@ public class AuctionPlaceholders extends PlaceholderExpansion {
                 return String.valueOf(plugin.getConfigManager().getDefaultListingLimit());
 
             case "player_expired":
-                return String.valueOf(
-                        manager.getDao().getExpiredItems(player.getUniqueId()).size());
+                return cached(player, "expired", () -> String.valueOf(
+                        manager.getDao().getExpiredItems(player.getUniqueId()).size()));
 
             case "player_tax":
                 if (player.isOnline()) {
@@ -91,14 +114,16 @@ public class AuctionPlaceholders extends PlaceholderExpansion {
                 return Numbers.percent(plugin.getConfigManager().getDefaultTaxRate());
 
             case "player_total_sales":
-                return String.valueOf(manager.getDao().getPlayerTotalSales(player.getUniqueId()));
+                return cached(player, "sales", () -> String.valueOf(
+                        manager.getDao().getPlayerTotalSales(player.getUniqueId())));
 
             case "player_total_revenue":
-                return plugin.getEconomyManager().format(
-                        manager.getDao().getPlayerTotalRevenue(player.getUniqueId()));
+                return cached(player, "revenue", () -> plugin.getEconomyManager().format(
+                        manager.getDao().getPlayerTotalRevenue(player.getUniqueId())));
 
             case "player_total_purchases":
-                return String.valueOf(manager.getDao().getPlayerTotalPurchases(player.getUniqueId()));
+                return cached(player, "purchases", () -> String.valueOf(
+                        manager.getDao().getPlayerTotalPurchases(player.getUniqueId())));
 
             default:
                 return null;

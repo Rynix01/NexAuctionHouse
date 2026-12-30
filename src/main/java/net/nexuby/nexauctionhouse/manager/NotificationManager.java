@@ -3,13 +3,11 @@ package net.nexuby.nexauctionhouse.manager;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.database.AuctionDAO;
 import net.nexuby.nexauctionhouse.model.NotificationSettings;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
-import org.bukkit.Sound;
+import net.nexuby.nexauctionhouse.util.Sounds;
 import org.bukkit.entity.Player;
 
-import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -17,6 +15,7 @@ public class NotificationManager {
 
     private final NexAuctionHouse plugin;
     private final Map<UUID, NotificationSettings> cache = new ConcurrentHashMap<>();
+    private final Set<String> unknownSounds = ConcurrentHashMap.newKeySet();
 
     public NotificationManager(NexAuctionHouse plugin) {
         this.plugin = plugin;
@@ -124,14 +123,13 @@ public class NotificationManager {
     }
 
     private void playSound(Player player, String soundName) {
-        NamespacedKey key = soundName.contains(":")
-                ? NamespacedKey.fromString(soundName.toLowerCase(Locale.ROOT))
-                : NamespacedKey.minecraft(soundName.toLowerCase(Locale.ROOT));
-        Sound sound = key == null ? null : Registry.SOUNDS.get(key);
-        if (sound == null) {
-            plugin.getLogger().warning("Invalid sound name in config: " + soundName);
-            return;
-        }
-        player.playSound(player.getLocation(), sound, 1.0f, 1.0f);
+        if (soundName.isBlank()) return; // an empty name turns a sound off
+        Sounds.find(soundName).ifPresentOrElse(
+                sound -> player.playSound(player.getLocation(), sound, 1.0f, 1.0f),
+                () -> {
+                    if (unknownSounds.add(soundName)) {
+                        plugin.getLogger().warning("Unknown sound in config.yml (notifications.sounds): " + soundName);
+                    }
+                });
     }
 }

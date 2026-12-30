@@ -1,6 +1,7 @@
 package net.nexuby.nexauctionhouse.database;
 
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
+import net.nexuby.nexauctionhouse.manager.AuctionManager;
 import net.nexuby.nexauctionhouse.model.AuctionItem;
 import net.nexuby.nexauctionhouse.model.AuctionStatus;
 import net.nexuby.nexauctionhouse.model.AuctionType;
@@ -139,6 +140,20 @@ public class AuctionDAO {
         }
     }
 
+    /**
+     * Puts listings back on sale whose purchase was cut off by a crash. A purchase is finished
+     * within one tick, so neither the money nor the item had been saved with the buyer yet.
+     */
+    public int restoreInterruptedPurchases() {
+        String sql = "UPDATE auctions SET status = 'ACTIVE' WHERE status = 'PROCESSING'";
+        try (PreparedStatement stmt = conn().prepareStatement(sql)) {
+            return stmt.executeUpdate();
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.SEVERE, "Failed to restore interrupted purchases", e);
+            return 0;
+        }
+    }
+
     public AuctionItem getAuctionById(int id) {
         String sql = "SELECT * FROM auctions WHERE id = ?";
 
@@ -250,6 +265,11 @@ public class AuctionDAO {
         logTransaction(auctionId, sellerUuid, buyerUuid, itemStack, price, taxAmount, action, "");
     }
 
+    /** Empty for a bundle: the chest that stands for it must not count towards the price of chests. */
+    protected static String materialName(ItemStack itemStack) {
+        return AuctionManager.isBundleIcon(itemStack) ? "" : itemStack.getType().name();
+    }
+
     /** The currency is needed later: a history that shows 50 gems as 50 dollars is wrong. */
     public void logTransaction(int auctionId, UUID sellerUuid, UUID buyerUuid, ItemStack itemStack,
                                double price, double taxAmount, String action, String currency) {
@@ -261,7 +281,7 @@ public class AuctionDAO {
             stmt.setString(2, sellerUuid.toString());
             stmt.setString(3, buyerUuid != null ? buyerUuid.toString() : null);
             stmt.setString(4, ItemSerializer.toBase64(itemStack));
-            stmt.setString(5, itemStack.getType().name());
+            stmt.setString(5, materialName(itemStack));
             stmt.setDouble(6, price);
             stmt.setDouble(7, taxAmount);
             stmt.setString(8, action);
@@ -716,13 +736,15 @@ public class AuctionDAO {
         }
     }
 
-    public boolean updateAutoRelistData(int auctionId, int relistCount, long newExpiresAt) {
-        String sql = "UPDATE auctions SET relist_count = ?, expires_at = ?, status = 'ACTIVE' WHERE id = ?";
+    /** False when the listing was sold or cancelled in the meantime, for example on another server. */
+    public boolean updateAutoRelistData(int auctionId, int relistCount, long createdAt, long newExpiresAt) {
+        String sql = "UPDATE auctions SET relist_count = ?, created_at = ?, expires_at = ? WHERE id = ? AND status = 'ACTIVE'";
 
         try (PreparedStatement stmt = conn().prepareStatement(sql)) {
             stmt.setInt(1, relistCount);
-            stmt.setLong(2, newExpiresAt);
-            stmt.setInt(3, auctionId);
+            stmt.setLong(2, createdAt);
+            stmt.setLong(3, newExpiresAt);
+            stmt.setInt(4, auctionId);
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to update auto-relist data", e);

@@ -22,6 +22,7 @@ import net.nexuby.nexauctionhouse.manager.ThemeManager;
 import net.nexuby.nexauctionhouse.migration.MigrationManager;
 import net.nexuby.nexauctionhouse.redis.CrossServerManager;
 import net.nexuby.nexauctionhouse.redis.RedisManager;
+import net.nexuby.nexauctionhouse.update.UpdateChecker;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -43,6 +44,7 @@ public class NexAuctionHouse extends JavaPlugin {
     private RedisManager redisManager;
     private CrossServerManager crossServerManager;
     private BungeeCordListener bungeeCordListener;
+    private UpdateChecker updateChecker;
 
     @Override
     public void onEnable() {
@@ -130,6 +132,10 @@ public class NexAuctionHouse extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new PlayerListener(this), this);
         Bukkit.getPluginManager().registerEvents(new GuiListener(this), this);
         Bukkit.getPluginManager().registerEvents(new ChatInputListener(this), this);
+
+        this.updateChecker = new UpdateChecker(this);
+        Bukkit.getPluginManager().registerEvents(updateChecker, this);
+        updateChecker.start();
 
         // Hook into PlaceholderAPI if available
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
@@ -232,6 +238,10 @@ public class NexAuctionHouse extends JavaPlugin {
         return crossServerManager;
     }
 
+    public UpdateChecker getUpdateChecker() {
+        return updateChecker;
+    }
+
     public BungeeCordListener getBungeeCordListener() {
         return bungeeCordListener;
     }
@@ -245,6 +255,7 @@ public class NexAuctionHouse extends JavaPlugin {
         guiConfig.load();
         themeManager.load();
         economyManager.reload();
+        updateChecker.start();
         AbstractGui.clearReports();
         getLogger().info("All configurations have been reloaded.");
     }

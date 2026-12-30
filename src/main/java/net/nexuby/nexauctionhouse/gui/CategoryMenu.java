@@ -24,6 +24,7 @@ public class CategoryMenu extends AbstractGui {
 
     private final MainMenu menu;
     private final Map<Integer, Predicate<Material>> categorySlots = new HashMap<>();
+    private final Map<Integer, String> categoryNames = new HashMap<>();
     private int backSlot = -1;
 
     public CategoryMenu(NexAuctionHouse plugin, Player viewer) {
@@ -52,7 +53,10 @@ public class CategoryMenu extends AbstractGui {
             for (String key : categories.getKeys(false)) {
                 ConfigurationSection category = categories.getConfigurationSection(key);
                 int slot = placeButton(categories, key);
-                if (slot >= 0) categorySlots.put(slot, filter(category, categories));
+                if (slot >= 0) {
+                    categorySlots.put(slot, filter(category, categories));
+                    categoryNames.put(slot, category.getString("name", key));
+                }
             }
         }
 
@@ -102,14 +106,14 @@ public class CategoryMenu extends AbstractGui {
         if (slot < 0 || slot >= inventory.getSize() || !checkCooldown(viewer)) return;
 
         if (slot == backSlot) {
-            menu.setFilter(null);
+            menu.setFilter(null, null);
             menu.open();
             return;
         }
 
         Predicate<Material> filter = categorySlots.get(slot);
         if (filter != null) {
-            menu.setFilter(auction -> matches(auction, filter));
+            menu.setFilter(auction -> matches(auction, filter), categoryNames.get(slot));
             menu.open();
         }
     }

@@ -64,12 +64,7 @@ public class FavoritesGui extends PaginatedGui {
             return;
         }
 
-        // Normal click opens purchase/bid dialog
-        if (auction.isBidAuction()) {
-            new BidGui(plugin, viewer, auction, this::open).open();
-        } else {
-            new ConfirmGui(plugin, viewer, auction, this::open).open();
-        }
+        openListing(auction);
     }
 
     @Override

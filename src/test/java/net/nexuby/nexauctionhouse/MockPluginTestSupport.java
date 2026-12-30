@@ -67,6 +67,7 @@ abstract class MockPluginTestSupport {
 
         server.getServicesManager().register(Economy.class, economy, vault, ServicePriority.Normal);
         plugin = MockBukkit.load(NexAuctionHouse.class);
+        plugin.getUpdateChecker().stop(); // tests never ask SpigotMC
     }
 
     @AfterEach

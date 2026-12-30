@@ -20,6 +20,7 @@ import java.util.OptionalDouble;
  */
 public class AuctionEditGui extends AbstractGui {
 
+    private final Runnable backAction;
     private AuctionItem auctionItem;
     private final Map<Integer, Integer> extendHours = new HashMap<>();
     private int editPriceSlot = -1;
@@ -27,8 +28,13 @@ public class AuctionEditGui extends AbstractGui {
     private int backSlot = -1;
 
     public AuctionEditGui(NexAuctionHouse plugin, Player viewer, AuctionItem auctionItem) {
+        this(plugin, viewer, auctionItem, () -> new MyAuctionsGui(plugin, viewer).open());
+    }
+
+    public AuctionEditGui(NexAuctionHouse plugin, Player viewer, AuctionItem auctionItem, Runnable backAction) {
         super(plugin, viewer);
         this.auctionItem = auctionItem;
+        this.backAction = backAction;
     }
 
     private boolean hasBids() {
@@ -87,7 +93,7 @@ public class AuctionEditGui extends AbstractGui {
         if (slot < 0 || slot >= inventory.getSize() || !checkCooldown(viewer)) return;
 
         if (slot == backSlot) {
-            new MyAuctionsGui(plugin, viewer).open();
+            backAction.run();
             return;
         }
 
@@ -95,7 +101,7 @@ public class AuctionEditGui extends AbstractGui {
         AuctionItem current = plugin.getAuctionManager().getAuction(auctionItem.getId());
         if (current == null) {
             message("auction.auction-not-found");
-            new MyAuctionsGui(plugin, viewer).open();
+            backAction.run();
             return;
         }
         auctionItem = current;
@@ -152,14 +158,14 @@ public class AuctionEditGui extends AbstractGui {
         }
         boolean cancelled = plugin.getAuctionManager().cancelAuction(viewer, auctionItem.getId(), false);
         message(cancelled ? "auction.cancelled" : "auction.auction-not-found");
-        new MyAuctionsGui(plugin, viewer).open();
+        backAction.run();
     }
 
     /** Shows the menu again with the listing as it is now. */
     private void reopen() {
         AuctionItem current = plugin.getAuctionManager().getAuction(auctionItem.getId());
         if (current == null) {
-            new MyAuctionsGui(plugin, viewer).open();
+            backAction.run();
             return;
         }
         auctionItem = current;

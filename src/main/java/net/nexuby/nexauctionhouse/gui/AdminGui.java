@@ -90,6 +90,8 @@ public class AdminGui extends PaginatedGui {
                 seller.sendMessage(plugin.getLangManager().prefixed("admin.force-removed",
                         "{item}", AuctionManager.getItemLabel(auction.getItemStack())));
             }
+        } else {
+            message("auction.auction-not-found");
         }
         refresh();
     }

@@ -127,6 +127,20 @@ public class ConfigManager {
         return names.stream().map(name -> name.trim().toUpperCase(Locale.ROOT)).toList();
     }
 
+    // -- Update check --
+
+    public boolean isUpdateCheckEnabled() {
+        return config.getBoolean("update-checker.enabled", true);
+    }
+
+    public boolean isUpdateNoticeOnJoin() {
+        return config.getBoolean("update-checker.notify-in-game", true);
+    }
+
+    public int getUpdateCheckHours() {
+        return Math.clamp(config.getInt("update-checker.interval-hours", 12), 1, 720);
+    }
+
     // -- Tax settings --
 
     public double getDefaultTaxRate() {

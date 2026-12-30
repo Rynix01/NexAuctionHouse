@@ -63,9 +63,6 @@ public class PlayerListener implements Listener {
                     int stored = 0;
                     List<Integer> deliveredIds = new ArrayList<>();
                     for (CursorProtectionManager.RescuedItem rescued : rescuedItems) {
-                        if (player.getInventory().firstEmpty() == -1) {
-                            continue;
-                        }
                         var remaining = player.getInventory().addItem(rescued.itemStack().clone());
                         if (remaining.isEmpty()) {
                             returned++;
