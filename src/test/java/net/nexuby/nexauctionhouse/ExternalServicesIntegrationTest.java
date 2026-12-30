@@ -1,5 +1,6 @@
 package net.nexuby.nexauctionhouse;
 
+import java.util.List;
 import com.mongodb.client.MongoCollection;
 import net.nexuby.nexauctionhouse.database.MongoAuctionDAO;
 import net.nexuby.nexauctionhouse.database.MongoManager;
@@ -196,6 +197,39 @@ class ExternalServicesIntegrationTest extends MockPluginTestSupport {
     }
 
     @Test
+    void mysqlLogsFindBothSidesOfASaleAndSurviveALostConnection() throws Exception {
+        AuctionDAO dao = connectMySqlDao();
+        UUID seller = UUID.randomUUID();
+        UUID buyer = UUID.randomUUID();
+        ItemStack item = new ItemStack(Material.DIAMOND, 3);
+        dao.logTransaction(1, seller, null, item, 10, 0, "LIST", "money");
+        dao.logTransaction(1, seller, buyer, item, 10, 1, "SALE", "money");
+        dao.logTransaction(2, buyer, seller, item, 20, 2, "SALE", "money");
+
+        assertEquals(3, dao.countLogs(null, List.of()));
+        assertEquals(3, dao.countLogs(seller, List.of()));
+        assertEquals(2, dao.countLogs(buyer, List.of("SALE")));
+        assertEquals(2, dao.getLogs(seller, List.of("SALE"), 0, 10).size());
+        assertEquals(2, dao.getPlayerHistory(buyer, 10).size());
+        assertEquals("LIST", dao.getLogs(seller, List.of(), 2, 10).getFirst().getAction());
+
+        dao.setExtraListings(seller, 4);
+        dao.setExtraListings(seller, 7);
+        assertEquals(7, dao.getExtraListings(seller));
+
+        // The server ends the connection behind the plugin's back
+        Connection first = mysql.getConnection();
+        try (Statement statement = first.createStatement()) {
+            statement.execute("KILL CONNECTION_ID()");
+        } catch (java.sql.SQLException expected) {
+            // The answer cannot arrive any more
+        }
+        Thread.sleep(5_100); // shorter pauses are not checked
+        assertEquals(3, dao.countLogs(null, List.of()));
+        assertNotSame(first, mysql.getConnection());
+    }
+
+    @Test
     void mongoConnectsCreatesIndexesAndAllocatesUniqueIdsConcurrently() throws Exception {
         connectMongo();
         assertTrue(hasIndex(mongo.favorites(), "player_uuid_1_auction_id_1"));
@@ -304,7 +338,7 @@ class ExternalServicesIntegrationTest extends MockPluginTestSupport {
         redisA.subscribe("contract", (channel, payload) -> {
             deliveries.incrementAndGet();
             if ("valid".equals(payload)) validDelivery.countDown();
-        });
+        }, () -> { });
 
         SignedMessageCodec codec = new SignedMessageCodec(REDIS_SECRET);
         String fullChannel = redisPrefix + ":contract";
@@ -382,7 +416,7 @@ class ExternalServicesIntegrationTest extends MockPluginTestSupport {
         if (mysql == null) return;
         String[] tables = {
                 "bids", "favorites", "transaction_logs", "pending_revenue",
-                "expired_items", "rescued_items", "player_settings", "auctions"
+                "expired_items", "rescued_items", "player_settings", "extra_listings", "auctions"
         };
         try (Connection connection = mysql.getConnection(); Statement statement = connection.createStatement()) {
             for (String table : tables) statement.executeUpdate("DELETE FROM " + table);

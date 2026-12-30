@@ -108,58 +108,7 @@ public class PlayerListener implements Listener {
                         cpm.releaseRescuedItem(rescued.id(), rescuedClaimToken))));
             }
 
-            // Process pending revenue queue
-            List<PendingRevenue> loadedRevenues = dao.getPendingRevenue(player.getUniqueId());
-            long claimTime = System.currentTimeMillis();
-            String revenueClaimToken = UUID.randomUUID().toString();
-            List<PendingRevenue> pendingRevenues = loadedRevenues.stream()
-                    .filter(revenue -> dao.claimPendingRevenue(revenue.getId(), player.getUniqueId(),
-                            revenueClaimToken, claimTime, claimTime - 300_000L))
-                    .toList();
-            if (!pendingRevenues.isEmpty()) {
-                // Group totals by currency for deposit
-                Map<String, List<PendingRevenue>> revenuesByCurrency = new HashMap<>();
-                for (PendingRevenue revenue : pendingRevenues) {
-                    revenuesByCurrency.computeIfAbsent(revenue.getCurrency(), ignored -> new ArrayList<>())
-                            .add(revenue);
-                }
-
-                // Deposit all pending money on the main thread
-                Tasks.onPlayer(plugin, player, () -> {
-                    List<PendingRevenue> depositedRevenues = new ArrayList<>();
-                    for (Map.Entry<String, List<PendingRevenue>> entry : revenuesByCurrency.entrySet()) {
-                        double total = entry.getValue().stream().mapToDouble(PendingRevenue::getAmount).sum();
-                        if (plugin.getEconomyManager().deposit(player, total, entry.getKey())) {
-                            depositedRevenues.addAll(entry.getValue());
-                        }
-                    }
-
-                    Tasks.async(plugin, () -> {
-                        for (PendingRevenue revenue : pendingRevenues) {
-                            if (depositedRevenues.contains(revenue)) {
-                                dao.acknowledgePendingRevenue(revenue.getId(), revenueClaimToken);
-                            } else {
-                                dao.releasePendingRevenue(revenue.getId(), revenueClaimToken);
-                            }
-                        }
-                    });
-
-                    // Send notifications
-                    if (canReceiveLogin && !depositedRevenues.isEmpty()) {
-                        List<PendingRevenue> refunds = depositedRevenues.stream()
-                                .filter(revenue -> revenue.getBuyerName() != null
-                                        && revenue.getBuyerName().endsWith("REFUND")).toList();
-                        List<PendingRevenue> sales = depositedRevenues.stream()
-                                .filter(revenue -> !refunds.contains(revenue)).toList();
-                        announceRevenue(player, sales, "auction.offline-revenue-single", "auction.offline-revenue-summary");
-                        announceRevenue(player, refunds, "bid.refund", "auction.offline-refund-summary");
-                        if (hasSounds) {
-                            plugin.getNotificationManager().playSaleSound(player);
-                        }
-                    }
-                }, () -> Tasks.async(plugin, () -> pendingRevenues.forEach(revenue ->
-                        dao.releasePendingRevenue(revenue.getId(), revenueClaimToken))));
-            }
+            payPendingRevenue(plugin, player, canReceiveLogin, hasSounds);
 
             // Notify about uncollected expired items
             List<ExpiredItem> expiredItems = dao.getExpiredItems(player.getUniqueId());
@@ -170,8 +119,67 @@ public class PlayerListener implements Listener {
         }, 40L); // 2 second delay after join
     }
 
+    /**
+     * Pays what was earned while the player was away, or on another server of the network. Reads
+     * the database, so not on the server's own thread.
+     */
+    public static void payPendingRevenue(NexAuctionHouse plugin, Player player, boolean announce, boolean hasSounds) {
+        AuctionDAO dao = plugin.getAuctionManager().getDao();
+        List<PendingRevenue> loadedRevenues = dao.getPendingRevenue(player.getUniqueId());
+        long claimTime = System.currentTimeMillis();
+        String revenueClaimToken = UUID.randomUUID().toString();
+        List<PendingRevenue> pendingRevenues = loadedRevenues.stream()
+                .filter(revenue -> dao.claimPendingRevenue(revenue.getId(), player.getUniqueId(),
+                        revenueClaimToken, claimTime, claimTime - 300_000L))
+                .toList();
+        if (!pendingRevenues.isEmpty()) {
+            // Group totals by currency for deposit
+            Map<String, List<PendingRevenue>> revenuesByCurrency = new HashMap<>();
+            for (PendingRevenue revenue : pendingRevenues) {
+                revenuesByCurrency.computeIfAbsent(revenue.getCurrency(), ignored -> new ArrayList<>())
+                        .add(revenue);
+            }
+
+            // Deposit all pending money on the main thread
+            Tasks.onPlayer(plugin, player, () -> {
+                List<PendingRevenue> depositedRevenues = new ArrayList<>();
+                for (Map.Entry<String, List<PendingRevenue>> entry : revenuesByCurrency.entrySet()) {
+                    double total = entry.getValue().stream().mapToDouble(PendingRevenue::getAmount).sum();
+                    if (plugin.getEconomyManager().deposit(player, total, entry.getKey())) {
+                        depositedRevenues.addAll(entry.getValue());
+                    }
+                }
+
+                Tasks.async(plugin, () -> {
+                    for (PendingRevenue revenue : pendingRevenues) {
+                        if (depositedRevenues.contains(revenue)) {
+                            dao.acknowledgePendingRevenue(revenue.getId(), revenueClaimToken);
+                        } else {
+                            dao.releasePendingRevenue(revenue.getId(), revenueClaimToken);
+                        }
+                    }
+                });
+
+                // Send notifications
+                if (announce && !depositedRevenues.isEmpty()) {
+                    List<PendingRevenue> refunds = depositedRevenues.stream()
+                            .filter(revenue -> revenue.getBuyerName() != null
+                                    && revenue.getBuyerName().endsWith("REFUND")).toList();
+                    List<PendingRevenue> sales = depositedRevenues.stream()
+                            .filter(revenue -> !refunds.contains(revenue)).toList();
+                    announceRevenue(plugin, player, sales, "auction.offline-revenue-single", "auction.offline-revenue-summary");
+                    announceRevenue(plugin, player, refunds, "bid.refund", "auction.offline-refund-summary");
+                    if (hasSounds) {
+                        plugin.getNotificationManager().playSaleSound(player);
+                    }
+                }
+            }, () -> Tasks.async(plugin, () -> pendingRevenues.forEach(revenue ->
+                    dao.releasePendingRevenue(revenue.getId(), revenueClaimToken))));
+        }
+    }
+
     /** One message for a single payment, one summary for several. */
-    private void announceRevenue(Player player, List<PendingRevenue> payments, String singleKey, String summaryKey) {
+    private static void announceRevenue(NexAuctionHouse plugin, Player player, List<PendingRevenue> payments, String singleKey, String summaryKey) {
         if (payments.isEmpty()) return;
         if (payments.size() == 1) {
             PendingRevenue payment = payments.getFirst();

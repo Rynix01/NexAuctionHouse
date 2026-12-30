@@ -1,5 +1,7 @@
 package net.nexuby.nexauctionhouse.redis;
 
+import net.nexuby.nexauctionhouse.listener.PlayerListener;
+import net.nexuby.nexauctionhouse.model.AuctionStatus;
 import net.nexuby.nexauctionhouse.util.Tasks;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -39,8 +41,12 @@ public class CrossServerManager {
      * Starts listening on Redis channels for cross-server sync events.
      */
     public void start() {
-        redisManager.subscribe(CHANNEL_AUCTION, (channel, message) -> handleAuctionMessage(message));
-        redisManager.subscribe(CHANNEL_NOTIFICATION, (channel, message) -> handleNotificationMessage(message));
+        redisManager.subscribe(CHANNEL_AUCTION, (channel, message) -> handleAuctionMessage(message), () -> {
+            // What happened while Redis was away is in the database only: here and on the others
+            plugin.getAuctionManager().loadActiveAuctions();
+            publishRefresh();
+        });
+        redisManager.subscribe(CHANNEL_NOTIFICATION, (channel, message) -> handleNotificationMessage(message), () -> { });
         plugin.getLogger().info("Cross-server sync started. (Server ID: " + serverId + ")");
     }
 
@@ -77,6 +83,15 @@ public class CrossServerManager {
         json.addProperty("server", serverId);
         json.addProperty("type", "UPDATE");
         json.addProperty("auctionId", auctionId);
+        redisManager.publish(CHANNEL_AUCTION, gson.toJson(json));
+    }
+
+    /** Money is waiting for a player: the server the player is on pays it at once. */
+    public void publishRevenue(UUID playerUuid) {
+        JsonObject json = new JsonObject();
+        json.addProperty("server", serverId);
+        json.addProperty("type", "REVENUE");
+        json.addProperty("playerUuid", playerUuid.toString());
         redisManager.publish(CHANNEL_AUCTION, gson.toJson(json));
     }
 
@@ -150,6 +165,13 @@ public class CrossServerManager {
                 case "REMOVE" -> handleRemoteRemove(json.get("auctionId").getAsInt());
                 case "UPDATE" -> handleRemoteUpdate(json.get("auctionId").getAsInt());
                 case "REFRESH" -> handleRemoteRefresh();
+                case "REVENUE" -> {
+                    Player player = Bukkit.getPlayer(UUID.fromString(json.get("playerUuid").getAsString()));
+                    // The message about the sale or the refund comes on its own
+                    if (player != null) {
+                        Tasks.async(plugin, () -> PlayerListener.payPendingRevenue(plugin, player, false, false));
+                    }
+                }
             }
         } catch (Exception e) {
             plugin.getLogger().log(Level.WARNING, "Failed to process cross-server auction message", e);
@@ -194,7 +216,7 @@ public class CrossServerManager {
             try {
                 AuctionDAO dao = plugin.getAuctionManager().getDao();
                 AuctionItem item = dao.getAuctionById(auctionId);
-                if (item != null && !item.isExpired()) {
+                if (item != null && item.getStatus() == AuctionStatus.ACTIVE && !item.isExpired()) {
                     plugin.getAuctionManager().addToCache(item);
                 }
             } catch (Exception e) {
@@ -218,7 +240,7 @@ public class CrossServerManager {
             try {
                 AuctionDAO dao = plugin.getAuctionManager().getDao();
                 AuctionItem item = dao.getAuctionById(auctionId);
-                if (item != null && !item.isExpired()) {
+                if (item != null && item.getStatus() == AuctionStatus.ACTIVE && !item.isExpired()) {
                     plugin.getAuctionManager().addToCache(item);
                 } else {
                     plugin.getAuctionManager().removeFromCache(auctionId);

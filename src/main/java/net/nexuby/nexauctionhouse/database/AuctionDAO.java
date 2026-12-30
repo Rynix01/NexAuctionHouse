@@ -32,7 +32,7 @@ public class AuctionDAO {
         this.plugin = plugin;
     }
 
-    private Connection conn() {
+    private Connection conn() throws SQLException {
         return plugin.getDatabaseManager().getConnection();
     }
 
@@ -73,6 +73,7 @@ public class AuctionDAO {
         return -1;
     }
 
+    /** Everything on sale, or null when the database cannot be read. */
     public List<AuctionItem> getActiveAuctions() {
         List<AuctionItem> auctions = new ArrayList<>();
         String sql = "SELECT * FROM auctions WHERE status = 'ACTIVE' ORDER BY created_at DESC";
@@ -88,6 +89,7 @@ public class AuctionDAO {
             }
         } catch (SQLException e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to load active auctions", e);
+            return null;
         }
         return auctions;
     }
@@ -154,6 +156,18 @@ public class AuctionDAO {
             plugin.getLogger().log(Level.SEVERE, "Failed to restore interrupted purchases", e);
             return 0;
         }
+    }
+
+    /** The listings a server is just selling, or was selling when it stopped. */
+    public List<Integer> getInterruptedPurchases() {
+        List<Integer> ids = new ArrayList<>();
+        try (PreparedStatement stmt = conn().prepareStatement("SELECT id FROM auctions WHERE status = 'PROCESSING'");
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) ids.add(rs.getInt(1));
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.SEVERE, "Failed to look for interrupted purchases", e);
+        }
+        return ids;
     }
 
     public AuctionItem getAuctionById(int id) {

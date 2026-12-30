@@ -1,5 +1,7 @@
 package net.nexuby.nexauctionhouse.database;
 
+import java.util.WeakHashMap;
+import java.util.Collections;
 import net.nexuby.nexauctionhouse.NexAuctionHouse;
 import net.nexuby.nexauctionhouse.config.ConfigManager;
 
@@ -18,6 +20,7 @@ public class DatabaseManager {
     private final NexAuctionHouse plugin;
     private Connection connection;
     private final Map<Thread, Connection> threadConnections = new ConcurrentHashMap<>();
+    private final Map<Connection, Long> lastUsed = Collections.synchronizedMap(new WeakHashMap<>());
     private boolean usingSQLite;
     private boolean usingMongoDB;
     private MongoManager mongoManager;
@@ -333,23 +336,34 @@ public class DatabaseManager {
         }
     }
 
-    public synchronized Connection getConnection() {
+    public synchronized Connection getConnection() throws SQLException {
         if (usingMongoDB) return null;
-        try {
-            Thread currentThread = Thread.currentThread();
-            Connection current = threadConnections.get(currentThread);
-            if (current == null || current.isClosed()) {
-                current = usingSQLite
-                        ? openSQLiteConnection()
-                        : openMySQLConnection(plugin.getConfigManager());
-                threadConnections.put(currentThread, current);
-                closeUnused();
-            }
-            return current;
-        } catch (SQLException e) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to validate database connection", e);
-            return null;
+        Thread currentThread = Thread.currentThread();
+        Connection current = threadConnections.get(currentThread);
+        if (current != null && !isAlive(current)) {
+            threadConnections.remove(currentThread);
+            current.close();
+            current = null;
         }
+        if (current == null) {
+            current = usingSQLite
+                    ? openSQLiteConnection()
+                    : openMySQLConnection(plugin.getConfigManager());
+            threadConnections.put(currentThread, current);
+            closeUnused();
+        }
+        if (!usingSQLite) lastUsed.put(current, System.currentTimeMillis());
+        return current;
+    }
+
+    /**
+     * MySQL closes connections nobody has used for some hours, without telling. The first
+     * purchase after a quiet night would fail, so an idle connection is asked before it is used.
+     */
+    private boolean isAlive(Connection connection) throws SQLException {
+        if (connection.isClosed()) return false;
+        if (usingSQLite || System.currentTimeMillis() - lastUsed.getOrDefault(connection, 0L) < 5_000L) return true;
+        return connection.isValid(3);
     }
 
     /** Servers start and end threads for background work; an ended one leaves its connection behind. */
@@ -375,7 +389,7 @@ public class DatabaseManager {
         return "jdbc:mysql://" + host + ":" + port + "/" + database
                 + "?sslMode=" + (config.getMySQLSSL() ? "VERIFY_IDENTITY" : "DISABLED")
                 + "&allowPublicKeyRetrieval=" + config.getMySQLAllowPublicKeyRetrieval()
-                + "&autoReconnect=true"
+                + "&connectTimeout=5000&socketTimeout=30000"
                 + "&characterEncoding=UTF-8";
     }
 

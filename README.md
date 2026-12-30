@@ -31,6 +31,7 @@ Paper 1.21.4 and Paper 26.2, with performance and player experience in mind.
 - **Update Notice** — Asks SpigotMC twice a day for the newest version number and tells the console and players with `nexauctions.update` when there is one. Nothing is downloaded or sent; `update-checker.enabled: false` turns it off
 - **Tax System** — Configurable sale tax with per-permission overrides (`nexauctions.tax.<rate>`)
 - **VIP Permissions** — Per-group listing limits (`nexauctions.limit.<count>`) and auction duration (`nexauctions.time.<hours>`). `/ah admin limit` gives a single player more, also from a store or a crate
+- **Networks** — Several servers can share one auction house through MySQL or MongoDB and Redis. Sellers get their money at once, whichever server they are on
 - **Folia Support** — Runs on Folia, where players in different parts of the world are handled by different threads
 - **Blacklist** — Block specific materials and lore keywords from being listed
 - **Multi-Language** — Ships with English and Turkish texts and menus; add your own by dropping a YAML file in `lang/`. Items without a custom name are shown in the language of each player's game

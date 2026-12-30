@@ -89,16 +89,22 @@ public class AuctionManager {
             return;
         }
 
-        // With several servers another one may be in the middle of a purchase right now.
-        if (!plugin.getConfigManager().isCrossServerEnabled()) {
+        if (plugin.getConfigManager().isCrossServerEnabled()) {
+            restoreInterruptedLater();
+        } else {
             int restored = dao.restoreInterruptedPurchases();
             if (restored > 0) {
                 plugin.getLogger().warning(restored + " purchase(s) were cut off when the server stopped; the items are on sale again.");
             }
         }
 
-        activeAuctions.clear();
         List<AuctionItem> auctions = dao.getActiveAuctions();
+        if (auctions == null) {
+            // Better the listings from before than an empty auction house
+            startExpirationTask();
+            return;
+        }
+        activeAuctions.clear();
 
         for (AuctionItem item : auctions) {
             if (item.isExpired()) {
@@ -111,6 +117,37 @@ public class AuctionManager {
 
         plugin.getLogger().info("Loaded " + activeAuctions.size() + " active auctions.");
         startExpirationTask();
+    }
+
+    /**
+     * With several servers another one may be in the middle of a purchase right now. No purchase
+     * takes a minute, so what is still unfinished then belongs to a server that crashed.
+     */
+    private void restoreInterruptedLater() {
+        List<Integer> unfinished = dao.getInterruptedPurchases();
+        if (unfinished.isEmpty()) return;
+        Tasks.globalLater(plugin, () -> {
+            for (int id : unfinished) {
+                if (!dao.transitionAuctionStatus(id, AuctionStatus.PROCESSING, AuctionStatus.ACTIVE)) continue;
+                AuctionItem item = dao.getAuctionById(id);
+                if (item == null) continue;
+                activeAuctions.put(id, item);
+                publishCrossServer("CREATE", id);
+                plugin.getLogger().warning("The purchase of #" + id
+                        + " was cut off when a server stopped; the item is on sale again.");
+            }
+        }, 20L * 60);
+    }
+
+    /**
+     * After the database refused to change a listing: gone when somebody else was faster, still
+     * for sale when only the connection failed.
+     */
+    private void keepIfForSale(AuctionItem item) {
+        AuctionItem persisted = dao.getAuctionById(item.getId());
+        if (persisted == null) activeAuctions.put(item.getId(), item);
+        else if (persisted.getStatus() == AuctionStatus.ACTIVE) activeAuctions.put(item.getId(), persisted);
+        else activeAuctions.remove(item.getId());
     }
 
     /**
@@ -460,7 +497,7 @@ public class AuctionManager {
 
         // Claim in the shared database before any irreversible side effect.
         if (!dao.transitionAuctionStatus(auctionId, AuctionStatus.ACTIVE, AuctionStatus.PROCESSING)) {
-            activeAuctions.remove(auctionId);
+            keepIfForSale(item);
             return false;
         }
         item.setStatus(AuctionStatus.PROCESSING);
@@ -593,12 +630,7 @@ public class AuctionManager {
                 queueRevenue(bidder.getUniqueId(), bidder.getName(), amount, currency,
                         auctionId, item.getItemStack(), "BID_RACE_REFUND");
             }
-            AuctionItem persisted = dao.getAuctionById(auctionId);
-            if (persisted != null && persisted.getStatus() == AuctionStatus.ACTIVE && !persisted.isExpired()) {
-                activeAuctions.put(auctionId, persisted);
-            } else {
-                activeAuctions.remove(auctionId);
-            }
+            keepIfForSale(item);
             return false;
         }
 
@@ -704,6 +736,7 @@ public class AuctionManager {
         // hand out the item.
         activeAuctions.remove(auctionId);
         if (!dao.transitionAuctionStatus(auctionId, AuctionStatus.ACTIVE, AuctionStatus.CANCELLED)) {
+            keepIfForSale(item);
             return false;
         }
         item.setStatus(AuctionStatus.CANCELLED);
@@ -878,6 +911,7 @@ public class AuctionManager {
 
             // BIN auction expired with no buyer, or bid auction with no bids
             if (!dao.transitionAuctionStatus(item.getId(), AuctionStatus.ACTIVE, AuctionStatus.EXPIRED)) {
+                keepIfForSale(item); // tried again a minute later
                 return;
             }
             item.setStatus(AuctionStatus.EXPIRED);
@@ -1007,6 +1041,7 @@ public class AuctionManager {
      */
     private void completeAuction(AuctionItem item) {
         if (!dao.transitionAuctionStatus(item.getId(), AuctionStatus.ACTIVE, AuctionStatus.SOLD)) {
+            keepIfForSale(item); // tried again a minute later
             return;
         }
         item.setStatus(AuctionStatus.SOLD);
@@ -1032,8 +1067,8 @@ public class AuctionManager {
                 plugin.getNotificationManager().playSaleSound(seller);
             }
         } else {
-            dao.insertPendingRevenue(item.getSellerUuid(), item.getSellerName(), sellerReceives,
-                    currency, item.getId(), getItemLabel(item.getItemStack()), item.getHighestBidderName());
+            queueRevenue(item.getSellerUuid(), item.getSellerName(), sellerReceives,
+                    currency, item.getId(), item.getItemStack(), item.getHighestBidderName());
 
             // Cross-server seller notification
             if (plugin.getCrossServerManager() != null) {
@@ -1125,9 +1160,13 @@ public class AuctionManager {
                     "{item}", getItemLabel(item.getItemStack()),
                     "{amount}", plugin.getEconomyManager().format(item.getHighestBid(), currency)));
         } else {
-            dao.insertPendingRevenue(item.getHighestBidderUuid(), item.getHighestBidderName(),
-                    item.getHighestBid(), currency, item.getId(),
-                    getItemLabel(item.getItemStack()), "REFUND");
+            queueRevenue(item.getHighestBidderUuid(), item.getHighestBidderName(),
+                    item.getHighestBid(), currency, item.getId(), item.getItemStack(), "REFUND");
+            if (plugin.getCrossServerManager() != null) {
+                plugin.getCrossServerManager().publishNotification(item.getHighestBidderUuid(), "bid.refund",
+                        "{item}", getItemLabel(item.getItemStack()),
+                        "{amount}", plugin.getEconomyManager().format(item.getHighestBid(), currency));
+            }
         }
     }
 
@@ -1520,6 +1559,9 @@ public class AuctionManager {
                               int auctionId, ItemStack itemStack, String counterparty) {
         dao.insertPendingRevenue(playerUuid, playerName, amount, currency, auctionId,
                 getItemLabel(itemStack), counterparty);
+        // The player may be on another server of the network
+        CrossServerManager csm = plugin.getCrossServerManager();
+        if (csm != null) csm.publishRevenue(playerUuid);
     }
 
     private boolean isValidAuctionAmount(double amount, String currency) {

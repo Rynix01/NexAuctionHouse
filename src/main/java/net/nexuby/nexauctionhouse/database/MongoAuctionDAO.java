@@ -92,6 +92,7 @@ public class MongoAuctionDAO extends AuctionDAO {
             }
         } catch (Exception e) {
             plugin.getLogger().log(Level.SEVERE, "Failed to load active auctions (MongoDB)", e);
+            return null;
         }
         return auctions;
     }
@@ -136,6 +137,20 @@ public class MongoAuctionDAO extends AuctionDAO {
             plugin.getLogger().log(Level.SEVERE, "Failed to restore interrupted purchases (MongoDB)", e);
             return 0;
         }
+    }
+
+    @Override
+    public List<Integer> getInterruptedPurchases() {
+        List<Integer> ids = new ArrayList<>();
+        try {
+            for (Document doc : mongo.auctions().find(Filters.eq("status", "PROCESSING"))) {
+                AuctionItem item = parseAuction(doc);
+                if (item != null) ids.add(item.getId());
+            }
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.SEVERE, "Failed to look for interrupted purchases (MongoDB)", e);
+        }
+        return ids;
     }
 
     @Override

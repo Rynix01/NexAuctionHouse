@@ -92,12 +92,24 @@ public class RedisManager {
 
     /**
      * Subscribes to a Redis channel (prefixed) with the given message handler.
-     * The handler receives (channel, message) on a dedicated thread.
+     * The handler receives (channel, message) on a dedicated thread. The other one runs when
+     * the connection was lost and is back; messages from in between are gone.
      */
-    public void subscribe(String channel, BiConsumer<String, String> handler) {
+    public void subscribe(String channel, BiConsumer<String, String> handler, Runnable reconnected) {
         String fullChannel = channelPrefix + ":" + channel;
 
         JedisPubSub pubSub = new JedisPubSub() {
+            private boolean connectedBefore;
+
+            @Override
+            public void onSubscribe(String ch, int subscribedChannels) {
+                if (connectedBefore) {
+                    plugin.getLogger().info("Redis is back for " + ch + ".");
+                    reconnected.run();
+                }
+                connectedBefore = true;
+            }
+
             @Override
             public void onMessage(String ch, String message) {
                 try {
