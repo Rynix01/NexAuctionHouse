@@ -2,8 +2,21 @@
 
 ![NexAuctionHouse marketplace banner](assets/NexAuctionHouse-banner.png)
 
-A modern, secure Auction House plugin for Paper servers. Tested end-to-end on
-Paper 1.21.4 and Paper 26.2, with performance and player experience in mind.
+A modern, secure Auction House plugin for Paper and Folia servers, with fixed prices and real
+bidding. Tested end-to-end on Paper 1.21.4 and Paper 26.2, with performance and player experience
+in mind.
+
+**[Download](https://www.spigotmc.org/resources/137655/)** ·
+[Features](#features) ·
+[Installation](#installation) ·
+[Commands](#commands) ·
+[Permissions](#permissions) ·
+[Configuration](#configuration) ·
+[Upgrading to 1.1.0](#upgrading-to-110)
+
+<p align="center">
+  <img src="assets/NexAuctionHouse-overview.png" width="854" alt="The menus of NexAuctionHouse: auction house, bidding, item preview, categories, search and sorting, currencies, staff logs and themes">
+</p>
 
 ## Features
 
